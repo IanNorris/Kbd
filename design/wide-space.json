@@ -1,0 +1,35 @@
+{
+  "description": "Portrait trial preset. Inherit the four upper key rows from the reference. Fit vertical placement to the user's grip. Widths are in letter keys. Gesture defaults are provisional.",
+  "base": "portrait-reference.json",
+  "toolbar": false,
+  "suggestionRows": 1,
+  "inlineAutofill": true,
+  "verticalFit": {
+    "adjustable": ["keyHeight", "bottomGap"],
+    "initialMethod": "blankScreenAnchors",
+    "fallback": "manualPreview"
+  },
+  "replaceRowIndex": 4,
+  "keys": [
+    "?123",
+    "Space",
+    ".",
+    "Enter"
+  ],
+  "widthUnits": [
+    1,
+    7,
+    1,
+    1
+  ],
+  "longPress": {
+    "?123": "Emoji",
+    ".": "Punctuation"
+  },
+  "swipe": {
+    ".": {
+      "down": ",",
+      "up": "'"
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "description": "Pixel 8 Pro portrait reference. Approximate visible positions in the supplied 575 by 1280 image, measured from the top left. Cell edges are proposed for the prototype. Actual HeliBoard touch boundaries are unknown.",
+  "imageSize": [575, 1280],
+  "toolbarY": [775, 819],
+  "suggestionsY": [819, 862],
+  "suggestionCentersX": [127, 287, 447],
+  "rows": [
+    {
+      "keys": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
+      "centersX": [29, 87, 144, 201, 259, 316, 373, 430, 487, 544],
+      "centerY": 890,
+      "boundsY": [862, 923],
+      "edgesX": [0, 58, 115.5, 172.5, 230, 287.5, 344.5, 401.5, 458.5, 515.5, 575]
+    },
+    {
+      "keys": ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
+      "centersX": [30, 87, 145, 202, 258, 315, 372, 429, 486, 545],
+      "centerY": 956,
+      "boundsY": [923, 993],
+      "edgesX": [0, 58.5, 116, 173.5, 230, 286.5, 343.5, 400.5, 457.5, 515.5, 575]
+    },
+    {
+      "keys": ["A", "S", "D", "F", "G", "H", "J", "K", "L"],
+      "centersX": [59, 115, 173, 230, 287, 344, 400, 458, 516],
+      "centerY": 1030,
+      "boundsY": [993, 1067],
+      "edgesX": [28.5, 87, 144, 201.5, 258.5, 315.5, 372, 429, 487, 545],
+      "note": "Outer margins are unassigned in the diagram. Record taps there during calibration."
+    },
+    {
+      "keys": ["Shift", "Z", "X", "C", "V", "B", "N", "M", "Backspace"],
+      "centersX": [44, 115, 173, 230, 287, 344, 401, 458, 530],
+      "centerY": 1104,
+      "boundsY": [1067, 1143],
+      "edgesX": [0, 86.5, 144, 201.5, 258.5, 315.5, 372.5, 429.5, 487, 575]
+    },
+    {
+      "keys": ["?123", ",", "Emoji", "Space", ".", "Enter"],
+      "centersX": [43, 115, 173, 316, 458, 530],
+      "centerY": 1182,
+      "boundsY": [1143, 1221],
+      "edgesX": [0, 86.5, 144, 201.5, 429.5, 487, 575]
+    }
+  ],
+  "spaceVisibleBoundsXYXY": [205, 1147, 427, 1217],
+  "systemAreaY": [1221, 1280]
+}

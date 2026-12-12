@@ -1,0 +1,36 @@
+{
+  "archive": "wikipedia_en_all_mini_2025-12.zim",
+  "purpose": "Candidate material for contextual vocabulary. Sample inspected only. Do not package the archive with the keyboard.",
+  "preferredForms": [
+    "CPU",
+    "syscall",
+    "terminal",
+    "TTY"
+  ],
+  "approximateParagraphWordCountsByCanonicalPath": {
+    "Central_processing_unit": 242,
+    "System_call": 116,
+    "Operating_system": 263,
+    "Kernel_(operating_system)": 418,
+    "Virtual_memory": 218,
+    "Computer_terminal": 459,
+    "Terminal_emulator": 152,
+    "Device_driver": 120,
+    "Interrupt": 135,
+    "CPU_cache": 335,
+    "Context_switch": 259,
+    "Pseudoterminal": 156,
+    "Tty_(Unix)": 28,
+    "Linux_console": 336,
+    "Teleprinter": 252,
+    "Virtual_console": 257
+  },
+  "exclude": {
+    "TTY": "Ambiguous index. Use Teleprinter for the abbreviation and Unix-specific pages for context."
+  },
+  "aliases": {
+    "Syscall": "System_call",
+    "CPU": "Central_processing_unit",
+    "Teletypewriter": "Teleprinter"
+  }
+}

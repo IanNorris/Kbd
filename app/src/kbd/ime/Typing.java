@@ -1,0 +1,370 @@
+package kbd.ime;
+
+import android.os.SystemClock;
+import android.text.InputType;
+import android.view.KeyCharacterMap;
+import android.view.KeyEvent;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
+import java.util.ArrayDeque;
+import java.util.Locale;
+import kbd.words.Edit;
+import kbd.words.Editor;
+import kbd.words.Predictor;
+
+public final class Typing {
+    private static final String SHIFT = "Shift";
+    private static final String BACKSPACE = "Backspace";
+    private static final String SPACE = "Space";
+    private static final String ENTER = "Enter";
+    private static final String REDO = "Redo";
+    private static final int DOUBLE_SHIFT_MS = 300;
+    private static final int MAX_EXPECTED_SELECTIONS = 24;
+    private static final int UNKNOWN_POSITION = -1;
+    private static final int CAPS_FLAGS = InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+            | InputType.TYPE_TEXT_FLAG_CAP_WORDS | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES;
+    private static final int KEY_FLAGS = KeyEvent.FLAG_SOFT_KEYBOARD | KeyEvent.FLAG_KEEP_TOUCH_MODE;
+    private final InputConnection connection;
+    private final EditorInfo info;
+    private final Editor editor;
+    private final boolean sensitive;
+    private final boolean rawKeys;
+    private final boolean literal;
+    private final boolean touchLearning;
+    private final ArrayDeque<Integer> expectedSelections = new ArrayDeque<>();
+    private boolean capsLock;
+    private Boolean shiftOverride;
+    private long lastShift;
+    private int selectionStart;
+    private int selectionEnd;
+
+    public Typing(InputConnection connection, EditorInfo info, Predictor predictor, boolean incognito, boolean literal) {
+        this.connection = connection;
+        this.info = info;
+        int inputType = info == null ? InputType.TYPE_NULL : info.inputType;
+        rawKeys = inputType == InputType.TYPE_NULL;
+        sensitive = rawKeys || password(inputType);
+        this.literal = literal || sensitive || fieldPrefersLiteral(inputType);
+        int options = info == null ? 0 : info.imeOptions;
+        boolean learn = !incognito && !sensitive && (options & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) == 0;
+        touchLearning = learn && !this.literal;
+        editor = new Editor(predictor, info == null ? null : info.packageName, this.literal, learn);
+        selectionStart = info == null ? UNKNOWN_POSITION : info.initialSelStart;
+        selectionEnd = info == null ? UNKNOWN_POSITION : info.initialSelEnd;
+    }
+
+    public void key(String key) {
+        if (connection == null || key == null || key.isEmpty()) {
+            return;
+        }
+        if (SHIFT.equals(key)) {
+            shift();
+            return;
+        }
+        lastShift = 0;
+        switch (key) {
+            case BACKSPACE: backspace(); break;
+            case SPACE: type(" "); break;
+            case ENTER: enter(); break;
+            case REDO: redo(); break;
+            default: type(keyText(key)); break;
+        }
+    }
+
+    public void moveCursor(int steps) {
+        if (connection == null || steps == 0) {
+            return;
+        }
+        reset();
+        selectionStart = UNKNOWN_POSITION;
+        selectionEnd = UNKNOWN_POSITION;
+        int key = steps < 0 ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT;
+        for (long remaining = Math.abs((long) steps); remaining != 0; remaining--) {
+            sendKey(key);
+        }
+    }
+
+    public void deleteWord() {
+        if (connection == null) {
+            return;
+        }
+        if (sensitive || selected()) {
+            directBackspace();
+            return;
+        }
+        String before = textBeforeCursor();
+        if (before == null) {
+            directBackspace();
+            return;
+        }
+        apply(before, editor.deleteWord(before));
+    }
+
+    public void finishDelete() {
+        editor.finishDelete();
+    }
+
+    public void redo() {
+        if (!canRedo()) {
+            return;
+        }
+        String before = textBeforeCursor();
+        if (before == null) {
+            reset();
+            return;
+        }
+        apply(before, editor.redo(before));
+    }
+
+    public boolean canRedo() {
+        return connection != null && !sensitive && !selected() && editor.canRedo();
+    }
+
+    public boolean shifted() {
+        if (capsLock) {
+            return true;
+        }
+        if (shiftOverride != null) {
+            return shiftOverride;
+        }
+        if (info == null || connection == null || literal) {
+            return false;
+        }
+        int caps = info.inputType & CAPS_FLAGS;
+        return caps != 0 && connection.getCursorCapsMode(caps) != 0;
+    }
+
+    public String[] suggestions() {
+        if (literal || selected()) {
+            return emptySuggestions();
+        }
+        String before = textBeforeCursor();
+        return before == null ? emptySuggestions() : editor.suggestions(before);
+    }
+
+    public void accept(int index) {
+        if (literal || selected()) {
+            return;
+        }
+        String before = textBeforeCursor();
+        if (before != null) {
+            apply(before, editor.accept(before, index));
+            shiftOverride = null;
+            lastShift = 0;
+        }
+    }
+
+    public void reset() {
+        editor.reset();
+        expectedSelections.clear();
+    }
+
+    public boolean sensitive() {
+        return sensitive;
+    }
+
+    public boolean canLearnTouches() {
+        return connection != null && touchLearning && !selected();
+    }
+
+    public boolean willUndoCompletion() {
+        return connection != null && !sensitive && !selected() && editor.willUndoCompletion();
+    }
+
+    public void selectionChanged(int oldStart, int oldEnd, int newStart, int newEnd) {
+        if (newStart == newEnd && expectedSelections.contains(newStart)) {
+            // A batch can report an older selection after the next key has already been sent.
+            while (expectedSelections.removeFirst() != newStart) {
+                // Keep later predictions for later callbacks.
+            }
+            return;
+        }
+        if (newStart != selectionStart || newEnd != selectionEnd) {
+            reset();
+        }
+        selectionStart = newStart;
+        selectionEnd = newEnd;
+    }
+
+    private void type(String text) {
+        if (rawKeys) {
+            sendRawText(text);
+            return;
+        }
+        if (sensitive || selected()) {
+            directCommit(text);
+            return;
+        }
+        String before = textBeforeCursor();
+        if (before == null) {
+            directCommit(text);
+            return;
+        }
+        apply(before, editor.type(before, text));
+    }
+
+    private void backspace() {
+        if (sensitive || selected()) {
+            directBackspace();
+            return;
+        }
+        String before = textBeforeCursor();
+        if (before == null) {
+            directBackspace();
+            return;
+        }
+        apply(before, editor.backspace(before));
+    }
+
+    private void directBackspace() {
+        reset();
+        if (rawKeys) {
+            sendKey(KeyEvent.KEYCODE_DEL);
+        } else if (selected()) {
+            directCommit("");
+        } else if (!connection.deleteSurroundingTextInCodePoints(1, 0)) {
+            sendKey(KeyEvent.KEYCODE_DEL);
+        }
+    }
+
+    private void directCommit(String text) {
+        reset();
+        if (connection.commitText(text, 1)) {
+            expectSelection(0, text.length());
+        }
+    }
+
+    private void enter() {
+        if (info != null && (info.imeOptions & EditorInfo.IME_FLAG_NO_ENTER_ACTION) == 0) {
+            int action = info.imeOptions & EditorInfo.IME_MASK_ACTION;
+            if (info.actionLabel != null && connection.performEditorAction(info.actionId)) {
+                reset();
+                return;
+            }
+            if (action != EditorInfo.IME_ACTION_NONE && action != EditorInfo.IME_ACTION_UNSPECIFIED
+                    && connection.performEditorAction(action)) {
+                reset();
+                return;
+            }
+        }
+        if (rawKeys) {
+            sendKey(KeyEvent.KEYCODE_ENTER);
+        } else {
+            type("\n");
+        }
+    }
+
+    private void apply(String before, Edit edit) {
+        if (edit.remove == 0 && edit.insert.isEmpty()) {
+            return;
+        }
+        connection.beginBatchEdit();
+        try {
+            if (edit.remove != 0 && !connection.deleteSurroundingText(edit.remove, 0)) {
+                reset();
+                return;
+            }
+            if (!edit.insert.isEmpty() && !connection.commitText(edit.insert, 1)) {
+                if (edit.remove != 0) {
+                    connection.commitText(before.substring(before.length() - edit.remove), 1);
+                }
+                reset();
+                return;
+            }
+            expectSelection(edit.remove, edit.insert.length());
+        } finally {
+            connection.endBatchEdit();
+        }
+    }
+
+    private void expectSelection(int removed, int inserted) {
+        if (selectionStart < 0 || selectionEnd < 0) {
+            return;
+        }
+        int position = Math.max(0, Math.min(selectionStart, selectionEnd) - removed + inserted);
+        selectionStart = position;
+        selectionEnd = position;
+        if (expectedSelections.size() >= MAX_EXPECTED_SELECTIONS) {
+            expectedSelections.removeFirst();
+        }
+        expectedSelections.addLast(position);
+    }
+
+    private String textBeforeCursor() {
+        if (connection == null || sensitive) {
+            return null;
+        }
+        CharSequence before = connection.getTextBeforeCursor(Editor.CONTEXT_LIMIT, 0);
+        return before == null ? null : before.toString();
+    }
+
+    private boolean selected() {
+        return selectionStart >= 0 && selectionEnd >= 0 && selectionStart != selectionEnd;
+    }
+
+    private void shift() {
+        long now = SystemClock.uptimeMillis();
+        if (capsLock) {
+            capsLock = false;
+            shiftOverride = false;
+            lastShift = 0;
+        } else if (lastShift != 0 && now - lastShift <= DOUBLE_SHIFT_MS) {
+            capsLock = true;
+            shiftOverride = null;
+            lastShift = 0;
+        } else {
+            shiftOverride = !shifted();
+            lastShift = now;
+        }
+    }
+
+    private String keyText(String key) {
+        if (key.codePointCount(0, key.length()) != 1 || !Character.isLetter(key.codePointAt(0))) {
+            return key;
+        }
+        String text = shifted() ? key.toUpperCase(Locale.ROOT) : key.toLowerCase(Locale.ROOT);
+        shiftOverride = null;
+        return text;
+    }
+
+    private void sendRawText(String text) {
+        KeyEvent[] events = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD).getEvents(text.toCharArray());
+        if (events == null) {
+            connection.sendKeyEvent(new KeyEvent(SystemClock.uptimeMillis(), text, KeyCharacterMap.VIRTUAL_KEYBOARD, KEY_FLAGS));
+            return;
+        }
+        for (KeyEvent event : events) {
+            connection.sendKeyEvent(KeyEvent.changeFlags(event, event.getFlags() | KEY_FLAGS));
+        }
+    }
+
+    private void sendKey(int key) {
+        long now = SystemClock.uptimeMillis();
+        connection.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, key, 0,
+                0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, KEY_FLAGS));
+        connection.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, key, 0,
+                0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, KEY_FLAGS));
+    }
+
+    private static boolean password(int type) {
+        int variation = type & InputType.TYPE_MASK_VARIATION;
+        int inputClass = type & InputType.TYPE_MASK_CLASS;
+        return (inputClass == InputType.TYPE_CLASS_TEXT && (variation == InputType.TYPE_TEXT_VARIATION_PASSWORD
+                || variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                || variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD))
+                || (inputClass == InputType.TYPE_CLASS_NUMBER && variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+    }
+
+    private static boolean fieldPrefersLiteral(int type) {
+        int variation = type & InputType.TYPE_MASK_VARIATION;
+        return (type & InputType.TYPE_MASK_CLASS) != InputType.TYPE_CLASS_TEXT
+                || (type & InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0
+                || variation == InputType.TYPE_TEXT_VARIATION_URI
+                || variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+                || variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS;
+    }
+
+    private static String[] emptySuggestions() {
+        return new String[] {"", "", ""};
+    }
+}

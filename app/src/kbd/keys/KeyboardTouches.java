@@ -1,0 +1,244 @@
+package kbd.keys;
+
+import android.util.SparseArray;
+import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
+import android.view.ViewConfiguration;
+
+final class KeyboardTouches {
+    private static final long FIRST_REPEAT_MS = 410;
+    private static final long MIN_REPEAT_MS = 84;
+    private static final long REPEAT_ACCELERATION_MS = 55;
+
+    private final KeyboardView view;
+    private final SparseArray<KeyPress> presses = new SparseArray<>();
+    private KeyboardPicker picker;
+    private int pickerPointer = -1;
+    private KeyPress deleting;
+
+    KeyboardTouches(KeyboardView view) {
+        this.view = view;
+    }
+
+    KeyboardPicker picker() {
+        return picker;
+    }
+
+    boolean pressed(KeyboardLayout.Key key) {
+        for (int index = 0; index < presses.size(); index++) {
+            KeyPress press = presses.valueAt(index);
+            if (press.physical == key && !press.used) return true;
+        }
+        return false;
+    }
+
+    boolean handle(MotionEvent event) {
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+            case MotionEvent.ACTION_POINTER_DOWN:
+                down(event);
+                break;
+            case MotionEvent.ACTION_MOVE:
+                move(event);
+                break;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_POINTER_UP:
+                up(event);
+                break;
+            case MotionEvent.ACTION_CANCEL:
+                cancel();
+                break;
+            default:
+                return false;
+        }
+        view.invalidate();
+        return true;
+    }
+
+    void cancel() {
+        for (int index = 0; index < presses.size(); index++) {
+            stopTimer(presses.valueAt(index));
+        }
+        presses.clear();
+        finishDelete(deleting);
+        picker = null;
+        pickerPointer = -1;
+        view.invalidate();
+    }
+
+    private void down(MotionEvent event) {
+        int index = event.getActionIndex();
+        int pointer = event.getPointerId(index);
+        float x = view.logicalX(event.getX(index));
+        float y = view.logicalY(event.getY(index));
+        if (picker != null) {
+            if (picker.index(x, y) >= 0 && pickerPointer == -1) {
+                pickerPointer = pointer;
+                picker.owner.move(x, y);
+            } else if (pickerPointer == -1) {
+                picker = null;
+            }
+            return;
+        }
+        KeyPress press = view.pressAt(x, y);
+        if (press == null) return;
+        presses.put(pointer, press);
+        if (!view.training()) startTimer(press);
+    }
+
+    private void move(MotionEvent event) {
+        for (int index = 0; index < event.getPointerCount(); index++) {
+            int pointer = event.getPointerId(index);
+            KeyPress press = presses.get(pointer);
+            if (press != null) update(event, index, press);
+            else if (picker != null && pickerPointer == pointer) {
+                picker.owner.move(view.logicalX(event.getX(index)), view.logicalY(event.getY(index)));
+            }
+        }
+    }
+
+    private void up(MotionEvent event) {
+        int index = event.getActionIndex();
+        int pointer = event.getPointerId(index);
+        KeyPress press = presses.get(pointer);
+        boolean canceled = (event.getFlags() & MotionEvent.FLAG_CANCELED) != 0;
+        if (press != null) {
+            if (!canceled) update(event, index, press);
+            presses.remove(pointer);
+            stopTimer(press);
+        }
+        if (canceled) {
+            finishDelete(press);
+            if (pickerPointer == pointer) {
+                picker = null;
+                pickerPointer = -1;
+            }
+            return;
+        }
+        if (pickerPointer == pointer) {
+            choose(event, index, press);
+            return;
+        }
+        if (press != null) resolve(press);
+    }
+
+    private void update(MotionEvent event, int index, KeyPress press) {
+        press.move(view.logicalX(event.getX(index)), view.logicalY(event.getY(index)));
+        if (view.training()) return;
+        if (press.moved && !press.deleting) stopTimer(press);
+        if (physically(press, KeyboardLayout.SPACE)
+                && (press.cursor || press.horizontalSwipe())) {
+            press.cursor = true;
+            int steps = press.cursorSteps();
+            if (steps != 0) view.moveCursor(steps);
+        }
+    }
+
+    private void resolve(KeyPress press) {
+        if (press.deleting) {
+            finishDelete(press);
+        } else if (!press.used && !press.cursor) {
+            releaseTap(press);
+        }
+    }
+
+    private void releaseTap(KeyPress press) {
+        if (!view.training() && physically(press, KeyboardLayout.PERIOD)) {
+            String action = press.periodAction();
+            if (action == null) return;
+            if (!KeyboardLayout.PERIOD.equals(action)) {
+                view.syntheticKey(action);
+                return;
+            }
+        }
+        if (!view.training() && press.moved && (physically(press, KeyboardLayout.BACKSPACE)
+                || physically(press, KeyboardLayout.SPACE))) return;
+        view.tap(press);
+    }
+
+    private void startTimer(KeyPress press) {
+        if (press.physical == null) return;
+        String code = press.physical.code;
+        String[] alternatives = KeyboardLayout.alternatives(code);
+        if (!KeyboardLayout.SPACE.equals(code) && !KeyboardLayout.BACKSPACE.equals(code)
+                && !KeyboardLayout.MODE.equals(code) && alternatives == null) return;
+        press.timer = () -> hold(press, code, alternatives);
+        view.postDelayed(press.timer, ViewConfiguration.getLongPressTimeout());
+    }
+
+    private void hold(KeyPress press, String code, String[] alternatives) {
+        if (picker != null || press.moved) return;
+        switch (code) {
+            case KeyboardLayout.SPACE:
+                press.cursor = true;
+                break;
+            case KeyboardLayout.BACKSPACE:
+                startDelete(press);
+                break;
+            case KeyboardLayout.MODE:
+                press.used = true;
+                view.showEmoji();
+                break;
+            default:
+                showPicker(press, alternatives);
+                break;
+        }
+        view.invalidate();
+    }
+
+    private void showPicker(KeyPress press, String[] alternatives) {
+        int index = presses.indexOfValue(press);
+        if (index < 0) return;
+        press.used = true;
+        picker = new KeyboardPicker(press, alternatives, view.shifted());
+        pickerPointer = presses.keyAt(index);
+    }
+
+    private void choose(MotionEvent event, int index, KeyPress press) {
+        float x = view.logicalX(event.getX(index));
+        float y = view.logicalY(event.getY(index));
+        String choice = picker.choice(x, y);
+        pickerPointer = -1;
+        // Lifting over the original key leaves the choices open for a second tap.
+        if (choice == null && press == picker.owner && !press.moved) return;
+        picker = null;
+        if (choice != null) view.syntheticKey(choice);
+    }
+
+    private void startDelete(KeyPress press) {
+        if (deleting != null) {
+            press.used = true;
+            return;
+        }
+        deleting = press;
+        press.deleting = true;
+        press.repeatInterval = FIRST_REPEAT_MS;
+        press.timer = () -> repeatDelete(press);
+        repeatDelete(press);
+    }
+
+    private void repeatDelete(KeyPress press) {
+        view.deleteWord();
+        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+        if (deleting != press) return;
+        view.postDelayed(press.timer, press.repeatInterval);
+        press.repeatInterval = Math.max(MIN_REPEAT_MS,
+            press.repeatInterval - REPEAT_ACCELERATION_MS);
+    }
+
+    private void finishDelete(KeyPress press) {
+        if (press == null || deleting != press) return;
+        deleting = null;
+        press.deleting = false;
+        press.used = true;
+        view.finishDelete();
+    }
+
+    private void stopTimer(KeyPress press) {
+        if (press.timer != null) view.removeCallbacks(press.timer);
+    }
+
+    private static boolean physically(KeyPress press, String code) {
+        return press.physical != null && code.equals(press.physical.code);
+    }
+}

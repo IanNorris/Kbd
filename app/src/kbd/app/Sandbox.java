@@ -1,0 +1,182 @@
+package kbd.app;
+
+import android.graphics.drawable.GradientDrawable;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import kbd.ime.SuggestionRow;
+import kbd.ime.Typing;
+import kbd.keys.KeyboardView;
+import kbd.words.Predictor;
+
+import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
+import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
+
+final class Sandbox implements KeyboardView.Listener {
+    private static final int HEADER_DP = 48;
+    private static final int EDITOR_MIN_DP = 48;
+    private static final int EDITOR_MARGIN_DP = 12;
+
+    private final Setup activity;
+    private final Ui ui;
+    private final Profile profile;
+    private final KeyboardView keyboard;
+    private final SuggestionRow strip;
+    private final View gap;
+    private final Scratchpad scratchpad;
+    private Typing typing;
+    private int previousStart;
+    private int previousEnd;
+
+    Sandbox(Setup activity) {
+        this.activity = activity;
+        ui = new Ui(activity);
+        profile = new Profile(activity);
+        keyboard = new KeyboardView(activity);
+        strip = new SuggestionRow(activity, this::accept);
+        gap = new View(activity);
+        scratchpad = new Scratchpad(activity);
+    }
+
+    void start() {
+        keyboard.setModel(profile.model());
+        keyboard.setDiagnostic(profile.diagnostic());
+        keyboard.setListener(this);
+        LinearLayout page = buildPage();
+        activity.show(page);
+        scratchpad.requestFocus();
+
+        EditorInfo info = new EditorInfo();
+        typing = new Typing(scratchpad.onCreateInputConnection(info), info,
+            new Predictor(), profile.incognito(), false);
+        previousStart = scratchpad.getSelectionStart();
+        previousEnd = scratchpad.getSelectionEnd();
+        scratchpad.selectionChanged = this::selectionChanged;
+        render();
+    }
+
+    private LinearLayout buildPage() {
+        LinearLayout page = ui.stack();
+        page.setBackgroundColor(Ui.INK);
+        page.addView(header(), MATCH_PARENT, ui.dp(HEADER_DP));
+        LinearLayout.LayoutParams editor = new LinearLayout.LayoutParams(MATCH_PARENT, 0, 1);
+        int margin = ui.dp(EDITOR_MARGIN_DP);
+        editor.setMargins(margin, margin, margin, margin);
+        page.addView(scratchpad, editor);
+        page.addView(strip, MATCH_PARENT, ui.dp(Ui.STRIP_DP));
+        page.addView(keyboard, MATCH_PARENT, 0);
+        page.addView(gap, MATCH_PARENT, 0);
+        ui.sizeBoard(keyboard, gap, profile.row(), profile.gap());
+        page.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop,
+            oldRight, oldBottom) -> {
+                int height = bottom - top;
+                if (height != oldBottom - oldTop) sizeBoard(height);
+            });
+        return page;
+    }
+
+    private LinearLayout header() {
+        LinearLayout header = ui.line();
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        int inset = ui.dp(EDITOR_MARGIN_DP);
+        header.setPadding(inset, 0, inset, 0);
+        header.addView(ui.button("Back", false, activity::home), WRAP_CONTENT, MATCH_PARENT);
+        LinearLayout.LayoutParams title = new LinearLayout.LayoutParams(0, MATCH_PARENT, 1);
+        title.leftMargin = inset;
+        header.addView(ui.label("Try keyboard", 21, Ui.TEXT), title);
+        return header;
+    }
+
+    private void sizeBoard(int height) {
+        ui.sizeBoard(keyboard, gap, profile.row(), profile.gap());
+        int available = Math.max(0, height - ui.dp(HEADER_DP + Ui.STRIP_DP
+            + EDITOR_MIN_DP + 2 * EDITOR_MARGIN_DP));
+        int keyboardHeight = capHeight(keyboard, available);
+        capHeight(gap, available - keyboardHeight);
+    }
+
+    private int capHeight(View view, int available) {
+        int height = view.getLayoutParams().height;
+        if (height > available) {
+            view.setLayoutParams(new LinearLayout.LayoutParams(MATCH_PARENT, available));
+        }
+        return Math.min(height, available);
+    }
+
+    private void render() {
+        keyboard.setShifted(typing.shifted());
+        strip.render(typing.suggestions(), typing.canRedo());
+    }
+
+    private void selectionChanged() {
+        int start = scratchpad.getSelectionStart();
+        int end = scratchpad.getSelectionEnd();
+        typing.selectionChanged(previousStart, previousEnd, start, end);
+        previousStart = start;
+        previousEnd = end;
+        render();
+    }
+
+    private void accept(int index) {
+        if (index == 0 && typing.canRedo()) typing.redo();
+        else typing.accept(index);
+        render();
+    }
+
+    @Override public void key(String key, float x, float y) {
+        typing.key(key);
+        render();
+    }
+
+    @Override public void moveCursor(int steps) {
+        typing.moveCursor(steps);
+        render();
+    }
+
+    @Override public void deleteWord() {
+        typing.deleteWord();
+        render();
+    }
+
+    @Override public void finishDelete() {
+        typing.finishDelete();
+        render();
+    }
+
+    private static final class Scratchpad extends EditText {
+        private Runnable selectionChanged;
+
+        Scratchpad(Setup activity) {
+            super(activity);
+            Ui ui = new Ui(activity);
+            setShowSoftInputOnFocus(false);
+            setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+            setImeOptions(EditorInfo.IME_FLAG_NO_ENTER_ACTION);
+            setGravity(Gravity.TOP | Gravity.START);
+            setTextColor(Ui.TEXT);
+            setHintTextColor(Ui.MUTED);
+            setHint("Type here");
+            setTextSize(20);
+            setSaveEnabled(false);
+            int inset = ui.dp(EDITOR_MARGIN_DP);
+            setPadding(inset, inset, inset, inset);
+            GradientDrawable face = new GradientDrawable();
+            face.setColor(Ui.PAPER);
+            face.setCornerRadius(inset);
+            setBackground(face);
+        }
+
+        @Override
+        protected void onSelectionChanged(int start, int end) {
+            super.onSelectionChanged(start, end);
+            if (selectionChanged == null) return;
+            // Local editor callbacks can arrive before the edit transaction finishes.
+            removeCallbacks(selectionChanged);
+            post(selectionChanged);
+        }
+    }
+}

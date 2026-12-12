@@ -1,0 +1,60 @@
+# Prototype acceptance scenarios
+
+These are proposed checks for the first build. Inputs, names and app associations in the scenarios are test fixtures. Keep them out of production defaults.
+
+## Blank-screen fit
+
+Measure upwards from the usable bottom edge, excluding system insets. For the reference image the centers of the Q, A, Z and Space rows sit 265, 191, 117 and 39 units above that edge. The following synthetic cases check whether the fit separates raising the keyboard from increasing key height.
+
+| Observed row distances, top to bottom | Key height multiplier | Bottom gap |
+| --- | ---: | ---: |
+| 265, 191, 117, 39 | 1.0 | 0 |
+| 325, 251, 177, 99 | 1.0 | 60 |
+| 318, 229.2, 140.4, 46.8 | 1.2 | 0 |
+| 378, 289.2, 200.4, 106.8 | 1.2 | 60 |
+
+For each row, repeat a tap one unit below the target, on target and 120 units above it. The median should recover the intended position. A median of pairwise slopes and a median residual intercept recovered all four fits in a design calculation. Check separate cases for contradictory row order, a single usable row, Skip, large insets and a small screen. Always allow manual correction.
+
+## Punctuation and autofill
+
+- Try tap, small drift, downward and upward flicks, hold and cancelled touches on period. Expect one full stop, one full stop, one comma, one apostrophe, a picker and no output respectively. Repeat with zero and high bottom gaps. A Space drag through period remains a cursor gesture.
+- On the Pixel with Proton Pass selected, use a test login in an app and browser. Verify inline selection, a locked vault, no match and rapid focus changes. Check that key positions stay fixed and no personal word predictions appear in password fields. Inspect diagnostic and learning state for unintended writes. Return to a normal editor and check the three word slots reappear.
+
+## Calibration and replay
+
+**Wide Space regression test.** Run the same scripted inputs on the reference and wide Space layouts. Use the same model and a known correction for a misspelled word. Tap inside the left, middle and right parts of Space on each layout. Each tap ends exactly one word, applies the same correction and offers next-word predictions. Backspace restores the typed spelling. Repeat after resizing, relaunching and restoring a layout. Also verify a pending separator after suggestion acceptance never produces two spaces.
+
+At 79% of the reference width, a bottom-row tap moves from the old period cell to the proposed Space cell. At 85% it should produce punctuation in the new layout. Test a real N directly above Space along with both left and right thumb strikes. Verify no phantom comma or emoji target remains on the row.
+
+| Trial | Expected result |
+| --- | --- |
+| Clean install on another phone with a wider layout and one thumb | All keys start at the selected layout's geometry. No Pixel data is loaded. One Space cluster is sufficient if it fits unseen taps. |
+| Alternating left and right Space taps | Compare one and two clusters on unseen phrases. Retain two only if recognition improves without excessive false spaces. Never require strict alternation. |
+| Prompt “Can Nina meet Tom at noon.” | Hide typed mistakes. Highlight progress. Include genuine N, A and period touches alongside spaces. Test mid-sentence Shift. |
+| One Space tap is missing entirely | Record an omission. Subsequent touches keep their correct alignment. No Space coordinate is invented. |
+| N near Space, Backspace, then Space | Align the miss and retry to one intended action. Retain both positions with lower weight on the miss. A Backspace tap itself never becomes a Space sample. |
+| Distant letter replaced, or “teh” reordered to “the” | Keep the edit for replay. Do not move key centers towards the original wrong letters. |
+| Replay the same exercise twice with frozen model versions | Same predictions and scores. No change to calibration, vocabulary or history. |
+| A new visual layout becomes available mid-sentence | Finish the session unchanged. Activate the new version on a later launch. Notify briefly for a substantial shift. |
+| Step back and forward through two layouts | Restore each version and its original first-use date, retaining words learned since then. |
+
+For each evaluation block report both counts and rates. Divide missed spaces by intended explicit spaces and false spaces by intended non-space taps. Also report the individual N, period, Shift and A confusions in both directions. Separate omissions from substitutions. Compare old and new results on the same held-out prompts. Leave thresholds open until real calibration data exists.
+
+## Suggestions
+
+| Situation | Expected result |
+| --- | --- |
+| Following “I'm”, the first two words of “on my way” are familiar but the third varies | Offer only the confident prefix in the center. Side slots stay single words. Measure confidence for the whole phrase. |
+| “on my way” is offered and a tap lands squarely on A, far from O | Process A immediately. Proposed rule is to suppress phrases for the rest of this word. A near miss within the learned O region should not by itself cancel the phrase. |
+| An approved address after “I live at” | Keep one fixed row. Display a shortened middle preview such as “1234a Horsepool Me…” when space runs out. Insert the complete stored line on tap. The ellipsis is display-only. |
+| A recurring sign-off after “Cheers,” | Display “↵ Sam” in one slot. Insert an actual newline and name with no leading space. One Backspace restores “Cheers,” with no extra newline. |
+| Same short prefix in two apps with different simulated histories | App history may change early rankings. Strong typed context can reverse them. A new app starts with shared predictions. App-specific fragments from a previous session never become recent context automatically. |
+| Incognito or sensitive field | No updates to app history, shared vocabulary, touch statistics or saved replays. No personal address offers. |
+
+Track characters saved by accepted suggestions, immediate undo rate, mistaken automatic edits and center-slot changes per word. Evaluate side and center suggestions on a narrow screen with larger text.
+
+## Language pack and import checks
+
+The [local article sample](technical-sources.json) lists 16 distinct technical pages with roughly 3,750 words of paragraph text. Treat it as a feasibility sample. Resolve redirects and skip disambiguation pages. Compare the general model with and without topic boosts on unfamiliar technical and everyday text. Include “CPU cache”, “terminal emulator”, “airport terminal”, “system call” and the distinct forms “tty” and “TTY”. Keep project-specific shorthand in the personal layer.
+
+Use synthetic exports with a sender, another person, an assistant, tool output, duplicate messages and a quoted reply. Only selected, user-authored passages should contribute. Reimporting the same export should not inflate counts. Removing the import should remove its contribution while retaining independent typing history.

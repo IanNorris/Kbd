@@ -1,0 +1,64 @@
+package kbd.app;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import kbd.spatial.SpatialModel;
+import kbd.spatial.ReplayFile;
+
+/** Each revision keeps the touch map that belongs to that particular geometry. */
+public final class Profile {
+    public static final int DEFAULT_ROW = 54, MIN_ROW = 36, MAX_ROW = 76, MAX_GAP = 144;
+    private static final String CURRENT = "current", COUNT = "count";
+    private final SharedPreferences store;
+
+    public Profile(Context context) {
+        store = context.getSharedPreferences("layouts", Context.MODE_PRIVATE);
+    }
+
+    public int current() { return store.getInt(CURRENT, 0); }
+    public int count() { return store.getInt(COUNT, 0); }
+    public int row() { return store.getInt("row" + current(), DEFAULT_ROW); }
+    public int gap() { return store.getInt("gap" + current(), 0); }
+    public long date() { return store.getLong("date" + current(), 0); }
+    public String replay() { return store.getString("test" + current(), ""); }
+    public boolean diagnostic() { return store.getBoolean("diagnostic", false); }
+    public boolean incognito() { return store.getBoolean("incognito", false); }
+
+    public void setDiagnostic(boolean enabled) { store.edit().putBoolean("diagnostic", enabled).apply(); }
+    public void setIncognito(boolean enabled) { store.edit().putBoolean("incognito", enabled).apply(); }
+
+    public SpatialModel model() {
+        String adjusted = store.getString("adjusted" + current(), "");
+        return adjusted.isEmpty() ? model(current()) : SpatialModel.decode(adjusted);
+    }
+
+    public void rememberRepairs(int index, SpatialModel adjusted) {
+        // Preserve revision zero as a fixed baseline and the original validation map for replay.
+        if (index > 0 && index == current()) {
+            store.edit().putString("adjusted" + index, adjusted.encode()).apply();
+        }
+    }
+
+    SpatialModel validationModel() { return model(current()); }
+
+    private SpatialModel model(int index) {
+        String saved = store.getString("map" + index, "");
+        return saved.isEmpty() ? new SpatialModel() : SpatialModel.decode(saved);
+    }
+
+    public String export(int index) {
+        return ReplayFile.encode(model(index), store.getString("test" + index, ""));
+    }
+
+    public void select(int index) {
+        if (index >= 0 && index <= count()) store.edit().putInt(CURRENT, index).apply();
+    }
+
+    public void save(int row, int gap, SpatialModel model, String replay) {
+        int index = count() + 1;
+        store.edit().putInt(CURRENT, index).putInt(COUNT, index)
+            .putLong("date" + index, System.currentTimeMillis())
+            .putInt("row" + index, row).putInt("gap" + index, gap)
+            .putString("map" + index, model.encode()).putString("test" + index, replay).apply();
+    }
+}

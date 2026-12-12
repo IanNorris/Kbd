@@ -1,0 +1,21 @@
+/build/
+/dist/
+/.local/
+/.codex*
+/.agents/
+/.aws/
+/private/
+*.keystore
+*.jks
+*.apk
+*.idsig
+*.class
+*.jar
+*.aar
+local.properties
+.idea/
+.gradle/
+result
+
+# Guided touch exports
+*.kbd

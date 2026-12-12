@@ -1,0 +1,278 @@
+package kbd.words;
+
+import java.text.BreakIterator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+/** Per-editor prediction, correction and deletion state. */
+public final class Editor {
+    public static final int CONTEXT_LIMIT = 512;
+    private static final int SUGGESTION_SLOTS = 3;
+    private static final String SPACE = " ";
+    private final Predictor predictor;
+    private final String appId;
+    private final boolean literal;
+    private final boolean learn;
+    private final Set<String> dismissedCorrections = new HashSet<>();
+    private String expectedTail;
+    private int ownedLength;
+    private boolean pendingSpace;
+    private Edit reverseLanguageEdit;
+    private int reverseOwnedLength;
+    private String correctedPrefix;
+    private Lesson lesson;
+    private final StringBuilder deleted = new StringBuilder();
+    private boolean deletingWords;
+
+    public Editor(Predictor predictor, String appId, boolean literal, boolean learn) {
+        this.predictor = predictor;
+        this.appId = appId;
+        this.literal = literal;
+        this.learn = learn && !literal;
+    }
+
+    public String[] suggestions(String beforeCursor) {
+        if (literal) {
+            return emptySuggestions();
+        }
+        boolean atOffer = pendingSpace && matches(beforeCursor);
+        String prefix = atOffer ? "" : WordText.prefix(beforeCursor);
+        if (!WordText.ordinaryPrefix(beforeCursor, prefix)) {
+            return emptySuggestions();
+        }
+        return predictor.suggestions(appId, learn,
+                beforeCursor.substring(0, beforeCursor.length() - prefix.length()), prefix, true);
+    }
+
+    public Edit type(String beforeCursor, String text) {
+        align(beforeCursor);
+        if (text.isEmpty()) {
+            return Edit.NONE;
+        }
+        boolean previousOffer = pendingSpace;
+        clearEditActions();
+        confirmLesson();
+        if (literal) {
+            return apply(beforeCursor, new Edit(0, text), true);
+        }
+        if (previousOffer && Character.isLetterOrDigit(text.codePointAt(0))) {
+            return apply(beforeCursor, new Edit(0, SPACE + text), true);
+        }
+        if (SPACE.equals(text) && !previousOffer) {
+            return endWord(beforeCursor);
+        }
+        return apply(beforeCursor, new Edit(0, text), true);
+    }
+
+    public Edit accept(String beforeCursor, int index) {
+        align(beforeCursor);
+        if (index < 0 || index >= SUGGESTION_SLOTS || literal) {
+            return Edit.NONE;
+        }
+        String choice = suggestions(beforeCursor)[index];
+        if (choice.isEmpty()) {
+            return Edit.NONE;
+        }
+        boolean previousOffer = pendingSpace;
+        String prefix = previousOffer ? "" : WordText.prefix(beforeCursor);
+        String prior = beforeCursor.substring(0, beforeCursor.length() - prefix.length());
+        String separator = previousOffer || needsSeparator(prior, prefix) ? SPACE : "";
+        clearEditActions();
+        confirmLesson();
+        stage(beforeCursor, prefix.length(), choice);
+        Edit edit = new Edit(prefix.length(), separator + choice);
+        reverseLanguageEdit = new Edit(edit.insert.length(), prefix);
+        reverseOwnedLength = ownedLength;
+        pendingSpace = true;
+        return apply(beforeCursor, edit, true);
+    }
+
+    public Edit backspace(String beforeCursor) {
+        align(beforeCursor);
+        lesson = null;
+        if (reverseLanguageEdit != null) {
+            Edit reverse = reverseLanguageEdit;
+            if (correctedPrefix != null && learn) {
+                dismissedCorrections.add(correctedPrefix);
+            }
+            clearEditActions();
+            Edit edit = apply(beforeCursor, reverse, true);
+            ownedLength = reverseOwnedLength;
+            return edit;
+        }
+        clearEditActions();
+        if (beforeCursor.isEmpty()) {
+            return Edit.NONE;
+        }
+        BreakIterator graphemes = BreakIterator.getCharacterInstance(Locale.ROOT);
+        graphemes.setText(beforeCursor);
+        int start = graphemes.preceding(beforeCursor.length());
+        return delete(beforeCursor, Math.max(0, start));
+    }
+
+    public Edit deleteWord(String beforeCursor) {
+        align(beforeCursor);
+        pendingSpace = false;
+        reverseLanguageEdit = null;
+        correctedPrefix = null;
+        lesson = null;
+        if (!deletingWords) {
+            deleted.setLength(0);
+            deletingWords = true;
+        }
+        int wordEnd = scanBackward(beforeCursor, beforeCursor.length(), false);
+        return delete(beforeCursor, scanBackward(beforeCursor, wordEnd, true));
+    }
+
+    /** Ends a held Backspace gesture, keeping its deletion available for Redo. */
+    public void finishDelete() {
+        deletingWords = false;
+    }
+
+    public Edit redo(String beforeCursor) {
+        align(beforeCursor);
+        if (!canRedo()) {
+            return Edit.NONE;
+        }
+        Edit edit = new Edit(0, deleted.toString());
+        clearEditActions();
+        return apply(beforeCursor, edit, false);
+    }
+
+    public boolean canRedo() {
+        return deleted.length() != 0;
+    }
+
+    public boolean willUndoCompletion() {
+        return reverseLanguageEdit != null;
+    }
+
+    /** Forgets state whose cursor position may have changed outside this editor. */
+    public void reset() {
+        clearEditActions();
+        expectedTail = null;
+        ownedLength = 0;
+        lesson = null;
+    }
+
+    private Edit endWord(String beforeCursor) {
+        String prefix = WordText.prefix(beforeCursor);
+        String folded = WordText.fold(prefix);
+        String correction = WordText.ordinaryPrefix(beforeCursor, prefix) && !dismissedCorrections.contains(folded)
+                ? predictor.correction(prefix, learn) : "";
+        if (correction.isEmpty()) {
+            stage(beforeCursor, prefix.length(), prefix);
+            return apply(beforeCursor, new Edit(0, SPACE), true);
+        }
+        correction = WordText.matchCase(correction, prefix, false);
+        correctedPrefix = folded;
+        stage(beforeCursor, prefix.length(), correction);
+        Edit edit = new Edit(prefix.length(), correction + SPACE);
+        reverseLanguageEdit = new Edit(edit.insert.length(), prefix);
+        reverseOwnedLength = ownedLength;
+        return apply(beforeCursor, edit, true);
+    }
+
+    private Edit delete(String beforeCursor, int start) {
+        if (start == beforeCursor.length()) {
+            return Edit.NONE;
+        }
+        deleted.insert(0, beforeCursor.substring(start));
+        return apply(beforeCursor, new Edit(beforeCursor.length() - start, ""), false);
+    }
+
+    private void stage(String beforeCursor, int prefixLength, String text) {
+        if (!learn || prefixLength > ownedLength) {
+            return;
+        }
+        String prior = beforeCursor.substring(0, beforeCursor.length() - prefixLength);
+        String prefix = beforeCursor.substring(prior.length());
+        if (!WordText.ordinaryPrefix(beforeCursor, prefix)) {
+            return;
+        }
+        // Only teach the model from the suffix entered in this editing session.
+        int ownedStart = beforeCursor.length() - ownedLength;
+        lesson = new Lesson(WordText.context(prior.substring(ownedStart)), text);
+    }
+
+    private void confirmLesson() {
+        if (lesson == null) {
+            return;
+        }
+        for (String word : lesson.text.split(SPACE)) {
+            if (!WordText.learnable(word)) {
+                break;
+            }
+            predictor.learn(appId, lesson.context, word);
+            lesson.context.add(WordText.fold(word));
+            if (lesson.context.size() > WordText.CONTEXT_WORDS) {
+                lesson.context.remove(0);
+            }
+        }
+        lesson = null;
+    }
+
+    private void align(String beforeCursor) {
+        if (!matches(beforeCursor)) {
+            reset();
+        }
+        ownedLength = Math.min(ownedLength, beforeCursor.length());
+    }
+
+    private boolean matches(String beforeCursor) {
+        return expectedTail == null || beforeCursor.endsWith(expectedTail);
+    }
+
+    private Edit apply(String beforeCursor, Edit edit, boolean ownedInsert) {
+        String edited = beforeCursor.substring(0, beforeCursor.length() - edit.remove) + edit.insert;
+        ownedLength = ownedInsert ? Math.max(0, ownedLength - edit.remove) + edit.insert.length()
+                : edit.insert.isEmpty() ? Math.max(0, ownedLength - edit.remove) : 0;
+        ownedLength = Math.min(ownedLength, CONTEXT_LIMIT);
+        expectedTail = edited.substring(Math.max(0, edited.length() - CONTEXT_LIMIT));
+        return edit;
+    }
+
+    private void clearEditActions() {
+        pendingSpace = false;
+        reverseLanguageEdit = null;
+        correctedPrefix = null;
+        deletingWords = false;
+        deleted.setLength(0);
+    }
+
+    private static boolean needsSeparator(String before, String prefix) {
+        if (!prefix.isEmpty() || before.isEmpty()) {
+            return false;
+        }
+        int codePoint = before.codePointBefore(before.length());
+        return !Character.isWhitespace(codePoint) && codePoint != '(' && codePoint != '“';
+    }
+
+    private static int scanBackward(String text, int end, boolean word) {
+        int position = end;
+        while (position > 0) {
+            int codePoint = text.codePointBefore(position);
+            if (WordText.wordCharacter(codePoint) != word) {
+                break;
+            }
+            position -= Character.charCount(codePoint);
+        }
+        return position;
+    }
+
+    private static String[] emptySuggestions() {
+        return new String[] {"", "", ""};
+    }
+
+    private static final class Lesson {
+        final List<String> context;
+        final String text;
+
+        Lesson(List<String> context, String text) {
+            this.context = context;
+            this.text = text;
+        }
+    }
+}

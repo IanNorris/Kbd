@@ -1,0 +1,304 @@
+package kbd.words;
+
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.nio.charset.StandardCharsets;
+
+/** A bounded variable-order language model shared by editing sessions. */
+public final class Predictor {
+    private static final String FORMAT = "kbd-words-1";
+    private static final int MAX_SHARED_ENTRIES = 3072;
+    private static final int MAX_APP_ENTRIES = 768;
+    private static final int MAX_APPS = 16;
+    private static final int MAX_APP_ID_LENGTH = 160;
+    private static final int MAX_ENCODED_LENGTH = 16_000_000;
+    private static final int MIN_PHRASE_OBSERVATIONS = 3;
+    private static final int MAX_PHRASE_WORDS = 3;
+    private static final int[] CONTEXT_WEIGHTS = {14, 48, 140, 390};
+    private static final int PERSONAL_BONUS = 12;
+    private static final int APP_BONUS = 9;
+    private static final int LEFT = 0;
+    private static final int CENTER = 1;
+    private static final int RIGHT = 2;
+    private static final Map<String, String> STOCK = new LinkedHashMap<>();
+    private static final Set<String> LOWERCASE_STOCK = new HashSet<>();
+    private static final LanguageModel GENERAL = seed(LanguageSeed.GENERAL_WORDS, LanguageSeed.GENERAL_SENTENCES);
+    private static final LanguageModel TECHNICAL = seed(LanguageSeed.TECHNICAL_WORDS, LanguageSeed.TECHNICAL_SENTENCES);
+
+    private final LanguageModel shared = new LanguageModel(MAX_SHARED_ENTRIES);
+    private final Map<String, LanguageModel> apps = new LinkedHashMap<>(MAX_APPS, 0.75f, true);
+
+    public Predictor() {}
+
+    synchronized void learn(String appId, List<String> context, String word) {
+        if (!WordText.learnable(word)) {
+            return;
+        }
+        shared.observe(context, word);
+        if (validApp(appId)) {
+            modelFor(appId).observe(context, word);
+        }
+    }
+
+    synchronized String correction(String prefix, boolean personal) {
+        String folded = WordText.fold(prefix);
+        String offer = LanguageSeed.CORRECTIONS.get(folded);
+        if (offer == null) {
+            return "";
+        }
+        if (prefix.length() > 1 && Character.isUpperCase(prefix.codePointAt(1))) {
+            return "";
+        }
+        if (STOCK.containsKey(folded) || (personal && knownPersonal(folded))) {
+            return "";
+        }
+        return offer;
+    }
+
+    synchronized String[] suggestions(String appId, boolean personal, String previous, String prefix,
+                                      boolean showPhrase) {
+        String[] slots = {"", "", ""};
+        List<String> context = WordText.context(previous);
+        Map<String, Candidate> candidates = new HashMap<>();
+        String folded = WordText.fold(prefix);
+        addScores(candidates, GENERAL, context, folded, 0);
+        addScores(candidates, TECHNICAL, context, folded, 0);
+        LanguageModel app = personal ? apps.get(appId) : null;
+        if (personal) {
+            addScores(candidates, shared, context, folded, PERSONAL_BONUS);
+            if (app != null) {
+                addScores(candidates, app, context, folded, APP_BONUS);
+            }
+        }
+        List<Candidate> ranked = new ArrayList<>(candidates.values());
+        ranked.sort(Comparator.comparingInt((Candidate candidate) -> candidate.score).reversed()
+                .thenComparing(candidate -> candidate.word));
+        Candidate exact = candidates.get(folded);
+        String corrected = correction(prefix, personal);
+        String center = exact != null ? exactOffer(prefix, folded) : firstOffer(ranked, corrected, prefix);
+        if (center.isEmpty()) {
+            return slots;
+        }
+        boolean capital = WordText.sentenceStart(previous);
+        slots[CENTER] = WordText.matchCase(center, prefix, capital);
+        int side = LEFT;
+        for (Candidate candidate : ranked) {
+            if (WordText.fold(candidate.word).equals(WordText.fold(center))) {
+                continue;
+            }
+            slots[side] = WordText.matchCase(candidate.word, prefix, capital);
+            if (side == RIGHT) {
+                break;
+            }
+            side = RIGHT;
+        }
+        if (personal && showPhrase && prefix.isEmpty() && !context.isEmpty()) {
+            slots[CENTER] = phrase(context, slots[CENTER], app);
+        }
+        return slots;
+    }
+
+    /** Serializes personal counts. Store the result in private app storage. */
+    public synchronized String encode() {
+        StringBuilder output = new StringBuilder(FORMAT).append('\n');
+        encodeModel(output, "", shared);
+        apps.forEach((appId, model) -> encodeModel(output, appId, model));
+        return output.toString();
+    }
+
+    public static Predictor decode(String encoded) {
+        Predictor predictor = new Predictor();
+        if (encoded == null || encoded.length() > MAX_ENCODED_LENGTH || !encoded.startsWith(FORMAT + "\n")) {
+            return predictor;
+        }
+        for (String line : encoded.substring(FORMAT.length() + 1).split("\n")) {
+            predictor.decodeLine(line);
+        }
+        return predictor;
+    }
+
+    private boolean knownPersonal(String folded) {
+        return shared.terms("").keySet().stream().anyMatch(word -> WordText.fold(word).equals(folded));
+    }
+
+    private LanguageModel modelFor(String appId) {
+        LanguageModel model = apps.get(appId);
+        if (model != null) {
+            return model;
+        }
+        if (apps.size() >= MAX_APPS) {
+            apps.remove(apps.keySet().iterator().next());
+        }
+        model = new LanguageModel(MAX_APP_ENTRIES);
+        apps.put(appId, model);
+        return model;
+    }
+
+    private static boolean validApp(String appId) {
+        return appId != null && !appId.isEmpty() && appId.length() <= MAX_APP_ID_LENGTH;
+    }
+
+    private String phrase(List<String> context, String first, LanguageModel app) {
+        String next = likely(context, app);
+        if (!WordText.fold(next).equals(WordText.fold(first))) {
+            return first;
+        }
+        StringBuilder phrase = new StringBuilder(first);
+        for (int count = 1; count < MAX_PHRASE_WORDS; count++) {
+            appendContext(context, next);
+            next = likely(context, app);
+            if (next.isEmpty()) {
+                break;
+            }
+            phrase.append(' ').append(next);
+        }
+        return phrase.toString();
+    }
+
+    private String likely(List<String> context, LanguageModel app) {
+        for (int order = context.size(); order > 0; order--) {
+            String key = WordText.contextKey(context, order);
+            String sharedOffer = confident(shared.terms(key));
+            if (!sharedOffer.isEmpty()) {
+                return sharedOffer;
+            }
+            if (app != null) {
+                String appOffer = confident(app.terms(key));
+                if (!appOffer.isEmpty()) {
+                    return appOffer;
+                }
+            }
+        }
+        return "";
+    }
+
+    private static String confident(Map<String, Integer> terms) {
+        int total = 0;
+        int best = 0;
+        String word = "";
+        for (Map.Entry<String, Integer> entry : terms.entrySet()) {
+            total += entry.getValue();
+            if (entry.getValue() > best) {
+                best = entry.getValue();
+                word = entry.getKey();
+            }
+        }
+        // Require a repeated continuation that accounts for at least three quarters of observations.
+        return best >= MIN_PHRASE_OBSERVATIONS && best * 4 >= total * 3 ? word : "";
+    }
+
+    private static String firstOffer(List<Candidate> ranked, String correction, String prefix) {
+        if (!correction.isEmpty()) {
+            return correction;
+        }
+        return ranked.isEmpty() ? prefix : ranked.get(0).word;
+    }
+
+    private static String exactOffer(String prefix, String folded) {
+        String stock = STOCK.get(folded);
+        return stock != null && prefix.equals(folded) && !LOWERCASE_STOCK.contains(folded) ? stock : prefix;
+    }
+
+    private static void addScores(Map<String, Candidate> candidates, LanguageModel model, List<String> context,
+                                  String prefix, int bonus) {
+        for (int order = 0; order <= context.size(); order++) {
+            int weight = CONTEXT_WEIGHTS[order];
+            for (Map.Entry<String, Integer> entry : model.terms(WordText.contextKey(context, order)).entrySet()) {
+                String word = entry.getKey();
+                String folded = WordText.fold(word);
+                if (folded.startsWith(prefix)) {
+                    Candidate candidate = candidates.computeIfAbsent(folded, ignored -> new Candidate(word));
+                    int countWeight = Integer.SIZE - Integer.numberOfLeadingZeros(entry.getValue());
+                    candidate.score += countWeight * weight + bonus;
+                }
+            }
+        }
+    }
+
+    private static LanguageModel seed(String words, String[] sentences) {
+        LanguageModel model = new LanguageModel(MAX_SHARED_ENTRIES);
+        int weight = 96;
+        for (String word : words.split(" ")) {
+            if (WordText.learnable(word)) {
+                STOCK.putIfAbsent(WordText.fold(word), word);
+                if (word.equals(WordText.fold(word))) {
+                    LOWERCASE_STOCK.add(word);
+                }
+                model.set("", word, Math.max(1, weight));
+            }
+            weight--;
+        }
+        for (String sentence : sentences) {
+            List<String> context = new ArrayList<>();
+            for (String word : sentence.split(" ")) {
+                model.observe(context, word);
+                appendContext(context, word);
+            }
+        }
+        return model;
+    }
+
+    private static void appendContext(List<String> context, String word) {
+        context.add(WordText.fold(word));
+        if (context.size() > WordText.CONTEXT_WORDS) {
+            context.remove(0);
+        }
+    }
+
+    private static void encodeModel(StringBuilder output, String appId, LanguageModel model) {
+        String app = base64(appId);
+        model.entries().forEach((context, terms) -> {
+            String key = base64(context);
+            terms.forEach((word, count) -> output.append(app).append('\t').append(key).append('\t')
+                    .append(base64(word)).append('\t').append(count).append('\n'));
+        });
+    }
+
+    private static String base64(String value) {
+        return Base64.getEncoder().encodeToString(value.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String unbase64(String value) {
+        return new String(Base64.getDecoder().decode(value), StandardCharsets.UTF_8);
+    }
+
+    private void decodeLine(String line) {
+        String[] parts = line.split("\t", -1);
+        if (parts.length != 4) {
+            return;
+        }
+        try {
+            String app = unbase64(parts[0]);
+            String context = unbase64(parts[1]);
+            String word = unbase64(parts[2]);
+            int count = Integer.parseInt(parts[3]);
+            if ((app.isEmpty() || validApp(app)) && WordText.learnable(word)
+                    && validContext(context) && count > 0 && count <= LanguageModel.MAXIMUM_COUNT) {
+                (app.isEmpty() ? shared : modelFor(app)).set(context, word, count);
+            }
+        } catch (IllegalArgumentException ignored) {
+            // A damaged line should leave the rest of the local model usable.
+        }
+    }
+
+    private static boolean validContext(String context) {
+        List<String> words = WordText.context(context);
+        return context.equals(String.join(" ", words));
+    }
+
+    private static final class Candidate {
+        final String word;
+        int score;
+
+        Candidate(String word) {
+            this.word = word;
+        }
+    }
+}

@@ -1,0 +1,6 @@
+<input-method xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="kbd.app.Setup" android:supportsInlineSuggestions="true">
+    <subtype android:imeSubtypeLocale="en_GB" android:languageTag="en-GB"
+        android:imeSubtypeMode="keyboard" android:isAsciiCapable="true"
+        android:label="@string/english"/>
+</input-method>

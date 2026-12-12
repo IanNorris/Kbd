@@ -1,0 +1,173 @@
+package kbd.keys;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.view.MotionEvent;
+import android.view.View;
+import kbd.spatial.SpatialModel;
+
+public final class KeyboardView extends View {
+    public interface Listener {
+        // Tap coordinates are in layout units. Synthetic literals carry NaN for both axes.
+        void key(String key, float x, float y);
+        void moveCursor(int steps);
+        void deleteWord();
+        void finishDelete();
+    }
+
+    private final KeyboardTouches touches = new KeyboardTouches(this);
+    private final KeyboardDrawing drawing = new KeyboardDrawing();
+    private Listener listener;
+    private SpatialModel model;
+    private KeyboardLayout.Mode mode = KeyboardLayout.Mode.LETTERS;
+    private boolean training;
+    private boolean shifted;
+    private boolean diagnostic;
+
+    public KeyboardView(Context context) {
+        super(context);
+    }
+
+    public void setListener(Listener listener) {
+        if (this.listener != listener) touches.cancel();
+        this.listener = listener;
+    }
+
+    public void setModel(SpatialModel model) {
+        this.model = model;
+        drawing.invalidateBoundaries();
+        invalidate();
+    }
+
+    public void setTraining(boolean training) {
+        if (this.training == training) return;
+        this.training = training;
+        reset();
+    }
+
+    public void setShifted(boolean shifted) {
+        this.shifted = shifted;
+        invalidate();
+    }
+
+    public void setDiagnostic(boolean diagnostic) {
+        this.diagnostic = diagnostic;
+        drawing.invalidateBoundaries();
+        invalidate();
+    }
+
+    public void reset() {
+        touches.cancel();
+        mode = KeyboardLayout.Mode.LETTERS;
+        drawing.invalidateBoundaries();
+        invalidate();
+    }
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+        drawing.draw(canvas, this, touches);
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        return touches.handle(event);
+    }
+
+    @Override
+    public boolean performClick() {
+        super.performClick();
+        return true;
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        touches.cancel();
+        super.onDetachedFromWindow();
+    }
+
+    KeyboardLayout.Mode mode() {
+        return mode;
+    }
+
+    boolean training() {
+        return training;
+    }
+
+    boolean shifted() {
+        return shifted;
+    }
+
+    boolean diagnostic() {
+        return diagnostic && !training && mode == KeyboardLayout.Mode.LETTERS;
+    }
+
+    float logicalX(float x) {
+        return x * KeyboardLayout.WIDTH / Math.max(1, getWidth());
+    }
+
+    float logicalY(float y) {
+        return y * KeyboardLayout.HEIGHT / Math.max(1, getHeight());
+    }
+
+    KeyPress pressAt(float x, float y) {
+        if (x < 0 || y < 0 || x >= KeyboardLayout.WIDTH || y >= KeyboardLayout.HEIGHT) {
+            return null;
+        }
+        KeyboardLayout.Key physical = KeyboardLayout.hit(mode, x, y);
+        String code = resolvedKey(physical, x, y);
+        return code == null ? null : new KeyPress(physical, code, x, y);
+    }
+
+    String diagnosticKey(float x, float y) {
+        return resolvedKey(KeyboardLayout.hit(mode, x, y), x, y);
+    }
+
+    private String resolvedKey(KeyboardLayout.Key physical, float x, float y) {
+        String drawnKey = physical == null ? null : physical.code;
+        if (training) return drawnKey == null ? KeyboardLayout.GAP : drawnKey;
+        if (mode != KeyboardLayout.Mode.LETTERS || controlKey(drawnKey)) return drawnKey;
+        String prediction = model == null ? SpatialModel.baseline(x, y) : model.predict(x, y);
+        return controlKey(prediction) || prediction == null ? drawnKey : prediction;
+    }
+
+    private boolean controlKey(String code) {
+        return KeyboardLayout.MODE.equals(code) || KeyboardLayout.BACKSPACE.equals(code)
+            || KeyboardLayout.ENTER.equals(code);
+    }
+
+    void tap(KeyPress press) {
+        if (KeyboardLayout.MODE.equals(press.code)) {
+            if (training) sendKey(press.code, press.x, press.y);
+            else mode = mode == KeyboardLayout.Mode.LETTERS
+                ? KeyboardLayout.Mode.SYMBOLS : KeyboardLayout.Mode.LETTERS;
+            return;
+        }
+        performClick();
+        sendKey(press.code, press.x, press.y);
+    }
+
+    void showEmoji() {
+        mode = mode == KeyboardLayout.Mode.EMOJI
+            ? KeyboardLayout.Mode.LETTERS : KeyboardLayout.Mode.EMOJI;
+    }
+
+    void syntheticKey(String key) {
+        sendKey(key, Float.NaN, Float.NaN);
+    }
+
+    private void sendKey(String key, float x, float y) {
+        if (listener != null) listener.key(key, x, y);
+    }
+
+    void moveCursor(int steps) {
+        if (listener != null) listener.moveCursor(steps);
+    }
+
+    void deleteWord() {
+        if (listener != null) listener.deleteWord();
+    }
+
+    void finishDelete() {
+        if (listener != null) listener.finishDelete();
+    }
+}

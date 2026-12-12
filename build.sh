@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+source scripts/env.sh
+bash scripts/dependencies.sh
+work=$(mktemp -d "$PWD/build/tmp/apk.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+mkdir -p "$work/classes" "$work/dex" dist
+"$tools/aapt2" compile --dir app/res -o "$work/res.zip"
+"$tools/aapt2" link -o "$work/app.apk" -I "$platform" --manifest app/AndroidManifest.xml "$work/res.zip"
+deps=build/deps
+libs="$deps/autofill.jar:$deps/preconditions.jar:$deps/annotation-1.2.0.jar"
+find app/src engine/src -name '*.java' | sort > "$work/sources"
+javac -encoding UTF-8 --release 8 -cp "$platform:$libs" -d "$work/classes" @"$work/sources"
+jar cf "$work/app.jar" -C "$work/classes" .
+java -cp "$tools/lib/d8.jar" com.android.tools.r8.D8 --min-api 30 --lib "$platform" --output "$work/dex" "$work/app.jar" "$deps/autofill.jar" "$deps/preconditions.jar"
+(cd "$work/dex" && zip -q "$work/app.apk" classes*.dex)
+zip -q -j "$work/app.apk" THIRD_PARTY_NOTICES.txt
+"$tools/zipalign" -f 4 "$work/app.apk" "$work/aligned.apk"
+# Keep the same private identity between local builds so updating preserves calibration.
+mkdir -p -m 700 .local
+key=.local/kbd.p12
+if [[ ! -f "$key" ]]; then
+  (umask 077
+   head -c 32 /dev/urandom | base64 > .local/keypass
+   keytool -genkeypair -storetype PKCS12 -keystore "$key" -alias kbd -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=Kbd Local" -storepass:file .local/keypass)
+fi
+signer="$tools/lib/apksigner.jar"
+java -jar "$signer" sign --ks "$key" --ks-pass file:.local/keypass --v4-signing-enabled false --out "$work/Kbd.apk" "$work/aligned.apk"
+java -jar "$signer" verify --verbose "$work/Kbd.apk"
+"$tools/zipalign" -c 4 "$work/Kbd.apk"
+"$tools/aapt" dump badging "$work/Kbd.apk" | grep -E '^(package|sdkVersion|targetSdkVersion|launchable-activity|uses-permission)'
+mv "$work/Kbd.apk" dist/Kbd.apk
+sha256sum "$PWD/dist/Kbd.apk"
