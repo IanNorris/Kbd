@@ -39,19 +39,22 @@ public final class Editor {
     public void setAutoCorrect(boolean enabled) { autoCorrect = enabled; }
 
     public String[] suggestions(String beforeCursor) {
+        return offers(beforeCursor).slots;
+    }
+
+    private Suggestions offers(String beforeCursor) {
         if (literal) {
-            return emptySuggestions();
+            return new Suggestions(Spelling.NONE);
         }
         boolean atOffer = pendingSpace && matches(beforeCursor);
         String prefix = atOffer ? "" : WordText.prefix(beforeCursor);
         if (!WordText.ordinaryPrefix(beforeCursor, prefix)) {
-            return emptySuggestions();
+            return new Suggestions(Spelling.NONE);
         }
         boolean dismissed = dismissedCorrections.contains(WordText.fold(prefix));
         if (!matches(beforeCursor)) touches.clear();
-        Spelling proposal = dismissed ? Spelling.NONE : predictor.correction(prefix, learn, touches);
         return predictor.suggestions(appId, learn,
-                beforeCursor.substring(0, beforeCursor.length() - prefix.length()), prefix, proposal, dismissed);
+                beforeCursor.substring(0, beforeCursor.length() - prefix.length()), prefix, touches, dismissed);
     }
 
     public Edit type(String beforeCursor, String text) {
@@ -86,7 +89,8 @@ public final class Editor {
         if (index < 0 || index >= SUGGESTION_SLOTS || literal) {
             return Edit.NONE;
         }
-        String choice = suggestions(beforeCursor)[index];
+        Suggestions offers = offers(beforeCursor);
+        String choice = offers.slots[index];
         if (choice.isEmpty()) {
             return Edit.NONE;
         }
@@ -95,7 +99,7 @@ public final class Editor {
         String prior = beforeCursor.substring(0, beforeCursor.length() - prefix.length());
         String separator = previousOffer || needsSeparator(prior, prefix) ? SPACE : "";
         clearEditActions();
-        if (!prefix.isEmpty() && predictor.correction(prefix, learn, touches).offers(choice)) {
+        if (!prefix.isEmpty() && offers.repair.offers(choice)) {
             correctedPrefix = WordText.fold(prefix);
         }
         touches.clear();
@@ -287,10 +291,6 @@ public final class Editor {
             position -= Character.charCount(codePoint);
         }
         return position;
-    }
-
-    private static String[] emptySuggestions() {
-        return new String[] {"", "", ""};
     }
 
     private static final class Lesson {

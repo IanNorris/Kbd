@@ -14,7 +14,7 @@ nix-shell training/shell.nix
 ./replay-characters.sh private/characters/mixed.kch private/replays/*.kbd
 ```
 
-Each run creates a pooled word frequency table, `mixed.kwd`, plus three character models, `english.kch`, `technical.kch` and `mixed.kch`. The mixed model pools training counts from both subsets. To compare them on the same recordings, run the replay command once per file. Replays have no role in building the character model. The trainer writes a source manifest and a text benchmark report alongside the binaries. The checkout ignores local model files, calibration exports and the entire `private/` directory. Keep derived models and APKs containing them local pending a review of the selected sources before redistribution.
+Each run creates a pooled word frequency table, `mixed.kwd`, a [word Markov model](word-prediction.md), `mixed.kwm`, and three character models, `english.kch`, `technical.kch` and `mixed.kch`. The mixed model pools training counts from both subsets. To compare them on the same recordings, run the replay command once per file. Replays have no role in building the character model. The trainer writes a source manifest and a text benchmark report alongside the binaries. The checkout ignores local model files, calibration exports and the entire `private/` directory. Keep derived models and APKs containing them local pending a review of the selected sources before redistribution.
 
 ## Corpus
 
@@ -39,6 +39,6 @@ Compare the general and technical models with identical calibration files, inclu
 
 ## Android language pack
 
-`build.sh` looks for `mixed.kch` and `mixed.kwd` under `private/characters` or a directory specified by `KBD_LANGUAGE_DIR`. The word table keeps ASCII terms of 3–32 letters seen at least three times in the same training documents. A sorted byte array with offsets supports exact lookups. Frequencies saturate at 65,535. Both files are loaded once in the background. A missing or corrupt file leaves that feature disabled.
+`build.sh` looks for `mixed.kch` and `mixed.kwd` under `private/characters` or a directory specified by `KBD_LANGUAGE_DIR`. The word table keeps ASCII terms of 3–32 letters seen at least three times in the same training documents. A sorted byte array with offsets supports exact lookups. Frequencies saturate at 65,535. If the pair is present the build also looks for `mixed.kwm`. All three assets load once in the background. A missing or corrupt file leaves that feature disabled.
 
 The desktop replay isolates letter decoding. [Live spelling](words-map.md) also checks the dictionary, casing and user decisions. The live keyboard collects at most 32 physical letter taps for the current word in memory. It discards them on a word boundary, acceptance, edit or reset. No calibration export or language history enters the stock assets.

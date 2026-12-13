@@ -42,6 +42,11 @@ The [training and evaluation guide](design/characters.md) describes the pipeline
 | [sample.py](training/sample.py) | Selects sources and splits deduplicated documents |
 | [EnglishTokens](engine/cli/kbd/cli/EnglishTokens.java) and [TrainCharacters](engine/cli/kbd/cli/TrainCharacters.java) | Finds words in prose and writes a model atomically |
 | [TrainLexicon](engine/cli/kbd/cli/TrainLexicon.java) and [TrainingFiles](engine/cli/kbd/cli/TrainingFiles.java) | Counts corpus terms and shares staged writes with character training |
+| [WordSequences](engine/cli/kbd/cli/WordSequences.java) | Splits training and evaluation text into runs of ordinary words with internal apostrophes |
+| [TrainWordMarkov](engine/cli/kbd/cli/TrainWordMarkov.java) and [TransitionCounts](engine/cli/kbd/cli/TransitionCounts.java) | Count word transitions and select bounded one-word and two-word contexts |
+| [WordPredictionBenchmark](engine/cli/kbd/cli/WordPredictionBenchmark.java) | Compares next-word and prefix predictions with and without the stock model |
+| [KeystrokeBenchmark](engine/cli/kbd/cli/KeystrokeBenchmark.java) | Counts first exact offers before a word is fully typed |
+| [RescueBenchmark](engine/cli/kbd/cli/RescueBenchmark.java) and [RescueCases](engine/cli/kbd/words/RescueCases.java) | Generate repeatable compound errors and measure corrections and Space changes |
 | [LanguageAssets](app/src/kbd/ime/LanguageAssets.java) | Loads and caches the optional mixed models for Android |
 | [CharacterModel](engine/src/kbd/chars/CharacterModel.java) | Counts, smooths and quantizes letter transitions and scores spellings |
 | [TouchDecoder](engine/src/kbd/chars/TouchDecoder.java) | Searches nearby letter alternatives with spatial penalties |

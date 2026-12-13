@@ -26,9 +26,11 @@ Use **Refine Shift and inner keys** to practise at your saved height and gap. Ei
 - Hold Backspace to delete whole words with accelerating haptic feedback. Tap **Redo** in the suggestion row to restore them.
 - Tap a suggestion to complete a word. Backspace immediately afterwards restores what you typed. The keyboard inserts a pending space before the next word.
 - The suggestion row searches the whole installed dictionary for words beginning with your letters. Try `probab` or `whipp`. Personal and contextual predictions also influence the order.
+- The optional word Markov model uses the preceding one or two words to rank both next words and partial completions. Try typing `on the other ` or `operating `. The predictions also use your own vocabulary and app history when learning is enabled.
 - A strong spelling correction appears in the middle with your original on the left. Examples include `im` → `I'm`, `acconut` → `account`, `alreasy` → `already` and `whupp3e` → `whipped`. Ambiguous contractions keep the original in the middle, so typing `well` offers `we'll` on the left.
 - When there is no clear touch prediction, Kbd checks for one missing or extra letter, including doubles. Try `keybord`, `keyboarrd` or `helllo`. With the language pack it can also recover two nearby key misses such as `lpcsl` → `local`. When two spellings look plausible, the second can appear on the right.
 - Kbd restores missing apostrophes in suggested repairs. Try `Ijst` and tap **Isn't** in the centre. Space leaves this uncertain spelling alone.
+- If ordinary suggestions run out, Kbd checks longer words for up to three plausible mistakes. Try `docunetn` → `document` or `infprnarion` → `information`. These extra suggestions require a tap.
 - Space applies confident corrections. Immediate Backspace restores the exact original. Disable **Auto-correct on Space** in settings to keep tap-to-accept suggestions. Learned spellings stay unchanged on Space.
 - Hold **?123** for emoji. Double-tap Shift for caps lock.
 - Turn on **Show touch boundaries** to see where taps change from one key to another.
@@ -55,7 +57,7 @@ Only the APK build needs the Android SDK. The first build downloads three checks
 
 ## Offline character prediction
 
-The [character model experiment](design/characters.md) trains small English, technical and pooled models from local ZIM archives. Run `./replay-characters.sh MODEL.kch FILE.kbd` on Linux to compare spatial recognition with letter sequencing on the same taps. For Android, run `./train-characters.sh /path/to/zim private/characters` once in the training shell. The build packages only `mixed.kch` and `mixed.kwd` from that directory. Set `KBD_LANGUAGE_DIR` to select another complete model directory. Without the default pack, a build uses the built-in vocabulary and spelling rules. The live editor adds dictionary checks and undo to the character decoder. Guided calibration keeps measuring raw taps.
+The [character model experiment](design/characters.md) trains small English, technical and pooled models from local ZIM archives. Run `./replay-characters.sh MODEL.kch FILE.kbd` on Linux to compare spatial recognition with letter sequencing on the same taps. For Android, run `./train-characters.sh /path/to/zim private/characters` once in the training shell. The build packages only `mixed.kch`, `mixed.kwd` and the optional `mixed.kwm` from that directory. Older two-file packs still work. See the [word prediction evaluation](design/word-prediction.md) for measured results and limitations. Set `KBD_LANGUAGE_DIR` to select another complete model directory. Without the default pack, a build uses the built-in vocabulary and spelling rules. The live editor adds dictionary checks and undo to the character decoder. Guided calibration keeps measuring raw taps.
 
 ## Scope
 

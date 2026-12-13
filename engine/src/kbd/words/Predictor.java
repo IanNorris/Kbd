@@ -33,6 +33,8 @@ public final class Predictor {
     private static final int COMPLETION_LIMIT = 3;
     // Let a strong continuation or personal usage outrank raw corpus frequency.
     private static final int CORPUS_WEIGHT = 5;
+    // The seed sentences are examples. A single example should not beat hundreds of observations.
+    private static final int SEED_DISCOUNT = 8;
     private static final NavigableMap<String, String> STOCK = new TreeMap<>();
     private static final Set<String> LOWERCASE_STOCK = new HashSet<>();
     private static final LanguageModel GENERAL = seed(LanguageSeed.GENERAL_WORDS, LanguageSeed.GENERAL_SENTENCES);
@@ -43,10 +45,16 @@ public final class Predictor {
 
     private TouchDecoder decoder;
     private WordLexicon lexicon = WordLexicon.empty();
+    private WordMarkov markov = WordMarkov.empty();
 
     public Predictor() {}
 
     public synchronized void setLanguageTools(TouchDecoder decoder, WordLexicon words) {
+        setLanguageTools(decoder, words, null);
+    }
+
+    public synchronized void setLanguageTools(TouchDecoder decoder, WordLexicon words, WordMarkov markov) {
+        this.markov = markov == null ? WordMarkov.empty() : markov;
         this.decoder = decoder;
         lexicon = words == null ? WordLexicon.empty() : words;
     }
@@ -75,14 +83,15 @@ public final class Predictor {
         return completion && !proposal.word.contains("'") ? Spelling.NONE : proposal;
     }
 
-    synchronized String[] suggestions(String appId, boolean personal, String previous, String prefix,
-                                      Spelling correction, boolean dismissed) {
-        String[] slots = {"", "", ""};
+    synchronized Suggestions suggestions(String appId, boolean personal, String previous, String prefix,
+                                         TouchWord touches, boolean dismissed) {
         List<String> context = WordText.context(previous);
         Map<String, Candidate> candidates = new HashMap<>();
         String folded = WordText.fold(prefix);
         addScores(candidates, GENERAL, context, folded, 0);
         addScores(candidates, TECHNICAL, context, folded, 0);
+        NextWords next = new NextWords(markov.next(context));
+        if (next.hasEvidence()) candidates.values().forEach(candidate -> candidate.score /= SEED_DISCOUNT);
         LanguageModel app = personal ? apps.get(appId) : null;
         if (personal) {
             addScores(candidates, shared, context, folded, PERSONAL_BONUS);
@@ -91,6 +100,36 @@ public final class Predictor {
             }
         }
         addCompletions(candidates, folded);
+        next.score(folded, (word, score) -> {
+            String display = LOWERCASE_STOCK.contains(word) ? word : STOCK.getOrDefault(word, word);
+            completion(candidates, display).score += score;
+        });
+        Spelling repair = dismissed || prefix.isEmpty() ? Spelling.NONE : correction(prefix, personal, touches);
+        if (!dismissed && candidates.isEmpty() && WordText.ordinaryAsciiCase(prefix)) {
+            repair = rescue(folded, repair, next);
+        }
+        if (!personal || !repair.literalFirst || !shared.terms("").containsKey(folded)) {
+            repair = next.rank(repair, prefix);
+        }
+        return arrange(candidates, repair, previous, prefix, dismissed, personal, context, app);
+    }
+
+    private Spelling rescue(String source, Spelling primary, NextWords next) {
+        // Rare corpus entries can themselves be typos. Retain these on the right if a stronger repair wins.
+        if (primary != Spelling.NONE && (primary.automatic || primary.literalFirst
+                || !primary.alternative.isEmpty() || primary.word.contains("'")
+                || lexicon.frequency(primary.word) >= Spelling.COMMON_COUNT || STOCK.containsKey(primary.word))) return primary;
+        if (lexicon.frequency(source) > 0 || STOCK.containsKey(source)) return primary;
+        String word = TypoRescue.find(source, lexicon, next.expected());
+        return word.isEmpty() ? primary : new Spelling(word, false, false, primary.word);
+    }
+
+    private Suggestions arrange(Map<String, Candidate> candidates, Spelling correction, String previous,
+                                String prefix, boolean dismissed, boolean personal, List<String> context,
+                                LanguageModel app) {
+        Suggestions offers = new Suggestions(correction);
+        String[] slots = offers.slots;
+        String folded = WordText.fold(prefix);
         List<Candidate> ranked = new ArrayList<>(candidates.values());
         ranked.sort(Comparator.comparingInt((Candidate candidate) -> candidate.score).reversed()
                 .thenComparing(candidate -> candidate.word));
@@ -99,7 +138,7 @@ public final class Predictor {
                 || (correction == Spelling.NONE && (exact != null || lexicon.frequency(folded) > 0));
         String center = verbatim ? exactOffer(prefix, folded) : firstOffer(ranked, correction.word, prefix);
         if (center.isEmpty()) {
-            return slots;
+            return offers;
         }
         boolean capital = WordText.sentenceStart(previous);
         slots[CENTER] = WordText.matchCase(center, prefix, capital);
@@ -108,12 +147,13 @@ public final class Predictor {
             slots[LEFT] = correction.literalFirst ? WordText.matchCase(correction.word, prefix, false) : prefix;
             if (!correction.alternative.isEmpty()) {
                 slots[RIGHT] = WordText.matchCase(correction.alternative, prefix, false);
-                return slots;
+                return offers;
             }
             side = RIGHT;
         }
         for (Candidate candidate : ranked) {
-            if (WordText.fold(candidate.word).equals(WordText.fold(center))) {
+            String key = WordText.fold(candidate.word);
+            if (key.equals(WordText.fold(center)) || key.equals(WordText.fold(slots[LEFT]))) {
                 continue;
             }
             slots[side] = WordText.matchCase(candidate.word, prefix, capital);
@@ -125,7 +165,7 @@ public final class Predictor {
         if (personal && prefix.isEmpty() && !context.isEmpty()) {
             slots[CENTER] = phrase(context, slots[CENTER], app);
         }
-        return slots;
+        return offers;
     }
 
     /** Serializes personal counts. Store the result in private app storage. */

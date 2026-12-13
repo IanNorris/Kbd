@@ -62,7 +62,10 @@ final class WordText {
 
     static List<String> context(String text) {
         List<String> context = new ArrayList<>(CONTEXT_WORDS);
-        for (String chunk : BOUNDARIES.split(text)) {
+        // A line break separates thoughts even without a sentence terminator.
+        int start = Math.max(text.lastIndexOf('\n'), text.lastIndexOf('\r')) + 1;
+        start = Math.max(start, Math.max(text.lastIndexOf('\u2028'), text.lastIndexOf('\u2029')) + 1);
+        for (String chunk : BOUNDARIES.split(text.substring(start))) {
             if (chunk.isEmpty()) {
                 continue;
             }

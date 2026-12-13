@@ -13,11 +13,13 @@ import kbd.chars.CharacterModel;
 import kbd.chars.TouchDecoder;
 import kbd.words.Predictor;
 import kbd.words.WordLexicon;
+import kbd.words.WordMarkov;
 
 /** Loads the optional stock language tools once per process. */
 public final class LanguageAssets {
     private static final String CHARACTER_ASSET = "mixed.kch";
     private static final String WORD_ASSET = "mixed.kwd";
+    private static final String MARKOV_ASSET = "mixed.kwm";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final List<Consumer<Tools>> waiting = new ArrayList<>();
     private static Tools cached;
@@ -27,7 +29,7 @@ public final class LanguageAssets {
     public static void install(Context context, Predictor predictor, Runnable refresh) {
         AssetManager assets = context.getApplicationContext().getAssets();
         MAIN.post(() -> subscribe(assets, tools -> {
-            predictor.setLanguageTools(tools.decoder, tools.lexicon);
+            predictor.setLanguageTools(tools.decoder, tools.lexicon, tools.markov);
             refresh.run();
         }));
     }
@@ -44,7 +46,7 @@ public final class LanguageAssets {
     }
 
     private static void load(AssetManager assets) {
-        Tools tools = new Tools(readDecoder(assets), readLexicon(assets));
+        Tools tools = new Tools(readDecoder(assets), readLexicon(assets), readMarkov(assets));
         // Cache failures too, so an asset-free build keeps using its stock tools.
         MAIN.post(() -> publish(tools));
     }
@@ -71,13 +73,23 @@ public final class LanguageAssets {
         }
     }
 
+    private static WordMarkov readMarkov(AssetManager assets) {
+        try (InputStream stream = assets.open(MARKOV_ASSET)) {
+            return WordMarkov.read(stream);
+        } catch (IOException | RuntimeException ignored) {
+            return WordMarkov.empty();
+        }
+    }
+
     private static final class Tools {
         final TouchDecoder decoder;
         final WordLexicon lexicon;
+        final WordMarkov markov;
 
-        Tools(TouchDecoder decoder, WordLexicon lexicon) {
+        Tools(TouchDecoder decoder, WordLexicon lexicon, WordMarkov markov) {
             this.decoder = decoder;
             this.lexicon = lexicon;
+            this.markov = markov;
         }
     }
 }

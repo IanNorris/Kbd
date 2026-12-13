@@ -10,19 +10,24 @@
 | [LanguageSeed.java](../engine/src/kbd/words/LanguageSeed.java) | Holds the initial English words, technical vocabulary, example sequences and common spelling fixes. |
 | [WordText.java](../engine/src/kbd/words/WordText.java) | Identifies word boundaries, case and learnable tokens. |
 | [TouchWord.java](../engine/src/kbd/words/TouchWord.java) | Keeps only the active word’s physical taps, checks alignment with the editor and caches the decoder result. |
+| [WordMarkov.java](../engine/src/kbd/words/WordMarkov.java) | Validates the packed model and finds continuations by suffix. |
+| [NextWords.java](../engine/src/kbd/words/NextWords.java) | Combines conditional probabilities and ranks completions, competing repairs and ambiguous contractions. |
+| [Suggestions.java](../engine/src/kbd/words/Suggestions.java) | Pairs the visible slots with the repair to dismiss on undo. |
+| [TypoRescue.java](../engine/src/kbd/words/TypoRescue.java) | Checks for compound mistakes only after ordinary predictions fail. |
+| [MarkovEditorTest.java](../engine/test/kbd/words/MarkovEditorTest.java) | Checks context, personal history, acceptance, undo and protected inputs. |
 | [WordLexicon.java](../engine/src/kbd/words/WordLexicon.java) | Packs and validates the corpus dictionary and looks up exact word counts. |
 | [DictionaryCompletions.java](../engine/src/kbd/words/DictionaryCompletions.java) | Selects frequent completions within the sorted range of matching dictionary entries. |
 | [Contractions.java](../engine/src/kbd/words/Contractions.java) | Restores apostrophes in typed words, spelling repairs and completions. Checks for nearby unambiguous forms and preserves ambiguous literal words. |
 | [KeyNeighbors.java](../engine/src/kbd/words/KeyNeighbors.java) | Derives adjacent letters from the stock key layout. |
 | [LetterEdits.java](../engine/src/kbd/words/LetterEdits.java) | Finds the two most frequent distinct spellings one insertion or deletion away, merging built-in and corpus words. |
-| [NearbyWords.java](../engine/src/kbd/words/NearbyWords.java) | Searches for one or two neighbouring-key substitutions, pruning absent prefixes and discarding incomplete searches. |
+| [NearbyWords.java](../engine/src/kbd/words/NearbyWords.java) | Searches for up to three neighbouring-key substitutions, pruning absent prefixes and discarding incomplete searches. |
 | [DictionaryRepair.java](../engine/src/kbd/words/DictionaryRepair.java) | Compares length changes with nearby-key candidates and decides when Space can commit a repair. |
 | [NumberRowRepair.java](../engine/src/kbd/words/NumberRowRepair.java) | Checks accidental number-row taps against a bounded subset of the dictionary. |
 | [CorrectionFlowTest.java](../engine/test/kbd/words/CorrectionFlowTest.java) | Exercises suggestion slots, physical taps, acceptance, Space, undo and fallback settings with synthetic or packaged language assets. |
 | [Spelling.java](../engine/src/kbd/words/Spelling.java) | Ranks known swaps ahead of uncertain touch alternatives and decides which proposals can be automatic. |
 | [WordsTest.java](../engine/test/kbd/words/WordsTest.java) | Exercises the portable engine on the JVM with synthetic editing and learning sequences. |
 
-The editor adds up to three frequent prefix matches to the contextual and personalised predictions. The dictionary uses binary search to bound the prefix range. Exact words retain the middle slot unless a curated spelling rule applies. An unambiguous contraction such as `im` gets a central offer even if a previous version learned the unpunctuated form. Previously learned forms require a tap. Ambiguous contractions such as `well` keep their literal spelling in the middle with the contraction on the left.
+The editor adds up to three frequent prefix matches to the contextual and personalised predictions. The dictionary uses binary search to bound the prefix range. Exact words retain the middle slot unless a curated spelling rule applies. An unambiguous contraction such as `im` gets a central offer even if a previous version learned the unpunctuated form. Previously learned forms require a tap. Ambiguous contractions such as `well` normally keep the original in the middle. [Strong contextual evidence](word-prediction.md) can move the contraction into the centre. Space preserves the original either way.
 
 **Auto-correct on Space** defaults to on. Turning it off keeps suggestions available. Mixed case and all caps bypass automatic correction. Mid-sentence capitals usually need a tap, with an exception for first-person contractions such as `Im`.
 

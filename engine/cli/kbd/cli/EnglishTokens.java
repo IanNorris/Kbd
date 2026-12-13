@@ -40,12 +40,12 @@ final class EnglishTokens {
         if (length > 1 || first == 'a' || first == 'i') consumer.accept(line, start, end);
     }
 
-    private static boolean asciiLetter(int codePoint) {
+    static boolean asciiLetter(int codePoint) {
         int folded = codePoint | 0x20;
         return folded >= 'a' && folded <= 'z';
     }
 
-    private static boolean wordPart(int codePoint) {
+    static boolean wordPart(int codePoint) {
         if (codePoint < 128) {
             return asciiLetter(codePoint) || (codePoint >= '0' && codePoint <= '9') || codePoint == '_';
         }
@@ -54,7 +54,7 @@ final class EnglishTokens {
                 || type == Character.COMBINING_SPACING_MARK || type == Character.ENCLOSING_MARK;
     }
 
-    private static boolean joined(String line, int codePoint, int next) {
+    static boolean joined(String line, int codePoint, int next) {
         if (next >= line.length()) return false;
         switch (codePoint) {
             case '\'':

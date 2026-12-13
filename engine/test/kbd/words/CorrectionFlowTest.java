@@ -24,9 +24,15 @@ public final class CorrectionFlowTest {
         if (args.length == 0) {
             predictor.setLanguageTools(null, syntheticLexicon());
         } else {
+            WordMarkov markov = WordMarkov.empty();
+            if (args.length > 2) {
+                try (InputStream input = Files.newInputStream(Paths.get(args[2]))) {
+                    markov = WordMarkov.read(input);
+                }
+            }
             try (InputStream model = Files.newInputStream(Paths.get(args[0]));
                  InputStream words = Files.newInputStream(Paths.get(args[1]))) {
-                predictor.setLanguageTools(new TouchDecoder(CharacterModel.read(model)), WordLexicon.read(words));
+                predictor.setLanguageTools(new TouchDecoder(CharacterModel.read(model)), WordLexicon.read(words), markov);
             }
         }
         for (String[] example : new String[][] {
@@ -38,6 +44,7 @@ public final class CorrectionFlowTest {
                 {"alreasy", "already"}, {"Alreasy", "Already"}, {"acconut", "account"}}) {
             exercise(predictor, example[0], example[1]);
         }
+        if (args.length > 2) packagedPredictions(predictor);
         repairedContractions(predictor);
         ambiguous(predictor);
         protectedText(predictor);
@@ -45,6 +52,26 @@ public final class CorrectionFlowTest {
         competingRepairs(predictor);
         learnedContraction(predictor);
         fallbackChecks();
+    }
+
+    private static void packagedPredictions(Predictor predictor) {
+        Editor editor = new Editor(predictor, APP, false, false);
+        equal("hand", editor.suggestions("on the other ")[CENTER]);
+        equal("system", editor.suggestions("operating ")[CENTER]);
+        equal("supply", editor.suggestions("a power su")[CENTER]);
+        for (String[] pair : new String[][] {{"docunetn", "document"}, {"infprnarion", "information"},
+                {"diffrentt", "different"}}) {
+            editor = new Editor(predictor, APP, false, false);
+            String text = taps(editor, pair[0]);
+            equal(pair[0], editor.suggestions(text)[LEFT]);
+            equal(pair[1], editor.suggestions(text)[CENTER]);
+            equal(text + " ", edit(text, editor.type(text, " ")));
+            editor.reset();
+            text = taps(editor, pair[0]);
+            equal(pair[1], edit(text, editor.accept(text, CENTER)));
+            equal(pair[0], edit(pair[1], editor.backspace(pair[1])));
+            equal(pair[0], editor.suggestions(pair[0])[CENTER]);
+        }
     }
 
     private static WordLexicon syntheticLexicon() {

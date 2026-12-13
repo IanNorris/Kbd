@@ -1,0 +1,48 @@
+# Offline word prediction in Kbd 0.1.8
+
+## How the keyboard uses context
+
+The stock model counts which word follows one or two preceding words. Training keeps internal apostrophes and breaks sequences at punctuation, unsupported tokens and document boundaries. Two passes assign word IDs and count transitions. The vocabulary requires three observations. An individual transition requires two. The packed table retains up to 12 successors per context, together with the total observations before pruning. The local mixed pack has 75,000 contexts and 50,846 terms from 8,838,128 tokens. It occupies 3,233,209 bytes before APK compression.
+
+At each suffix, the model gives each retained follower its count divided by the context total plus eight. The remaining backoff weight, eight divided by that same denominator, passes to the shorter suffix. Pruning leaves some probability unassigned. This keeps sparse evidence from looking certain. A logarithmic score combines this evidence with prefix frequency, seed examples and personal and app-specific counts. Seed examples carry less weight when the model knows the context. Personal counts are stored separately. Older language packs still use the seed examples and personal history.
+
+Context can promote one of two manual repairs when its estimated probability reaches 2.5% and it leads by at least four times. An ambiguous contraction needs 15% and the same lead. These changes affect suggestions only.
+
+## When ordinary suggestions run out
+
+Preserve exact matches, live completions, dismissed offers and real dictionary alternatives. A rare spelling with fewer than 20 corpus observations can yield to a stronger result and remain on the right. Check up to eight expected words with a probability of at least 6%, plus up to 2,048 dictionary entries sharing the first two letters. Look for neighbouring taps, swaps, missing letters and extra taps. Prefer two edits to three. A winning score must be at least three times the runner-up.
+
+Three mixed errors need strong context and a shared run of letters, or a frequent word of at least ten letters with matching ends. A separate search for three neighbouring substitutions can recover mistakes anywhere in a word of at least eight letters. It requires at least 100 corpus observations and discards incomplete searches at 2,048 probes. A tap accepts the repair. Space keeps the typed spelling and immediate Backspace after acceptance restores it.
+
+## Reference and technical prose
+
+[Local training](characters.md) separates 2,404 held-out documents from 47,043 training documents. The paired benchmark compares the editor with and without the word model. It tests every 64th transition without personal history or touch data. The first sample informed the seed weighting. A second check began 32 transitions later in the same documents.
+
+| Second sample | Cases | Centre without model | Centre with model | Any slot with model |
+| --- | ---: | ---: | ---: | ---: |
+| Next word | 5,860 | 6.67% | 20.70% | 33.00% |
+| After two characters, target longer than two | 4,613 | 24.67% | 36.14% | 56.06% |
+
+The separate synthetic typo test samples 64 common words per length from 7 through 12. On a second sample using the opposite end of the hash ordering, the centre recovered 317 of 384 three-neighbour errors and 167 of 384 omissions combined with a neighbouring miss. The 0.1.7 editor recovered 0 and 2 respectively. Both versions made 12 incorrect automatic Space edits on the latter set. The new search made no additional automatic edits. These synthetic rates depend on word frequency and the chosen error types.
+
+## Instant messages
+
+For an independent check we used Mai Hoang Dao, Catherine Lai and Peter Bell's [MaiChat v1 dataset](https://doi.org/10.7488/ds/8083) and [LREC 2026 paper](https://aclanthology.org/2026.lrec-1.123/). The [dataset README](https://datashare.ed.ac.uk/server/api/core/bitstreams/1fa2c7f0-d3e1-45da-a264-446b49206e8f/content) specifies CC BY-SA 4.0. We used final message text for evaluation only, grouped by device and flattened internal line breaks. No conversation data or typing logs are included in the app or repository.
+
+The mobile subset contains 2,618 messages and 17,629 eligible word occurrences. The benchmark checks exact, case-insensitive suggestions from zero to three characters, stopping before the entire word has been typed. A hit counts once. The figures exclude the tap needed to accept a suggestion. They assume correct prefixes, no personal learning and no physical touch input.
+
+| Characters typed at most | Centre 0.1.7 | Centre 0.1.8 | Any slot 0.1.8 |
+| --- | ---: | ---: | ---: |
+| 0 | 3.5% | 8.3% | 15.8% |
+| 1 | 13.2% | 21.4% | 35.1% |
+| 2 | 23.0% | 31.3% | 49.9% |
+| 3 | 27.6% | 35.7% | 63.1% |
+
+Of the 9,630 mobile words with at least four characters, 32.7% appeared in the centre and 64.8% anywhere by the third character. The same check works with any local UTF-8 file containing one message per line. It prints only aggregates and file names.
+
+```sh
+source scripts/env.sh
+work=$(mktemp -d "$TMPDIR/evaluate.XXXXXX")
+bash scripts/compile-engine.sh "$work"
+java -cp "$work/classes" kbd.cli.KeystrokeBenchmark private/characters/mixed.kwd private/characters/mixed.kwm /path/to/messages.txt
+```

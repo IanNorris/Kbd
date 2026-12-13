@@ -2,7 +2,7 @@ package kbd.words;
 
 import java.nio.CharBuffer;
 
-/** Searches equal-length dictionary words for up to two neighboring-key substitutions. */
+/** Searches equal-length dictionary words for neighboring-key substitutions. */
 final class NearbyWords {
     // Bound work per key even for very long words with many shared prefixes.
     private static final int MAX_LOOKUPS = 2_048;
@@ -22,6 +22,11 @@ final class NearbyWords {
         if (doubleChange == null || single.count >= doubleChange.count) return single;
         return new Result(doubleChange.word, doubleChange.count,
                 Math.max(doubleChange.runnerCount, single.count), doubleChange.changes);
+    }
+
+    static Result threeMisses(String source, WordLexicon lexicon) {
+        if (!WordLexicon.validPrefix(source) || source.length() < Spelling.MIN_AUTOMATIC_LENGTH) return null;
+        return new Search(source, lexicon).find(3);
     }
 
     static final class Result {
