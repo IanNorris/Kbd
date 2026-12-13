@@ -39,12 +39,14 @@ final class KeyboardLayout {
         final float left;
         final float right;
         final int row;
+        final int note;
 
-        Key(String code, float left, float right, int row) {
+        Key(String code, float left, float right, int row, int column) {
             this.code = code;
             this.left = left;
             this.right = right;
             this.row = row;
+            note = KeyNotes.forPosition(code, row, column);
         }
     }
 
@@ -150,14 +152,14 @@ final class KeyboardLayout {
             float left = geometry.left;
             if (SPACE.equals(code)) {
                 if (rows == SYMBOL_ROWS) {
-                    keys.add(new Key(SETTINGS, left, left + SETTINGS_KEY_WIDTH, row));
+                    keys.add(new Key(SETTINGS, left, left + SETTINGS_KEY_WIDTH, row, column));
                     left += SETTINGS_KEY_WIDTH;
                 } else if (commaLeftOfSpace) {
-                    keys.add(new Key(COMMA, left, left + COMMA_KEY_WIDTH, row));
+                    keys.add(new Key(COMMA, left, left + COMMA_KEY_WIDTH, row, column));
                     left += COMMA_KEY_WIDTH;
                 }
             }
-            keys.add(new Key(code, left, geometry.left + geometry.width, row));
+            keys.add(new Key(code, left, geometry.left + geometry.width, row, column));
         }
         return Collections.unmodifiableList(keys);
     }

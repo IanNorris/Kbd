@@ -10,6 +10,7 @@ mkdir -p "$work/classes" "$work/dex" dist
 language_dir=${KBD_LANGUAGE_DIR:-private/characters}
 mkdir "$work/assets"
 cp app/assets/emoji.tsv "$work/assets/"
+python3 scripts/key-sounds.py "$work/assets/key-sounds"
 assets=(-A "$work/assets")
 if [[ -f "$language_dir/mixed.kch" && -f "$language_dir/mixed.kwd" ]]; then
     # The training directory can also contain private diagnostics. Copy only the stock assets.
@@ -25,7 +26,7 @@ elif [[ -n "${KBD_LANGUAGE_DIR:-}" ]]; then
 else
     echo "No complete language pack. Using built-in words only." >&2
 fi
-"$tools/aapt2" link "${assets[@]}" -o "$work/app.apk" -I "$platform" --manifest app/AndroidManifest.xml "$work/res.zip"
+"$tools/aapt2" link "${assets[@]}" -0 wav -o "$work/app.apk" -I "$platform" --manifest app/AndroidManifest.xml "$work/res.zip"
 deps=build/deps
 libs="$deps/autofill.jar:$deps/preconditions.jar:$deps/annotation-1.2.0.jar"
 find app/src engine/src -name '*.java' | sort > "$work/sources"

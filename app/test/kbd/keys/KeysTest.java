@@ -20,6 +20,36 @@ public final class KeysTest {
         numberSymbols();
         digitPickerRelease();
         shiftChords();
+        chromaticNotes();
+    }
+
+    private static void chromaticNotes() {
+        List<KeyboardLayout.Key> letters = KeyboardLayout.keys(KeyboardLayout.Mode.LETTERS, false);
+        expectNotes(letters, "1234567890", 72);
+        expectNotes(letters, "QWERTYUIOP", 60);
+        expectNotes(letters, "ASDFGHJKL", 48);
+        expectNotes(letters, "ZXCVBNM", 36);
+        expect(43, KeyboardLayout.named(letters, KeyboardLayout.SPACE).note);
+        expect(57, KeyboardLayout.named(letters, KeyboardLayout.BACKSPACE).note);
+        expect(58, KeyboardLayout.named(letters, KeyboardLayout.ENTER).note);
+        List<KeyboardLayout.Key> comma = KeyboardLayout.keys(KeyboardLayout.Mode.LETTERS, true);
+        expect(45, KeyboardLayout.named(comma, KeyboardLayout.COMMA).note);
+        expect(43, KeyboardLayout.named(comma, KeyboardLayout.SPACE).note);
+        List<KeyboardLayout.Key> symbols = KeyboardLayout.keys(KeyboardLayout.Mode.SYMBOLS, false);
+        expectNotes(symbols, "1234567890", 72);
+        expectNotes(symbols, "@#$%&-+()/", 60);
+        expectNotes(symbols, "`^[]{}\\", 36);
+        expect(46, KeyboardLayout.named(symbols, KeyboardLayout.SETTINGS).note);
+        for (KeyboardLayout.Key key : symbols) {
+            expect(true, key.note >= KeyNotes.LOWEST && key.note <= KeyNotes.HIGHEST);
+        }
+    }
+
+    private static void expectNotes(List<KeyboardLayout.Key> keys, String order, int firstNote) {
+        for (int index = 0; index < order.length(); index++) {
+            KeyboardLayout.Key key = KeyboardLayout.named(keys, order.substring(index, index + 1));
+            expect(firstNote + index, key.note);
+        }
     }
 
     private static void layout() {

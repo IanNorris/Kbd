@@ -71,4 +71,10 @@ The [training and evaluation guide](design/characters.md) describes the pipeline
 
 [scripts/emoji-catalogue.py](scripts/emoji-catalogue.py) generates [emoji.tsv](app/assets/emoji.tsv) from checksum-pinned Unicode Emoji 16.0 and CLDR 47 English annotations. Run `python3 scripts/emoji-catalogue.py DIRECTORY` with `emoji-test.txt`, `annotations.xml` and `derived.xml` from the [listed sources](THIRD_PARTY_NOTICES.txt).
 
+The build runs `python3 scripts/key-sounds.py DIRECTORY` to generate the bundled tap tones. Each PCM WAV is named by its MIDI note and stored uncompressed for direct playback from the APK. [Sound generator](scripts/key-sounds.py)
+
 [AndroidManifest.xml](app/AndroidManifest.xml) registers the launcher and bound input method. [ime.xml](app/res/xml/ime.xml) declares English and inline suggestions. [build.sh](build.sh) compiles, packages, signs and verifies the APK. [scripts/env.sh](scripts/env.sh) configures the SDK and temp paths, and [scripts/dependencies.sh](scripts/dependencies.sh) pins the AndroidX inputs. [test.sh](test.sh) discovers standalone JVM test entry points in the engine and keyboard tests. [replay.sh](replay.sh) compiles and invokes the Linux CLI.
+
+## Promo
+
+[Promo production notes](promo/README.md) map the [timed script](promo/SCRIPT.md), Android demo editor and capture tools to the frame renderer, musical tap mix and final proof sheet. None of the demo editor or movie tooling is compiled into Kbd.

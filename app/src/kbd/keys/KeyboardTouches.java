@@ -224,6 +224,7 @@ final class KeyboardTouches {
             case KeyboardLayout.MODE:
                 press.used = true;
                 view.gestureHaptic(HapticFeedbackConstants.LONG_PRESS);
+                view.sound(press);
                 view.openSettings();
                 break;
             default:
@@ -267,6 +268,7 @@ final class KeyboardTouches {
         }
         deleting = press;
         press.deleting = true;
+        view.sound(press);
         press.repeatInterval = FIRST_REPEAT_MS;
         press.timer = () -> repeatDelete(press);
         repeatDelete(press);

@@ -70,6 +70,10 @@ Tap **Search emoji** and use the small keyboard to search offline by English nam
 - **Remember domains and email addresses** is on by default. Kbd keeps up to 192 entries as plain text in app-private preferences, starting with the first use. It offers matches after two uses. Typing `@` can suggest a familiar domain while preserving the mailbox you just typed. Full mailbox suggestions are reserved for email fields and explicit `mailto:` links. Kbd leaves URL paths and queries out of this history.
 - Try learning in a normal app. Incognito, fields that prohibit learning, Kbd practice and tests including **Try keyboard** leave address history out. Disable the setting to pause use of the history. **Forget saved addresses** clears it after confirmation.
 
+### Musical key sounds
+
+Turn on **Musical key sounds** in Kbd settings to hear a short synth note as each key registers on the typing grid. The Z, A, Q and number rows start on C2, C3, C4 and C5 respectively, and each key to the right raises the pitch one semitone. Try `Q E T Y I` to play the first five notes of C major. The sounds follow Android's system sound volume and are muted in silent or vibrate mode and in password fields.
+
 ### On-device voice typing
 
 In an ordinary text field, tap the microphone at the right of the suggestion row. On first use, grant microphone permission and tap the mic again to start. Speak, then pause or tap the stop square. Kbd inserts the final result once. Tap the cross while finishing to discard it. Typing, moving the cursor or switching fields cancels the session.
@@ -86,7 +90,7 @@ You can also export or share a trial from the results screen before deciding whe
 
 ## Build and test
 
-Use a JDK 17 environment, Android SDK platform 35 and build tools 35.0.0. Set `ANDROID_HOME` if the SDK lives outside `/data/android-sdk`. The build also uses Bash, curl, zip, unzip and GNU coreutils. On Nix, `nix-shell` supplies the command-line tools. Android SDK native executables must be runnable on the host.
+Use a JDK 17 environment, Android SDK platform 35 and build tools 35.0.0. Set `ANDROID_HOME` if the SDK lives outside `/data/android-sdk`. The build also uses Bash, Python 3, curl, zip, unzip and GNU coreutils. On Nix, `nix-shell` supplies the command-line tools. Android SDK native executables must be runnable on the host.
 
 ```sh
 ./test.sh

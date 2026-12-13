@@ -173,6 +173,7 @@ public final class Setup extends Activity {
             profile::setCommaLeftOfSpace), 0);
         ui.add(body, setting("Haptic feedback on every key", profile.keyHaptics(), profile::setKeyHaptics), 0);
         ui.add(body, ui.label("Delete always gives feedback when Android haptics are enabled.", 14, Ui.MUTED), 2);
+        ui.add(body, setting("Musical key sounds", profile.keySounds(), profile::setKeySounds), 0);
         ui.add(body, setting("Auto-correct on Space", profile.autoCorrect(), profile::setAutoCorrect), 0);
         ui.add(body, ui.label("For corrections, the middle shows the suggestion and the left keeps your spelling. Backspace undoes a correction.", 14, Ui.MUTED), 2);
         ui.add(body, setting("Incognito · pause word learning", profile.incognito(), profile::setIncognito), 0);

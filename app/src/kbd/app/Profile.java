@@ -11,6 +11,7 @@ public final class Profile {
     private static final String CURRENT = "current", COUNT = "count";
     private static final String COMMA_LEFT_OF_SPACE = "comma-left-of-space";
     private static final String KEY_HAPTICS = "key-haptics";
+    private static final String KEY_SOUNDS = "key-sounds";
     private static final String ADDRESS_HISTORY = "address-history";
     private static final String REMEMBER_ADDRESSES = "remember-addresses";
     private final SharedPreferences store;
@@ -29,6 +30,8 @@ public final class Profile {
     public boolean commaLeftOfSpace() { return store.getBoolean(COMMA_LEFT_OF_SPACE, false); }
     public boolean keyHaptics() { return store.getBoolean(KEY_HAPTICS, false); }
     public void setKeyHaptics(boolean value) { store.edit().putBoolean(KEY_HAPTICS, value).apply(); }
+    public boolean keySounds() { return store.getBoolean(KEY_SOUNDS, false); }
+    public void setKeySounds(boolean value) { store.edit().putBoolean(KEY_SOUNDS, value).apply(); }
     public boolean rememberAddresses() { return store.getBoolean(REMEMBER_ADDRESSES, true); }
     public void setRememberAddresses(boolean value) { store.edit().putBoolean(REMEMBER_ADDRESSES, value).apply(); }
     public String addressHistory() { return store.getString(ADDRESS_HISTORY, ""); }

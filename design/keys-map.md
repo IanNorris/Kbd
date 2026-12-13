@@ -6,6 +6,8 @@
 | [KeyboardLayout](../app/src/kbd/keys/KeyboardLayout.java) | Defines letter and symbol grids, the mode cycle and long-press choices. |
 | [KeyboardTouches](../app/src/kbd/keys/KeyboardTouches.java) | Tracks Android pointer IDs, hold timers, pickers and word deletion repeats. |
 | [KeyPress](../app/src/kbd/keys/KeyPress.java) | Classifies movement and tracks incremental cursor displacement for one press. |
+| [KeyNotes](../app/src/kbd/keys/KeyNotes.java) | Assigns chromatic MIDI notes to board positions and fixed notes to controls. |
+| [KeySounds](../app/src/kbd/keys/KeySounds.java) | Preloads and plays short bundled tones on a worker while the board is visible and sound is enabled. |
 | [ShiftChord](../app/src/kbd/keys/ShiftChord.java) | Pairs a letter with a preceding Shift that stays down through the letter's release. |
 | [KeyboardPicker](../app/src/kbd/keys/KeyboardPicker.java) | Positions the long-press options and hit-tests their selection. |
 | [KeyboardDrawing](../app/src/kbd/keys/KeyboardDrawing.java) | Draws keys, press state and the long-press picker. |
@@ -22,6 +24,8 @@
 Size the view to the five key rows. Ordinary taps report down coordinates, with x from 0 to 10 and y from 0 to 5. The enclosing screen owns the suggestions, row height and bottom gap. The view keeps bottom-row strokes attached to their original keys through release.
 
 Tapping the mode key cycles through symbols, emoji and letters. Holding it or tapping the gear on the symbols page opens settings. The editor owns Shift state and double-tap Caps Lock. When Shift goes down first and the letter lifts first, the letter release sends Shift and then the letter. Lifting that Shift pointer sends no duplicate. Flicked punctuation and normal picker choices carry NaN in both coordinate fields. A Backspace hold sends one deletion request and haptic per repeat, then calls `finishDelete` once when the gesture ends.
+
+**Musical key sounds** is off by default. Pitches stay attached to the printed positions as the recognition map adapts. Accepted taps and picker selections play once. A Backspace hold plays on the first deletion only. Android's system sound stream controls playback volume. Silent and vibrate modes, sensitive editors and calibration suppress the tones.
 
 Outside training, a held digit highlights the UK number-row symbol and gives a haptic tick. A stationary release commits that symbol. Sliding into the picker selects an alternative, and sliding away cancels. The same table supplies corner hints on the letters page. The symbols page has a dedicated £ key. Tilde is available under the adjacent backtick.
 

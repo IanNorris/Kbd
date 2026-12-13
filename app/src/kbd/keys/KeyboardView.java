@@ -21,6 +21,7 @@ public final class KeyboardView extends FrameLayout {
 
     private final KeyboardTouches touches = new KeyboardTouches(this);
     private final KeyboardDrawing drawing = new KeyboardDrawing();
+    private final KeySounds keySounds;
     public interface DiagnosticListener {
         void pointer(long time, String action, String... fields);
     }
@@ -36,10 +37,13 @@ public final class KeyboardView extends FrameLayout {
     private boolean shifted;
     private boolean diagnostic;
     private boolean keyHaptics;
+    private boolean keySoundsEnabled;
+    private boolean visible;
     private boolean emojiLearning;
 
     public KeyboardView(Context context) {
         super(context);
+        keySounds = new KeySounds(context);
         setWillNotDraw(false);
         // A second pointer in a board gesture must not enter the newly opened emoji panel.
         setMotionEventSplittingEnabled(false);
@@ -86,6 +90,18 @@ public final class KeyboardView extends FrameLayout {
     public void setKeyHaptics(boolean enabled) {
         keyHaptics = enabled;
         updateEmojiPreferences();
+    }
+
+    public void setKeySounds(boolean enabled) {
+        keySoundsEnabled = enabled;
+        keySounds.setEnabled(visible && enabled);
+    }
+
+    @Override
+    public void onVisibilityAggregated(boolean visible) {
+        super.onVisibilityAggregated(visible);
+        this.visible = visible;
+        keySounds.setEnabled(visible && keySoundsEnabled);
     }
 
     public void setEmojiLearning(boolean enabled) {
@@ -156,6 +172,7 @@ public final class KeyboardView extends FrameLayout {
             diagnosticListener.pointer(android.os.SystemClock.uptimeMillis(), "flick",
                 press.periodFlick(), Float.toString(press.lastX), Float.toString(press.lastY));
         }
+        sound(press);
         syntheticKey(press.periodFlick());
     }
 
@@ -167,6 +184,8 @@ public final class KeyboardView extends FrameLayout {
 
     @Override
     protected void onDetachedFromWindow() {
+        visible = false;
+        keySounds.setEnabled(false);
         reset();
         super.onDetachedFromWindow();
     }
@@ -220,6 +239,7 @@ public final class KeyboardView extends FrameLayout {
     }
 
     void tap(KeyPress press) {
+        sound(press);
         if (KeyboardLayout.MODE.equals(press.code)) {
             if (training) sendKey(press.code, press.x, press.y);
             else {
@@ -245,6 +265,14 @@ public final class KeyboardView extends FrameLayout {
 
     void backspaceHaptic() {
         performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+    }
+
+    void sound(KeyPress press) {
+        if (training || !keySoundsEnabled || listener == null) return;
+        // Keep pitches attached to the visible keys as personalized touch boundaries shift.
+        KeyboardLayout.Key key = press.physical == null
+            ? KeyboardLayout.named(keys(), press.code) : press.physical;
+        if (key != null) keySounds.play(key.note);
     }
 
     void openSettings() {
@@ -292,6 +320,7 @@ public final class KeyboardView extends FrameLayout {
     }
 
     void pickerKey(String key, KeyPress owner) {
+        sound(owner);
         if (training) sendKey(key, owner.x, owner.y);
         else syntheticKey(key);
     }

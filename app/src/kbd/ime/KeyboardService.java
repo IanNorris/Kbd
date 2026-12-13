@@ -78,6 +78,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     private void loadLayout() {
         board.setTraining(practice != null);
         board.setKeyHaptics(profile.keyHaptics());
+        updateKeySounds();
         board.setEmojiLearning(typing != null && typing.allowsPersonalHistory() && !profile.incognito());
         Ui ui = new Ui(this);
         if (practice != null) {
@@ -120,11 +121,16 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         if (board != null) board.reset();
         typing = practice == null && info != null
             ? new Typing(getCurrentInputConnection(), info, predictor, profile.incognito(), false, test) : null;
+        updateKeySounds();
         refreshAddressBook();
         if (board != null) board.setEmojiLearning(typing != null && typing.allowsPersonalHistory());
         if (typing != null) typing.setAutoCorrect(profile.autoCorrect());
         if (test != null && isInputViewShown()) test.connected(true);
         render();
+    }
+
+    private void updateKeySounds() {
+        if (board != null) board.setKeySounds(profile.keySounds() && typing != null && !typing.sensitive());
     }
 
     private void refreshAddressBook() {
@@ -164,7 +170,10 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     @Override public void onFinishInputView(boolean finishingInput) {
         voice.cancel();
         connectSession(false);
-        if (board != null && practice != null) board.reset();
+        if (board != null) {
+            board.setKeySounds(false);
+            if (practice != null) board.reset();
+        }
         super.onFinishInputView(finishingInput);
     }
 
@@ -180,6 +189,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         if (autofill != null) autofill.clear();
         if (board != null) board.reset();
         typing = null;
+        updateKeySounds();
         render();
         persist();
         addresses = null;
@@ -190,6 +200,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     @Override public void onWindowShown() {
         super.onWindowShown();
         if (isInputViewShown()) {
+            updateKeySounds();
             connectSession(true);
             if (recording() != null) render();
         }
@@ -199,13 +210,17 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         voice.cancel();
         finishAddress();
         connectSession(false);
-        if (board != null) board.reset();
+        if (board != null) {
+            board.setKeySounds(false);
+            board.reset();
+        }
         persist();
         super.onWindowHidden();
     }
 
     @Override public void onDestroy() {
         voice.cancel();
+        if (board != null) board.setKeySounds(false);
         finishAddress();
         persist();
         super.onDestroy();
