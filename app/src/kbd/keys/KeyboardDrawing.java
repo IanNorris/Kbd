@@ -47,7 +47,7 @@ final class KeyboardDrawing {
         if (cellSize <= 0) return;
         canvas.drawColor(BACKGROUND);
         String periodPreview = touches.periodPreview();
-        for (KeyboardLayout.Key key : KeyboardLayout.keys(view.mode())) {
+        for (KeyboardLayout.Key key : view.keys()) {
             String preview = KeyboardLayout.PERIOD.equals(key.code) ? periodPreview : null;
             key(canvas, view, key, !view.training() && touches.pressed(key), preview);
         }

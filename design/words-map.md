@@ -4,6 +4,7 @@
 | --- | --- |
 | [Typing.java](../app/src/kbd/ime/Typing.java) | Translates key names into text, Shift, cursor movement and editor actions. Applies replacements through Android's input connection and tracks selection callbacks. Password and raw-key fields bypass context reads. |
 | [Editor.java](../engine/src/kbd/words/Editor.java) | Keeps per-editor state for pending spaces, reversible completions and corrections, grouped word deletion and Redo. It passes confirmed words from the current editing session to the predictor. |
+| [Punctuation.java](../engine/src/kbd/words/Punctuation.java) | Recognises marks, closing quotes, numbers and address prefixes. [PunctuationTest](../engine/test/kbd/words/PunctuationTest.java) exercises the editor's removable separator and interaction with suggestions. |
 | [Edit.java](../engine/src/kbd/words/Edit.java) | Represents a replacement as UTF-16 units to remove before the cursor and a string to insert. |
 | [TypingStats.java](../engine/src/kbd/words/TypingStats.java) | Counts commit and undo events from successful edits without retaining their content. |
 | [MessagingTerms.java](../engine/src/kbd/words/MessagingTerms.java) | Protects exact chat abbreviations and adds low-weight matches after two letters. |

@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.view.MotionEvent;
 import android.view.View;
+import java.util.List;
 import kbd.spatial.SpatialModel;
 
 public final class KeyboardView extends View {
@@ -26,6 +27,7 @@ public final class KeyboardView extends View {
     private SpatialModel model;
     private KeyboardLayout.Mode mode = KeyboardLayout.Mode.LETTERS;
     private boolean training;
+    private boolean commaLeftOfSpace;
     private boolean shifted;
     private boolean diagnostic;
 
@@ -48,6 +50,13 @@ public final class KeyboardView extends View {
         if (this.training == training) return;
         this.training = training;
         reset();
+    }
+
+    public void setCommaLeftOfSpace(boolean enabled) {
+        if (commaLeftOfSpace == enabled) return;
+        commaLeftOfSpace = enabled;
+        touches.cancel();
+        drawing.invalidateBoundaries();
     }
 
     public void setShifted(boolean shifted) {
@@ -103,7 +112,7 @@ public final class KeyboardView extends View {
         int index = event.getActionIndex();
         float x = logicalX(event.getX(index));
         float y = logicalY(event.getY(index));
-        KeyboardLayout.Key printed = KeyboardLayout.hit(mode, x, y);
+        KeyboardLayout.Key printed = KeyboardLayout.hit(keys(), x, y);
         String resolved = resolvedKey(printed, x, y);
         diagnosticListener.pointer(event.getEventTime(), action, Integer.toString(event.getPointerId(index)),
             Float.toString(x), Float.toString(y), printed == null ? "" : printed.code,
@@ -134,6 +143,10 @@ public final class KeyboardView extends View {
         return mode;
     }
 
+    List<KeyboardLayout.Key> keys() {
+        return KeyboardLayout.keys(mode, commaLeftOfSpace && !training);
+    }
+
     boolean training() {
         return training;
     }
@@ -158,26 +171,20 @@ public final class KeyboardView extends View {
         if (x < 0 || y < 0 || x >= KeyboardLayout.WIDTH || y >= KeyboardLayout.HEIGHT) {
             return null;
         }
-        KeyboardLayout.Key physical = KeyboardLayout.hit(mode, x, y);
+        KeyboardLayout.Key physical = KeyboardLayout.hit(keys(), x, y);
         String code = resolvedKey(physical, x, y);
         return code == null ? null : new KeyPress(physical, code, x, y);
     }
 
     String diagnosticKey(float x, float y) {
-        return resolvedKey(KeyboardLayout.hit(mode, x, y), x, y);
+        return resolvedKey(KeyboardLayout.hit(keys(), x, y), x, y);
     }
 
     private String resolvedKey(KeyboardLayout.Key physical, float x, float y) {
         String drawnKey = physical == null ? null : physical.code;
         if (training) return drawnKey == null ? KeyboardLayout.GAP : drawnKey;
-        if (mode != KeyboardLayout.Mode.LETTERS || controlKey(drawnKey)) return drawnKey;
-        String prediction = model == null ? SpatialModel.baseline(x, y) : model.predict(x, y);
-        return controlKey(prediction) || prediction == null ? drawnKey : prediction;
-    }
-
-    private boolean controlKey(String code) {
-        return KeyboardLayout.MODE.equals(code) || KeyboardLayout.BACKSPACE.equals(code)
-            || KeyboardLayout.ENTER.equals(code);
+        if (mode != KeyboardLayout.Mode.LETTERS) return drawnKey;
+        return KeyboardLayout.resolveLetterKey(drawnKey, model, x, y);
     }
 
     void tap(KeyPress press) {

@@ -25,6 +25,7 @@ public final class Editor {
     private String expectedTail;
     private int ownedLength;
     private boolean pendingSpace;
+    private boolean generatedSpace;
     private Edit reverseLanguageEdit;
     private int reverseOwnedLength;
     private String correctedPrefix;
@@ -75,26 +76,67 @@ public final class Editor {
     }
 
     public Edit type(String beforeCursor, String text, SpatialModel map, float x, float y) {
+        return type(beforeCursor, text, map, x, y, false);
+    }
+
+    /** The host can report a separator already present to the right of the cursor. */
+    public Edit type(String beforeCursor, String text, SpatialModel map, float x, float y,
+                     boolean whitespaceAfter) {
         align(beforeCursor);
         if (text.isEmpty()) {
             return Edit.NONE;
         }
         boolean previousOffer = pendingSpace;
+        boolean previousGeneratedSpace = generatedSpace;
         clearEditActions();
         confirmLesson();
         if (literal) {
             return apply(beforeCursor, new Edit(0, text), true);
         }
         if (SPACE.equals(text) && !previousOffer) {
+            if (previousGeneratedSpace) {
+                // The existing space now belongs to the user and cannot be moved automatically.
+                return Edit.NONE;
+            }
             Edit edit = endWord(beforeCursor);
             touches.clear();
             return edit;
         }
         touches.append(text, map, x, y);
+        if (isSpacingPunctuation(text)) {
+            return typePunctuation(beforeCursor, text, previousGeneratedSpace, whitespaceAfter);
+        }
+        if (previousGeneratedSpace) {
+            return typeAfterGeneratedSpace(beforeCursor, text);
+        }
         if (previousOffer && Character.isLetterOrDigit(text.codePointAt(0))) {
             return apply(beforeCursor, new Edit(0, SPACE + text), true);
         }
         return apply(beforeCursor, new Edit(0, text), true);
+    }
+
+    public static boolean isSpacingPunctuation(String text) {
+        return Punctuation.spacesAfter(text);
+    }
+
+    private Edit typePunctuation(String beforeCursor, String text, boolean previousGeneratedSpace,
+                                 boolean whitespaceAfter) {
+        int remove = previousGeneratedSpace ? SPACE.length() : 0;
+        String context = beforeCursor.substring(0, beforeCursor.length() - remove);
+        generatedSpace = !whitespaceAfter && !Punctuation.insideAddress(context, text);
+        return apply(beforeCursor, new Edit(remove, generatedSpace ? text + SPACE : text), true);
+    }
+
+    private Edit typeAfterGeneratedSpace(String beforeCursor, String text) {
+        String context = beforeCursor.substring(0, beforeCursor.length() - SPACE.length());
+        if (Punctuation.closes(context, text)) {
+            generatedSpace = true;
+            return apply(beforeCursor, new Edit(SPACE.length(), text + SPACE), true);
+        }
+        // A digit can reveal a number only after the separator has been typed.
+        int remove = Punctuation.startsNewline(text) || Punctuation.continuesNumber(context, text)
+                ? SPACE.length() : 0;
+        return apply(beforeCursor, new Edit(remove, text), true);
     }
 
     public Edit accept(String beforeCursor, int index) {
@@ -158,6 +200,7 @@ public final class Editor {
         touches.clear();
         align(beforeCursor);
         pendingSpace = false;
+        generatedSpace = false;
         reverseLanguageEdit = null;
         correctedPrefix = null;
         lesson = null;
@@ -290,6 +333,7 @@ public final class Editor {
 
     private void clearEditActions() {
         pendingSpace = false;
+        generatedSpace = false;
         reverseLanguageEdit = null;
         correctedPrefix = null;
         deletingWords = false;

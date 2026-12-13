@@ -69,12 +69,23 @@ public final class SpellingTest {
         words.put("trail", 5000);
         predictor.setLanguageTools(null, WordLexicon.fromCounts(words));
         for (String word : new String[]{"trial", "trail", "form", "from", "account", "ACCONUT",
-                "accOnut", "90acconut", "k.acconut", "my@acconut", "https://acconut"}) {
+                "accOnut", "90acconut", "www.acconut", "my@acconut", "https://acconut"}) {
             Field field = new Field(predictor);
             field.type(word);
             field.type(" ");
             equal(word + " ", field.text);
         }
+        Field existingDomain = new Field(predictor);
+        existingDomain.text = "k.acconut";
+        existingDomain.type(" ");
+        equal("k.acconut ", existingDomain.text);
+
+        Field typedDomain = new Field(predictor);
+        typedDomain.type("k.");
+        equal("k. ", typedDomain.text);
+        typedDomain.undo();
+        typedDomain.type("acconut ");
+        equal("k.acconut ", typedDomain.text);
         equal("trial", new Field(predictor).editor.suggestions("trial")[CENTRE]);
     }
 

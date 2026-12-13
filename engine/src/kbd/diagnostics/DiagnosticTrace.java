@@ -10,8 +10,8 @@ import java.util.regex.Pattern;
 
 /** An in-memory timeline with a bounded, portable text export. */
 public final class DiagnosticTrace {
-    public static final int MAX_ENCODED_BYTES = 600 * 1024;
-    public static final int MAX_EVENTS = 4000;
+    public static final int MAX_ENCODED_BYTES = 1_800 * 1024;
+    public static final int MAX_EVENTS = 12_000;
 
     private static final String COMPLETE = "kbd-diagnostic-1\tcomplete\n";
     private static final String TRUNCATED = "kbd-diagnostic-1\ttruncated\n";

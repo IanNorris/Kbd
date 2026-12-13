@@ -9,6 +9,7 @@ import kbd.spatial.ReplayFile;
 public final class Profile {
     public static final int DEFAULT_ROW = 54, MIN_ROW = 36, MAX_ROW = 76, MAX_GAP = 144;
     private static final String CURRENT = "current", COUNT = "count";
+    private static final String COMMA_LEFT_OF_SPACE = "comma-left-of-space";
     private final SharedPreferences store;
 
     public Profile(Context context) {
@@ -22,10 +23,14 @@ public final class Profile {
     public long date() { return store.getLong("date" + current(), 0); }
     public String replay() { return store.getString("test" + current(), ""); }
     public boolean diagnostic() { return store.getBoolean("diagnostic", false); }
+    public boolean commaLeftOfSpace() { return store.getBoolean(COMMA_LEFT_OF_SPACE, false); }
     public boolean autoCorrect() { return store.getBoolean("auto-correct", true); }
     public boolean incognito() { return store.getBoolean("incognito", false); }
 
     public void setDiagnostic(boolean enabled) { store.edit().putBoolean("diagnostic", enabled).apply(); }
+    public void setCommaLeftOfSpace(boolean enabled) {
+        store.edit().putBoolean(COMMA_LEFT_OF_SPACE, enabled).apply();
+    }
     public void setAutoCorrect(boolean enabled) { store.edit().putBoolean("auto-correct", enabled).apply(); }
     public void setIncognito(boolean enabled) { store.edit().putBoolean("incognito", enabled).apply(); }
 

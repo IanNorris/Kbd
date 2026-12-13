@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import kbd.spatial.KeyLayout;
+import kbd.spatial.SpatialModel;
 
 final class KeyboardLayout {
     static final int WIDTH = KeyLayout.WIDTH;
@@ -12,9 +13,12 @@ final class KeyboardLayout {
     static final String BACKSPACE = "Backspace";
     static final String MODE = "?123";
     static final String SPACE = "Space";
+    static final String COMMA = ",";
     static final String PERIOD = ".";
     static final String ENTER = "Enter";
     static final String GAP = "Gap";
+    // Align the comma edge with the diagnostic overlay's eighth-key sampling grid.
+    private static final float COMMA_KEY_WIDTH = 0.75f;
 
     enum Mode { LETTERS, SYMBOLS, EMOJI }
 
@@ -37,7 +41,7 @@ final class KeyboardLayout {
         {"@", "#", "$", "%", "&", "-", "+", "(", ")", "/"},
         {"*", "\"", "'", ":", ";", "!", "?", "=", "_"},
         {"£", "`", "^", "[", "]", "{", "}", "\\", BACKSPACE},
-        {MODE, SPACE, ",", ENTER}
+        {MODE, SPACE, COMMA, ENTER}
     };
 
     // The first choice is the UK number-row symbol shown on the key.
@@ -57,20 +61,21 @@ final class KeyboardLayout {
         null
     };
 
-    private static final List<Key> LETTERS = build(null);
-    private static final List<Key> SYMBOLS = build(SYMBOL_ROWS);
-    private static final List<Key> EMOJI = build(EMOJI_ROWS);
+    private static final List<Key> LETTERS = build(null, false);
+    private static final List<Key> LETTERS_WITH_COMMA = build(null, true);
+    private static final List<Key> SYMBOLS = build(SYMBOL_ROWS, false);
+    private static final List<Key> EMOJI = build(EMOJI_ROWS, false);
 
-    static List<Key> keys(Mode mode) {
+    static List<Key> keys(Mode mode, boolean commaLeftOfSpace) {
         switch (mode) {
             case SYMBOLS: return SYMBOLS;
             case EMOJI: return EMOJI;
-            default: return LETTERS;
+            default: return commaLeftOfSpace ? LETTERS_WITH_COMMA : LETTERS;
         }
     }
 
-    static Key hit(Mode mode, float x, float y) {
-        for (Key key : keys(mode)) {
+    static Key hit(List<Key> keys, float x, float y) {
+        for (Key key : keys) {
             if (y >= key.row && y < key.row + 1 && x >= key.left && x < key.right) {
                 return key;
             }
@@ -78,11 +83,22 @@ final class KeyboardLayout {
         return null;
     }
 
-    static Key named(Mode mode, String code) {
-        for (Key key : keys(mode)) {
+    static Key named(List<Key> keys, String code) {
+        for (Key key : keys) {
             if (code.equals(key.code)) return key;
         }
         return null;
+    }
+
+    static String resolveLetterKey(String drawnKey, SpatialModel model, float x, float y) {
+        // The stored map still assigns the left edge of Space to its original key.
+        if (COMMA.equals(drawnKey) || controlKey(drawnKey)) return drawnKey;
+        String prediction = model == null ? SpatialModel.baseline(x, y) : model.predict(x, y);
+        return controlKey(prediction) || prediction == null ? drawnKey : prediction;
+    }
+
+    private static boolean controlKey(String code) {
+        return MODE.equals(code) || BACKSPACE.equals(code) || ENTER.equals(code);
     }
 
     static String[] alternatives(String key, boolean training) {
@@ -90,8 +106,8 @@ final class KeyboardLayout {
         String[] digit = digitChoices(key);
         if (digit != null) return digit;
         switch (key) {
-            case PERIOD: return new String[]{",", ".", "'", "?", "!"};
-            case ",": return new String[]{",", ";", ":", "…"};
+            case PERIOD: return new String[]{COMMA, PERIOD, "'", "?", "!"};
+            case COMMA: return new String[]{COMMA, ";", ":", "…"};
             case "A": return new String[]{"à", "á", "â", "ä", "æ"};
             case "C": return new String[]{"ç", "¢", "©"};
             case "E": return new String[]{"è", "é", "ê", "ë", "€"};
@@ -121,14 +137,19 @@ final class KeyboardLayout {
         return digit >= 0 && digit < DIGIT_CHOICES.length ? DIGIT_CHOICES[digit] : null;
     }
 
-    private static List<Key> build(String[][] rows) {
+    private static List<Key> build(String[][] rows, boolean commaLeftOfSpace) {
         List<Key> keys = new ArrayList<>();
         int[] columns = new int[HEIGHT];
         for (KeyLayout.Key geometry : KeyLayout.keys()) {
             int row = geometry.top;
             int column = columns[row]++;
             String code = rows == null || rows[row] == null ? geometry.name : rows[row][column];
-            keys.add(new Key(code, geometry.left, geometry.left + geometry.width, row));
+            float left = geometry.left;
+            if (commaLeftOfSpace && SPACE.equals(code)) {
+                keys.add(new Key(COMMA, left, left + COMMA_KEY_WIDTH, row));
+                left += COMMA_KEY_WIDTH;
+            }
+            keys.add(new Key(code, left, geometry.left + geometry.width, row));
         }
         return Collections.unmodifiableList(keys);
     }

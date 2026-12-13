@@ -86,6 +86,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         ui.sizeBoard(board, gap, profile.row(), profile.gap());
         board.setModel(visibleMap);
         board.setDiagnostic(profile.diagnostic());
+        board.setCommaLeftOfSpace(profile.commaLeftOfSpace());
         if (typing != null) typing.setAutoCorrect(profile.autoCorrect());
         render();
     }

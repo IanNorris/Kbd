@@ -49,6 +49,14 @@ public final class RetypeExamplesTest {
         test.finish();
         test.expect("draft");
 
+        for (String ending : Arrays.asList(",next", "?!next", "!\nnext")) {
+            test = new Test("drfat");
+            test.deleteWord();
+            test.type("draft" + ending);
+            test.finish();
+            test.expect("draft");
+        }
+
         test = new Test("locol");
         test.backspace();
         test.backspace();

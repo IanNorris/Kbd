@@ -60,7 +60,7 @@ final class KeyPress {
         periodSideways |= dx >= PERIOD_SIDEWAYS_DP && dx >= Math.abs(dy) * DIRECTION_RATIO;
         if (Math.abs(dy) < PERIOD_FLICK_DP || Math.abs(dy) < dx * DIRECTION_RATIO) return false;
         // Keep the first qualifying direction when the thumb curls back before release.
-        periodFlick = dy > 0 ? "," : "'";
+        periodFlick = dy > 0 ? KeyboardLayout.COMMA : "'";
         return true;
     }
 

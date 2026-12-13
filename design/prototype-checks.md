@@ -17,6 +17,9 @@ For each row, repeat a tap one unit below the target, on target and 120 units ab
 
 ## Punctuation and autofill
 
+- Tap a centre completion, flick down from the dot and immediately type another word. Check for one gap after the comma. Repeat with a manual Space and with a suggestion tap. Try `?!`, `3.14`, `1,000`, `12:30`, `don't` and Enter after a comma. Insert punctuation before an existing space and check that it remains a single space.
+- Enable **Comma key left of Space** and repeat using that key. Hold it for punctuation alternatives. Check its boundary overlay, verify Space drag still works, then disable it and check that Space regains its full width.
+
 - Test **Try keyboard** and the system keyboard separately. A short vertical flick beginning in the visible dot or its learned region should work even if the thumb reverses slightly before lift. Check that holding the dot still opens the picker. Test "don't" and "one, two" after accepting a word.
 - In a normal app, check that the hide arrow and keyboard switcher sit entirely below the bottom row. Compare a zero bottom gap with a raised keyboard. Switch between gesture and three-button navigation, close and reopen the keyboard, rotate, and return to portrait. The navigation area should be reserved once and any user gap should sit above it.
 - Try tap, small drift, downward and upward flicks, hold and cancelled touches on period. Expect one full stop, one full stop, one comma, one apostrophe, a picker and no output respectively. Repeat with zero and high bottom gaps. A Space drag through period remains a cursor gesture.

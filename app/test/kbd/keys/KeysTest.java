@@ -1,6 +1,8 @@
 package kbd.keys;
 
 import java.util.Arrays;
+import java.util.List;
+import kbd.spatial.SpatialModel;
 
 public final class KeysTest {
     private static final float KEY_DP = 42;
@@ -8,10 +10,12 @@ public final class KeysTest {
 
     public static void main(String[] args) {
         layout();
+        commaLayout();
         punctuation();
         punctuationOrigins();
         cursor();
         picker();
+        commaPicker();
         numberSymbols();
         digitPickerRelease();
         shiftChords();
@@ -32,8 +36,32 @@ public final class KeysTest {
         expect(".", hit(8.5f, 4.5f));
         expect("Enter", hit(9.5f, 4.5f));
         expect(null, hit(4f, 5f));
-        expect("@", KeyboardLayout.hit(KeyboardLayout.Mode.SYMBOLS, 0.5f, 1.5f).code);
-        expect("😀", KeyboardLayout.hit(KeyboardLayout.Mode.EMOJI, 0.5f, 0.5f).code);
+        expect("@", hit(KeyboardLayout.Mode.SYMBOLS, 0.5f, 1.5f));
+        expect("😀", hit(KeyboardLayout.Mode.EMOJI, 0.5f, 0.5f));
+    }
+
+    private static void commaLayout() {
+        List<KeyboardLayout.Key> keys = KeyboardLayout.keys(KeyboardLayout.Mode.LETTERS, true);
+        expect("?123", KeyboardLayout.hit(keys, 0.99f, 4.5f).code);
+        expect(",", KeyboardLayout.hit(keys, 1f, 4.5f).code);
+        expect(",", KeyboardLayout.hit(keys, 1.74f, 4.5f).code);
+        expect("Space", KeyboardLayout.hit(keys, 1.75f, 4.5f).code);
+        expect("Space", KeyboardLayout.hit(keys, 7.99f, 4.5f).code);
+        expect(".", KeyboardLayout.hit(keys, 8f, 4.5f).code);
+        expect("Enter", KeyboardLayout.hit(keys, 9f, 4.5f).code);
+        for (KeyboardLayout.Mode mode : new KeyboardLayout.Mode[]{
+                KeyboardLayout.Mode.SYMBOLS, KeyboardLayout.Mode.EMOJI}) {
+            expect(KeyboardLayout.keys(mode, false), KeyboardLayout.keys(mode, true));
+        }
+
+        SpatialModel model = new SpatialModel();
+        for (int sample = 0; sample < 32; sample++) model.learn("Z", 1.85f, 4.08f);
+        expect("Space", SpatialModel.baseline(1.6f, 4.1f));
+        expect("Z", model.predict(1.6f, 4.1f));
+        expect(",", resolved(keys, null, 1.6f, 4.1f));
+        expect(",", resolved(keys, model, 1.6f, 4.1f));
+        expect("Space", resolved(keys, null, 1.75f, 4.1f));
+        expect("Z", resolved(keys, model, 1.75f, 4.1f));
     }
 
     private static void punctuation() {
@@ -141,13 +169,26 @@ public final class KeysTest {
         expect(null, KeyboardLayout.alternatives("A", true));
     }
 
+    private static void commaPicker() {
+        List<KeyboardLayout.Key> keys = KeyboardLayout.keys(KeyboardLayout.Mode.LETTERS, true);
+        KeyPress press = new KeyPress(KeyboardLayout.hit(keys, 1.4f, 4.5f), ",", 1.4f, 4.5f);
+        expect(false, press.periodOrigin());
+        KeyboardPicker picker = new KeyboardPicker(press, press.physical,
+            KeyboardLayout.alternatives(",", false), false);
+        expect(Arrays.asList(",", ";", ":", "…"), Arrays.asList(picker.choices));
+        expect(true, picker.staysOpen(press));
+        press.move(picker.centerOf(1), picker.top + 0.25f);
+        expect(";", picker.releaseChoice(press, press.lastX, press.lastY));
+    }
+
     private static void numberSymbols() {
         String[] symbols = {")", "!", "\"", "£", "$", "%", "^", "&", "*", "("};
         for (int digit = 0; digit < symbols.length; digit++) {
             String code = Integer.toString(digit);
             expect(symbols[digit], KeyboardLayout.digitHint(code));
             expect(null, KeyboardLayout.alternatives(code, true));
-            KeyboardLayout.Key key = KeyboardLayout.named(KeyboardLayout.Mode.LETTERS, code);
+            KeyboardLayout.Key key = KeyboardLayout.named(
+                KeyboardLayout.keys(KeyboardLayout.Mode.LETTERS, false), code);
             KeyPress owner = press((key.left + key.right) / 2, 0.5f, code);
             KeyboardPicker picker = new KeyboardPicker(owner, key,
                 KeyboardLayout.alternatives(code, false), false);
@@ -161,7 +202,7 @@ public final class KeysTest {
             expect(0, picker.highlightedChoice());
         }
         expect(null, KeyboardLayout.digitHint("A"));
-        expect("£", KeyboardLayout.hit(KeyboardLayout.Mode.SYMBOLS, 0.75f, 3.5f).code);
+        expect("£", hit(KeyboardLayout.Mode.SYMBOLS, 0.75f, 3.5f));
         expect(true, Arrays.asList(KeyboardLayout.alternatives("$", false)).contains("£"));
         expect(true, Arrays.asList(KeyboardLayout.alternatives("`", false)).contains("~"));
         expect(true, Arrays.asList(KeyboardLayout.alternatives("1", false))
@@ -257,13 +298,22 @@ public final class KeysTest {
     }
 
     private static KeyPress press(float x, float y, String code) {
-        KeyboardLayout.Key key = KeyboardLayout.hit(KeyboardLayout.Mode.LETTERS, x, y);
+        KeyboardLayout.Key key = KeyboardLayout.hit(
+            KeyboardLayout.keys(KeyboardLayout.Mode.LETTERS, false), x, y);
         return new KeyPress(key, code, x, y);
     }
 
     private static String hit(float x, float y) {
-        KeyboardLayout.Key key = KeyboardLayout.hit(KeyboardLayout.Mode.LETTERS, x, y);
+        return hit(KeyboardLayout.Mode.LETTERS, x, y);
+    }
+
+    private static String hit(KeyboardLayout.Mode mode, float x, float y) {
+        KeyboardLayout.Key key = KeyboardLayout.hit(KeyboardLayout.keys(mode, false), x, y);
         return key == null ? null : key.code;
+    }
+
+    private static String resolved(List<KeyboardLayout.Key> keys, SpatialModel model, float x, float y) {
+        return KeyboardLayout.resolveLetterKey(KeyboardLayout.hit(keys, x, y).code, model, x, y);
     }
 
     private static void expect(Object expected, Object actual) {

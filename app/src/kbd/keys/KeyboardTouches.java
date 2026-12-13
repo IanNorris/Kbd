@@ -195,7 +195,7 @@ final class KeyboardTouches {
 
     private void startTimer(KeyPress press) {
         KeyboardLayout.Key anchor = press.periodOrigin()
-            ? KeyboardLayout.named(view.mode(), KeyboardLayout.PERIOD) : press.physical;
+            ? KeyboardLayout.named(view.keys(), KeyboardLayout.PERIOD) : press.physical;
         if (anchor == null) return;
         String code = anchor.code;
         String[] alternatives = KeyboardLayout.alternatives(code, view.training());

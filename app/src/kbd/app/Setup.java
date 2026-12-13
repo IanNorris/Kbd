@@ -158,6 +158,8 @@ public final class Setup extends Activity {
         ui.add(body, ui.button("Diagnostic test", false, () -> new DiagnosticTest(this).intro()), 8);
         addVersions(body);
         ui.add(body, setting("Show touch boundaries", profile.diagnostic(), profile::setDiagnostic), 10);
+        ui.add(body, setting("Comma key left of Space", profile.commaLeftOfSpace(),
+            profile::setCommaLeftOfSpace), 0);
         ui.add(body, setting("Auto-correct on Space", profile.autoCorrect(), profile::setAutoCorrect), 0);
         ui.add(body, ui.label("For corrections, the middle shows the suggestion and the left keeps your spelling. Backspace undoes a correction.", 14, Ui.MUTED), 2);
         ui.add(body, setting("Incognito · pause word learning", profile.incognito(), profile::setIncognito), 0);

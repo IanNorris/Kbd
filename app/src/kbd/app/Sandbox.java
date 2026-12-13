@@ -48,6 +48,7 @@ final class Sandbox implements KeyboardView.Listener {
         visibleMap = profile.model();
         keyboard.setModel(visibleMap);
         keyboard.setDiagnostic(profile.diagnostic());
+        keyboard.setCommaLeftOfSpace(profile.commaLeftOfSpace());
         keyboard.setListener(this);
         LinearLayout page = buildPage();
         activity.show(page);

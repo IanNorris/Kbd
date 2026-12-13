@@ -32,7 +32,7 @@ public final class RetypeExamples {
 
     public void observe(String before, Edit edit, String[] lastOffers) {
         if (edit.remove == 0 && edit.insert.isEmpty()) return;
-        confirmProvisional(edit);
+        confirmProvisional(before, edit);
         String event = edit.eventName();
         if ("BACKSPACE".equals(event) || "DELETE_WORD".equals(event)) {
             delete(before, edit, lastOffers, "DELETE_WORD".equals(event));
@@ -139,7 +139,7 @@ public final class RetypeExamples {
         } else if (punctuation(edit.insert)) {
             // A period or colon could still belong to a domain or address. Wait for a boundary.
             provisional = example(attempt.current, false);
-            provisionalHasSpace = false;
+            provisionalHasSpace = confirmedBoundary(edit.insert);
             attempt = null;
         } else {
             String typed = attempt.current + edit.insert;
@@ -148,12 +148,21 @@ public final class RetypeExamples {
         }
     }
 
-    private void confirmProvisional(Edit edit) {
+    private void confirmProvisional(String before, Edit edit) {
         if (provisional == null) return;
+        // Further punctuation and Enter can replace the keyboard's own separator.
+        if (edit.remove == 1 && before.endsWith(" ")) {
+            if (punctuation(edit.insert)) {
+                provisionalHasSpace = confirmedBoundary(edit.insert);
+                return;
+            }
+            if ("\n".equals(edit.insert)) remember(provisional);
+        }
         if (edit.remove == 0) {
             if (provisionalHasSpace || whitespace(edit.insert.charAt(0))) {
                 remember(provisional);
             } else if (punctuation(edit.insert)) {
+                provisionalHasSpace = confirmedBoundary(edit.insert);
                 return;
             }
         }
@@ -242,11 +251,17 @@ public final class RetypeExamples {
     }
 
     private static boolean punctuation(String text) {
-        if (text.isEmpty()) return false;
-        for (int index = 0; index < text.length(); index++) {
+        int end = withoutTrailingSpace(text);
+        if (end == 0) return false;
+        for (int index = 0; index < end; index++) {
             if (PUNCTUATION.indexOf(text.charAt(index)) < 0) return false;
         }
         return true;
+    }
+
+    private static boolean confirmedBoundary(String punctuation) {
+        // A generated separator alone is weak evidence when the user might be entering a URL.
+        return punctuation.endsWith(" ") && !punctuation.startsWith(".") && !punctuation.startsWith(":");
     }
 
     private static final class Attempt {

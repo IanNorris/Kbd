@@ -23,6 +23,7 @@ public final class Typing {
     private static final String REDO = "Redo";
     private static final int DOUBLE_SHIFT_MS = 300;
     private static final int MAX_EXPECTED_SELECTIONS = 24;
+    private static final int SEPARATOR_LOOKAHEAD = 1;
     private static final int UNKNOWN_POSITION = -1;
     private static final int CAPS_FLAGS = InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
             | InputType.TYPE_TEXT_FLAG_CAP_WORDS | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES;
@@ -227,8 +228,16 @@ public final class Typing {
             directCommit(text);
             return;
         }
-        boolean physicalTap = !literal && map != null && Float.isFinite(x) && Float.isFinite(y);
-        apply(before, physicalTap ? editor.type(before, text, map, x, y) : editor.type(before, text));
+        // Avoid a second InputConnection round trip on ordinary letter taps.
+        boolean separator = !literal && Editor.isSpacingPunctuation(text) && whitespaceAfterCursor();
+        apply(before, editor.type(before, text, map, x, y, separator));
+    }
+
+    private boolean whitespaceAfterCursor() {
+        CharSequence after = connection.getTextAfterCursor(SEPARATOR_LOOKAHEAD, 0);
+        if (after == null || after.length() == 0) return false;
+        char next = after.charAt(0);
+        return Character.isWhitespace(next) || Character.isSpaceChar(next);
     }
 
     private void backspace() {

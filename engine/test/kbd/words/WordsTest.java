@@ -46,7 +46,7 @@ public final class WordsTest {
         field = new Field(editor(new Predictor()), "tom");
         field.accept(CENTER);
         field.type(",");
-        equal("tomorrow,", field.text);
+        equal("tomorrow, ", field.text);
 
         field = new Field(editor(new Predictor()), "tom");
         field.accept(CENTER);
