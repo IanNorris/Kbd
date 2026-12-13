@@ -12,36 +12,36 @@ SOURCES=[
     (0,'setup'),(6.61,'learn'),(12.76,'map'),(15.98,'eyes'),
     (19.51,'mash'),(24.88,'literal'),(29.17,'code'),(35.58,'preferences'),
     (38.79,'mail'),(44.12,'numbers'),(50.51,'back'),(53.68,'repair'),
-    (59.53,'offline'),(63.05,'privacy'),(67.55,'incognito'),
+    (59.53,'offline'),(62.18,'privacy'),(68.04,'incognito'),
     (70.71,'predict'),(75.46,'reel'),(END_START,'end')]
 WIPES={'setup':MINT,'learn':INK,'eyes':INK,'mash':WHITE,'code':MINT,
        'mail':WHITE,'numbers':INK,'privacy':MINT,'reel':INK}
 
-# Background, chapter, line starts, type size, baseline and face.
+# Background, line starts, type size, baseline and face.
 STYLES={
-    'fittypo':(INK,'01   /   ANDROID KEYBOARD',(14,),128,334,HEAVY),
-    'learn':(MINT,'02   /   CALIBRATION',(10,),148,347,HEAVY),
-    'means':(MINT,'02   /   CALIBRATION',(9,),152,347,HEAVY),
-    'maptypo':(INK,'02   /   CALIBRATION',(10,),126,309,HEAVY),
-    'eyes':(BLUE,'02   /   CALIBRATION',(12,25,35),118,500,HEAVY),
-    'mash':(INK,'03   /   AUTOCORRECT',(6,),193,473,MONO),
-    'off':(WHITE,'04   /   IDENTIFIERS',(),165,491,HEAVY),
-    'donut':(WHITE,'04   /   IDENTIFIERS',(),159,698,MONO),
-    'on':(BLUE,'04   /   IDENTIFIERS',(),150,491,HEAVY),
-    'code':(BLUE,'04   /   IDENTIFIERS',(),110,682,MONO),
-    'preferences':(MINT,'04   /   IDENTIFIERS',(10,28),91,561,MONO),
-    'mail':(BLUE,'05   /   EMAIL',(13,),133,405,HEAVY),
-    'spacing':(WHITE,'06   /   SMART SPACING',(11,),139,419,HEAVY),
-    'pi':(WHITE,'06   /   SMART SPACING',(),131,577,MONO),
-    'website':(WHITE,'06   /   SMART SPACING',(),96,736,MONO),
-    'back':(INK,'07   /   CURSOR CONTROL',(11,),150,403,HEAVY),
-    'scrub':(INK,'07   /   CURSOR CONTROL',(),201,733,HEAVY),
-    'repair':(INK,'07   /   CURSOR CONTROL',(),81,594,MONO),
-    'cloud':(BLUE,'08   /   PRIVACY',(6,),181,450,HEAVY),
-    'cloudtypo':(BLUE,'08   /   PRIVACY',(),157,726,HEAVY),
-    'training':(BLUE,'08   /   PRIVACY',(15,),125,349,HEAVY),
-    'dragnet':(BLUE,'08   /   PRIVACY',(),148,749,HEAVY),
-    'before':(INK,'09   /   ON-DEVICE PREDICTION',(14,30),101,413,HEAVY)
+    'fittypo':(INK,(14,),128,334,HEAVY),
+    'learn':(MINT,(10,),148,347,HEAVY),
+    'means':(MINT,(9,),152,347,HEAVY),
+    'maptypo':(INK,(10,),126,309,HEAVY),
+    'eyes':(BLUE,(12,25,35),118,500,HEAVY),
+    'mash':(INK,(6,),193,473,MONO),
+    'off':(WHITE,(),165,491,HEAVY),
+    'donut':(WHITE,(),159,698,MONO),
+    'on':(BLUE,(),150,491,HEAVY),
+    'method':(BLUE,(),140,682,MONO),
+    'preferences':(MINT,(10,28),91,561,MONO),
+    'mail':(BLUE,(13,),133,405,HEAVY),
+    'spacing':(WHITE,(11,),139,419,HEAVY),
+    'pi':(WHITE,(),131,577,MONO),
+    'website':(WHITE,(),96,736,MONO),
+    'back':(INK,(11,),150,403,HEAVY),
+    'scrub':(INK,(),201,733,HEAVY),
+    'repair':(INK,(),81,594,MONO),
+    'cloud':(BLUE,(6,),181,450,HEAVY),
+    'cloudtypo':(BLUE,(),157,726,HEAVY),
+    'training':(BLUE,(15,),125,349,HEAVY),
+    'adfree':(BLUE,(21,30),94,495,HEAVY),
+    'before':(INK,(14,30),101,413,HEAVY)
 }
 
 def setup(im,t):
@@ -87,7 +87,7 @@ def eyes(im,t):
 
 def incognito(t):
     im=ground(MINT)
-    brand(im,'08   /   PRIVACY',True)
+    brand(im,dark=True)
     drop(im,'Incognito optional,',t+.25,960,316,167,INK,HEAVY,'c',1690,.014)
     drop(im,'private always.',t-.19,960,516,175,BLUE,HEAVY,'c',1660,.018)
     display(im,clip('pause',min(2.6,t)),960,817,1480,(0,1268,1080,1402),37)
@@ -113,7 +113,7 @@ def context(im,name,t,now,fg,accent):
     elif name=='mash':
         write(im,'Mash away.',LEFT,220,67,fg,BODY)
         write(im,'SPACE ACCEPTS THE FIX',LEFT,885,32,ICE,MONO)
-    elif name in ('donut','code'):
+    elif name in ('donut','method'):
         write(im,'Off script' if name=='donut' else 'or OnScript?',LEFT,431,139,fg,HEAVY)
         write(im,'KEEP THE NAME' if name=='donut' else 'COMPLETE AS YOU GO',LEFT,864,32,fg,MONO)
     elif name in ('pi','website'):
@@ -125,7 +125,7 @@ def context(im,name,t,now,fg,accent):
         hint='Fix a typo.' if now<56.81 else 'Slip in a word.'
         write(im,hint,LEFT,851,68,accent,BODY)
     elif name=='cloudtypo': write(im,'Fully offline.',LEFT,380,139,fg,HEAVY)
-    elif name=='dragnet': write(im,'No AI training uploads.',LEFT,369,87,fg,HEAVY,limit=968)
+    elif name=='adfree': write(im,'No AI training uploads.',LEFT,267,76,fg,BODY,limit=968)
     elif name=='before':
         write(im,'Lightning-fast predictions.',LEFT,211,62,fg,BODY)
         write(im,'Your own language model.',LEFT,859,61,accent,BODY)
@@ -146,20 +146,20 @@ def preferences(im,state,lines,size,top,face):
 
 def compose(index,t):
     start,title=SOURCES[index]
-    if title=='reel': return film.reel(t)
+    if title=='reel': return film.reel(t,chapter=None)
     if title=='end': return closing(t)
     if title=='incognito': return incognito(t)
     now=start+t
     shot=next(s for s in reversed(SHOTS) if s.start<=now)
     name=shot.name
-    base,chapter,lines,size,top,face=STYLES[name]
+    base,lines,size,top,face=STYLES[name]
     dark=base in (WHITE,MINT)
     fg,accent=(INK,BLUE) if dark else (WHITE,MINT)
     im=ground(base)
     if base==INK:
         # Keep the moving print behind the keyboard and outside the copy column.
         ridges(im,t,1688,674,'#254366',638,.42,-.27)
-    brand(im,chapter,dark)
+    brand(im,dark=dark)
     if title=='mail' and now>=ALIAS[0][0]:
         address(im,now)
         return im
@@ -168,6 +168,6 @@ def compose(index,t):
         preferences(im,state,lines,size,top,face)
         return im
     context(im,name,t,now,fg,accent)
-    highlight=2 if name=='before' else 1 if lines else 0
+    highlight=2 if name in ('before','adfree') else 1 if lines else 0
     typeset(im,state,fg,accent,lines=lines,size=size,top=top,face=face,highlight=highlight)
     return im

@@ -10,6 +10,7 @@ import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.InputDevice;
 import android.view.MotionEvent;
+import android.view.ViewConfiguration;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 import java.io.File;
@@ -24,6 +25,7 @@ public final class Take extends Instrumentation {
     private static final int WIDTH = 1080, TOP = 1199, BOTTOM = 2034, STRIP_Y = 1262;
     private static final int ROW = 142, KEY = WIDTH/10;
     private static final int FIRST_ROW_Y = 1396, BOTTOM_ROW_Y = 1960;
+    private static final int SYMBOL_ROW_Y = FIRST_ROW_Y+ROW;
     private static final String[] ROWS = {"1234567890","qwertyuiop","asdfghjkl","zxcvbnm"};
     private static final int[] INSET = {54,54,108,216};
     private static final int[] SLOT = {180,540,837};
@@ -149,6 +151,12 @@ public final class Take extends Instrumentation {
         }
         switch(c) {
             case '#': touch(c,KEY/2,BOTTOM_ROW_Y); break;
+            case '(': touch(c,7*KEY+KEY/2,SYMBOL_ROW_Y); break;
+            case ')': touch(c,8*KEY+KEY/2,SYMBOL_ROW_Y); break;
+            // Long holds avoid switching panels for quotes and parentheses in prose.
+            case '%': holdDigit(c,'2'); break;
+            case '{': holdDigit(c,'9'); break;
+            case '}': holdDigit(c,'0'); break;
             case '_': touch(c,WIDTH-KEY,FIRST_ROW_Y+2*ROW); break;
             case '|': touch(c,KEY/2,FIRST_ROW_Y); break;
             case '^': touch(c,80,1820); break;
@@ -164,11 +172,20 @@ public final class Take extends Instrumentation {
         }
     }
 
+    private void holdDigit(char key,char digit) throws Exception {
+        int x=INSET[0]+KEY*ROWS[0].indexOf(digit);
+        press(key,x,FIRST_ROW_Y,ViewConfiguration.getLongPressTimeout()+SETTLE_MS);
+    }
+
     private void touch(char key,int x,int y,int... moves) throws Exception {
+        press(key,x,y,RELEASE_MS,moves);
+    }
+
+    private void press(char key,int x,int y,int duration,int... moves) throws Exception {
         if(!editor.hasWindowFocus()) throw new IllegalStateException("Editor lost focus");
         long down=SystemClock.uptimeMillis();
         send(down,MotionEvent.ACTION_DOWN,x,y);
-        SystemClock.sleep(RELEASE_MS);
+        SystemClock.sleep(duration);
         int last=x;
         for(int position:moves) {
             send(down,MotionEvent.ACTION_MOVE,position,y);

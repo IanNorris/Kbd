@@ -78,7 +78,7 @@ Tap **Search emoji** and use the small keyboard to search offline by English nam
 
 ### Musical key sounds
 
-Turn on **Musical key sounds** in Kbd settings to hear a short synth note as each key registers on the typing grid. The Z, A, Q and number rows start on C2, C3, C4 and C5 respectively, and each key to the right raises the pitch one semitone. Try `Q E T Y I` to play the first five notes of C major. The sounds follow Android's system sound volume and are muted in silent or vibrate mode and in password fields.
+Turn on **Musical key sounds** in Kbd settings to hear a short synth note as each key registers on the typing grid. The Z, A, Q and number rows start on C2, C3, C4 and C5 respectively, and each key to the right raises the pitch one semitone. Try `Q E T Y I` to play the first five notes of C major. The sounds follow Android’s system sound volume. Silent mode, vibrate mode and password fields mute the notes. If the keyboard is quiet, check whether Do Not Disturb is silencing system sounds. To test, try the same keys in an ordinary text field with the ringer on and Do Not Disturb off.
 
 ### On-device voice typing
 

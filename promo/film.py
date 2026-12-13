@@ -276,9 +276,9 @@ def music_keys(im,t):
         a=math.sin(u*math.pi)
         cap(im,c,1077+i*132,678+23*a,105,134,MINT if a>.01 else WHITE)
 
-def reel(t):
+def reel(t,chapter='10   /   EXTRAS'):
     im=ground(WHITE)
-    brand(im,'10   /   EXTRAS',True)
+    brand(im,chapter,True)
     at=[0,.89,1.78,2.43,3.08,3.73,4.47]
     pos=sum(smooth(t,v-.14,.26) for v in at[1:])
     active=round(pos)

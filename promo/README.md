@@ -53,7 +53,7 @@ adb -s emulator-5582 shell 'am instrument -w -e lines "mash~lpcsl acconut " demo
 adb -s emulator-5582 pull /sdcard/Android/data/demo.kbd.editor/files/mash build/promo/live/
 ```
 
-Each take starts with an empty editor. Separate takes with a semicolon. Separate items within a take with a tilde. A leading plus asks the recorder to type until a matching suggestion appears. An asterisk taps the centre, square brackets choose the sides and a greater-than sign scrubs left with a short reversal. For `your_preferences`, the sequence `#_#|` opens symbols, taps the underscore, cycles to emoji and returns to letters with ABC. Review the actual trace before choosing timing anchors. Suggestions depend on the profile.
+Each take starts with an empty editor. Separate takes with a semicolon. Separate items within a take with a tilde. A leading plus asks the recorder to type until a matching suggestion appears. An asterisk taps the centre, square brackets choose the sides and a greater-than sign scrubs left with a short reversal. For `your_preferences`, the sequence `#_#|` opens symbols, taps the underscore, cycles to emoji and returns to letters with ABC. The method take uses `+Get~+With~+It~#()`. In prose `%`, `{` and `}` hold 2, 9 and 0 for a double quote and parentheses. Review the actual trace before choosing timing anchors. Suggestions depend on the profile.
 
 - [timing.py](live/timing.py) validates the captured selections and times the key sounds, holds, corrections and two centre taps.
 - [editor.py](live/editor.py) projects the matching keyboard crop and typesets the field. The scrub cursor interpolates between the recorded positions.

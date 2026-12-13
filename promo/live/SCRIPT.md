@@ -10,14 +10,15 @@
 | 0:15.98 | So accurate you can type with your eyes closed. | The eyes close as the keyboard finishes the line. |
 | 0:19.51 | Mash away. | Type “lpcsl acconut”. Show the two corrections on Space, ending on “local account”. |
 | 0:24.88 | Off script | Keep DonutDB as typed. |
-| 0:29.17 | or OnScript? | Accept Get, Widget and Width in turn. Keep the capitals and skip the spaces. |
+| 0:29.17 | or OnScript? | Accept Get and With, type It and add parentheses on the symbol panel to make `GetWithIt()`. |
 | 0:35.58 | No matter your_preferences. We won’t judge. | Type the full line. Switch panels for the underscore, complete “preferences” and tap “won’t” in the left slot. |
 | 0:38.79 | Custom email domains. Because we know you’ve got one. | Type ops@ and tap the remembered @demo.test to finish the address. |
 | 0:44.12 | No arguing with spaces. | Type 3.14159 and complete www.MyDomain.com. |
 | 0:50.51 | Need to go back? Scrub. | Hold space and drag. |
 | 0:53.68 | Fix a typo. Slip in a word. | “Ship cod now” becomes “Ship code now”, then “Ship clean code now”. Overshoot one position and return on each drag. |
-| 0:59.53 | Fully offline. No cloud. No AI training uploads. No dragnet. | Let “clodu” and “trainign” correct themselves on Space. |
-| 1:07.55 | Incognito optional, private always. | Show “Incognito · pause local training” and switch it on. |
+| 0:59.53 | Fully offline. No cloud. No AI training uploads. | Let “clodu” and “trainign” correct themselves on Space. |
+| 1:04.40 | No "personalisation" services (aka ads) | Hold number keys for the quotation marks and parentheses. |
+| 1:08.04 | Incognito optional, private always. | Show “Incognito · pause local training” and switch it on. |
 | 1:10.71 | Lightning-fast predictions. Your own language model. | “It knows what you want to say” → centre tap for “before you say” → centre tap for “it”. Learned from repeated typing. |
 | 1:15.46 | Dot flicks, emoji search, hold to delete, one-tap redo, haptics, voice typing, musical keys. | Scroll the feature list alongside Android captures. End on a six-note run. |
 | 1:21.04 | Kbd. An Android keyboard for programmers. | Backspace through “programmers.” and type “everyone.” Hold github.com/IanNorris/Kbd and the notice until the music ends. |

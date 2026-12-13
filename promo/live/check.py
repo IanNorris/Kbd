@@ -42,6 +42,14 @@ class DemoTest(unittest.TestCase):
         self.assertIn("No matter your_preferences",picks)
         self.assertIn("No matter your_preferences. We won't",picks)
 
+    def test_method_and_privacy_copy(self):
+        method=trace('method')
+        self.assertEqual(method[-1]['text'],'GetWithIt()')
+        self.assertEqual(method[-2]['text'],'GetWithIt(')
+        self.assertEqual(trace('adfree')[-1]['text'],'No "personalisation" services (aka ads)')
+        for name in ('method','adfree'):
+            self.assertTrue(any(f['key'] in ('[','*',']') for f in trace(name)))
+
     def test_end_edit(self):
         self.assertEqual(audience(2),'programmers.')
         self.assertEqual(audience(3),'')
@@ -62,7 +70,8 @@ class DemoTest(unittest.TestCase):
         switch=(930,1294,1032,1372)
         self.assertNotEqual(clip('pause',.5).crop(switch).tobytes(),
                             clip('pause',2).crop(switch).tobytes())
-        self.assertFalse(any(67.55<=at<70.71 for at,_,_ in events()))
+        starts={name:t for t,name in SOURCES}
+        self.assertFalse(any(starts['incognito']<=at<starts['predict'] for at,_,_ in events()))
 
     def test_chapters(self):
         for i,(_,name) in enumerate(SOURCES):

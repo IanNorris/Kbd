@@ -130,11 +130,11 @@ def mark(im,x,y,w,keys=ICE,bar=MINT,t=2):
         y0=y+b*unit-unit*7*(1-k)
         d.rounded_rectangle((x0,y0,x0+unit*c,y0+unit*h*k),radius=unit*.78,fill=bar if i==7 else keys)
 
-def brand(im,chapter,dark=False):
+def brand(im,chapter=None,dark=False):
     color=INK if dark else WHITE
     mark(im,78,64,60,INK if dark else ICE,INK if dark else MINT)
     write(im,'Kbd',157,85,54,color,HEAVY)
-    write(im,chapter,1842,87,27,color,MONO,'r')
+    if chapter: write(im,chapter,1842,87,27,color,MONO,'r')
 
 @lru_cache(maxsize=24)
 def keycap(s,w,h,fill,fg):

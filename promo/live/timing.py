@@ -24,6 +24,7 @@ def repairs(a,b):
 
 def weight(a,b):
     if repairs(a,b): return 4.8
+    if b['key'] in ('%','{','}'): return 2
     if b['key'] in PICKS: return 2.4
     if b['key']=='^': return .76
     if b['key']==' ': return .7
@@ -61,14 +62,14 @@ SHOTS=[
     Shot('maptypo',12.76,15.58),Shot('eyes',15.98,18.96,initial=12),
     Shot('mash',19.51,23.81,((5,20.51),(6,21.11),(13,23.15))),
     Shot('off',24.88,26.04),Shot('donut',26.48,28.38),
-    Shot('on',29.17,30.77),Shot('code',31.30,34.94),
+    Shot('on',29.17,30.77),Shot('method',31.30,34.74,((3,32.13),(6,33.08),(9,33.83))),
     Shot('preferences',35.58,38.23,((10,36.23),(14,36.56),(23,37.19))),
     Shot('mail',38.79,40.72),Shot('spacing',44.12,46.31),
     Shot('pi',46.8,47.68),Shot('website',48.29,50.10),
     Shot('back',50.51,51.93),Shot('scrub',52.27,53.13),
     Shot('repair',53.68,58.94,((13,55.01),(14,56.05),(15,56.49),(16,57.47))),
-    Shot('cloud',59.53,60.93),Shot('cloudtypo',61.38,62.73),
-    Shot('training',63.05,65.67),Shot('dragnet',66.04,67.15),
+    Shot('cloud',59.53,60.44),Shot('cloudtypo',60.87,61.90),
+    Shot('training',62.18,64.03),Shot('adfree',64.40,67.08,((21,65.83),(28,66.40))),
     Shot('before',70.71,75.18,((23,72.56),(24,73.55),(25,74.54)),initial=8)
 ]
 # The address field is from the original continuous Android take.
@@ -95,7 +96,7 @@ def audience(t):
     return word
 
 # Underscore shares the physical L key. ABC returns from the emoji panel silently.
-PHYSICAL_KEY={'?':'.','_':'l'}
+PHYSICAL_KEY={'?':'.','_':'l','(':'i',')':'o','%':'2','{':'9','}':'0'}
 
 def events():
     for s in SHOTS:
