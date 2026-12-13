@@ -95,8 +95,7 @@ public final class Editor {
         String prior = beforeCursor.substring(0, beforeCursor.length() - prefix.length());
         String separator = previousOffer || needsSeparator(prior, prefix) ? SPACE : "";
         clearEditActions();
-        if (!prefix.isEmpty() && WordText.fold(choice).equals(
-                WordText.fold(predictor.correction(prefix, learn, touches).word))) {
+        if (!prefix.isEmpty() && predictor.correction(prefix, learn, touches).offers(choice)) {
             correctedPrefix = WordText.fold(prefix);
         }
         touches.clear();

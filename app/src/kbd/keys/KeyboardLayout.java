@@ -36,8 +36,17 @@ final class KeyboardLayout {
         null,
         {"@", "#", "$", "%", "&", "-", "+", "(", ")", "/"},
         {"*", "\"", "'", ":", ";", "!", "?", "=", "_"},
-        {"~", "`", "^", "[", "]", "{", "}", "\\", BACKSPACE},
+        {"£", "`", "^", "[", "]", "{", "}", "\\", BACKSPACE},
         {MODE, SPACE, ",", ENTER}
+    };
+
+    // The first choice is the UK number-row symbol shown on the key.
+    private static final String[][] DIGIT_CHOICES = {
+        {")", "°", "₀", "⁰"},
+        {"!", "¹", "½", "¼"},
+        {"\"", "²", "⅔", "½"},
+        {"£", "³", "¾", "⅓"},
+        {"$"}, {"%"}, {"^"}, {"&"}, {"*"}, {"("}
     };
 
     private static final String[][] EMOJI_ROWS = {
@@ -78,13 +87,11 @@ final class KeyboardLayout {
 
     static String[] alternatives(String key, boolean training) {
         if (training) return PERIOD.equals(key) ? new String[]{PERIOD, "?"} : null;
+        String[] digit = digitChoices(key);
+        if (digit != null) return digit;
         switch (key) {
             case PERIOD: return new String[]{",", ".", "'", "?", "!"};
             case ",": return new String[]{",", ";", ":", "…"};
-            case "1": return new String[]{"¹", "½", "¼"};
-            case "2": return new String[]{"²", "⅔", "½"};
-            case "3": return new String[]{"³", "¾", "⅓"};
-            case "0": return new String[]{"°", "₀", "⁰"};
             case "A": return new String[]{"à", "á", "â", "ä", "æ"};
             case "C": return new String[]{"ç", "¢", "©"};
             case "E": return new String[]{"è", "é", "ê", "ë", "€"};
@@ -96,10 +103,22 @@ final class KeyboardLayout {
             case "Y": return new String[]{"ý", "ÿ", "¥"};
             case "$": return new String[]{"€", "£", "¥", "¢"};
             case "-": return new String[]{"–", "—", "−", "•"};
+            case "`": return new String[]{"~"};
             case "'": return new String[]{"‘", "’", "`"};
             case "\"": return new String[]{"“", "”", "«", "»"};
             default: return null;
         }
+    }
+
+    static String digitHint(String code) {
+        String[] choices = digitChoices(code);
+        return choices == null ? null : choices[0];
+    }
+
+    private static String[] digitChoices(String code) {
+        if (code.length() != 1) return null;
+        int digit = code.charAt(0) - '0';
+        return digit >= 0 && digit < DIGIT_CHOICES.length ? DIGIT_CHOICES[digit] : null;
     }
 
     private static List<Key> build(String[][] rows) {

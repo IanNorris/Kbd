@@ -8,7 +8,9 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NavigableMap;
 import java.util.Set;
+import java.util.TreeMap;
 import java.nio.charset.StandardCharsets;
 import kbd.chars.TouchDecoder;
 
@@ -31,7 +33,7 @@ public final class Predictor {
     private static final int COMPLETION_LIMIT = 3;
     // Let a strong continuation or personal usage outrank raw corpus frequency.
     private static final int CORPUS_WEIGHT = 5;
-    private static final Map<String, String> STOCK = new LinkedHashMap<>();
+    private static final NavigableMap<String, String> STOCK = new TreeMap<>();
     private static final Set<String> LOWERCASE_STOCK = new HashSet<>();
     private static final LanguageModel GENERAL = seed(LanguageSeed.GENERAL_WORDS, LanguageSeed.GENERAL_SENTENCES);
     private static final LanguageModel TECHNICAL = seed(LanguageSeed.TECHNICAL_WORDS, LanguageSeed.TECHNICAL_SENTENCES);
@@ -61,10 +63,16 @@ public final class Predictor {
 
     synchronized Spelling correction(String prefix, boolean personal, TouchWord touches) {
         Spelling proposal = Spelling.choose(prefix, STOCK, lexicon, touches, decoder);
-        if (proposal != Spelling.NONE && personal && knownPersonal(WordText.fold(prefix))) {
-            return proposal.forLearnedWord();
+        if (!personal || proposal == Spelling.NONE) return proposal;
+        String folded = WordText.fold(prefix);
+        boolean completion = false;
+        for (String word : shared.terms("").keySet()) {
+            String learned = WordText.fold(word);
+            if (learned.equals(folded)) return proposal.forLearnedWord();
+            if (learned.startsWith(folded)) completion = true;
         }
-        return proposal;
+        // An unfinished personal name should still reach the contextual ranker.
+        return completion && !proposal.word.contains("'") ? Spelling.NONE : proposal;
     }
 
     synchronized String[] suggestions(String appId, boolean personal, String previous, String prefix,
@@ -98,6 +106,10 @@ public final class Predictor {
         int side = LEFT;
         if (correction != Spelling.NONE) {
             slots[LEFT] = correction.literalFirst ? WordText.matchCase(correction.word, prefix, false) : prefix;
+            if (!correction.alternative.isEmpty()) {
+                slots[RIGHT] = WordText.matchCase(correction.alternative, prefix, false);
+                return slots;
+            }
             side = RIGHT;
         }
         for (Candidate candidate : ranked) {
@@ -133,10 +145,6 @@ public final class Predictor {
             predictor.decodeLine(line);
         }
         return predictor;
-    }
-
-    private boolean knownPersonal(String folded) {
-        return shared.terms("").keySet().stream().anyMatch(word -> WordText.fold(word).equals(folded));
     }
 
     private LanguageModel modelFor(String appId) {

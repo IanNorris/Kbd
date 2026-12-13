@@ -231,15 +231,18 @@ final class KeyboardTouches {
         press.used = true;
         picker = new KeyboardPicker(press, anchor, alternatives, view.shifted());
         pickerPointer = presses.keyAt(index);
+        if (picker.hasDefaultChoice()) {
+            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+        }
     }
 
     private void choose(MotionEvent event, int index, KeyPress press) {
         float x = view.logicalX(event.getX(index));
         float y = view.logicalY(event.getY(index));
-        String choice = picker.choice(x, y);
         pickerPointer = -1;
-        // A stationary hold leaves choices open, even if the picker covers that landing point.
-        if (press == picker.owner && !press.moved) return;
+        // Non-digit pickers stay open on a stationary release, even over a choice.
+        if (picker.staysOpen(press)) return;
+        String choice = picker.releaseChoice(press, x, y);
         KeyPress owner = picker.owner;
         picker = null;
         if (choice != null) view.pickerKey(choice, owner);

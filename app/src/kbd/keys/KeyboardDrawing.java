@@ -68,22 +68,29 @@ final class KeyboardDrawing {
         text(canvas, label, (key.left + key.right) * cellWidth / 2,
             (key.row + 0.5f) * rowHeight, action || preview != null ? ACCENT : LABEL,
             cellSize * (action ? ACTION_LABEL_SIZE : LABEL_SIZE));
-        if (!view.training() && preview == null && KeyboardLayout.PERIOD.equals(key.code)) {
-            periodHints(canvas, key);
+        if (!view.training() && preview == null) hints(canvas, view.mode(), key);
+    }
+
+    private void hints(Canvas canvas, KeyboardLayout.Mode mode, KeyboardLayout.Key key) {
+        if (KeyboardLayout.PERIOD.equals(key.code)) {
+            hint(canvas, key, "↑'", GESTURE_HINT_TOP);
+            hint(canvas, key, "↓,", GESTURE_HINT_BOTTOM);
+        } else if (mode == KeyboardLayout.Mode.LETTERS && key.row == 0) {
+            String symbol = KeyboardLayout.digitHint(key.code);
+            if (symbol != null) hint(canvas, key, symbol, GESTURE_HINT_TOP);
         }
     }
 
-    private void periodHints(Canvas canvas, KeyboardLayout.Key key) {
+    private void hint(Canvas canvas, KeyboardLayout.Key key, String label, float vertical) {
         float x = (key.left + (key.right - key.left) * GESTURE_HINT_X) * cellWidth;
-        float hintSize = cellSize * GESTURE_HINT_SIZE;
-        text(canvas, "↑'", x, (key.row + GESTURE_HINT_TOP) * rowHeight, GESTURE_HINT, hintSize);
-        text(canvas, "↓,", x, (key.row + GESTURE_HINT_BOTTOM) * rowHeight, GESTURE_HINT, hintSize);
+        text(canvas, label, x, (key.row + vertical) * rowHeight,
+            GESTURE_HINT, cellSize * GESTURE_HINT_SIZE);
     }
 
     private void picker(Canvas canvas, KeyboardPicker picker) {
         card(canvas, picker.left * cellWidth, picker.top * rowHeight,
             (picker.left + picker.width()) * cellWidth, picker.bottom() * rowHeight, ACTION_SURFACE);
-        int selected = picker.index(picker.owner.lastX, picker.owner.lastY);
+        int selected = picker.highlightedChoice();
         for (int index = 0; index < picker.choices.length; index++) {
             float x = picker.centerOf(index) * cellWidth;
             float y = (picker.top + picker.bottom()) * rowHeight / 2;

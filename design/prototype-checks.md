@@ -51,6 +51,8 @@ For each evaluation block report both counts and rates. Divide missed spaces by 
 ## Suggestions
 
 - Check the middle slot for `im` → `I'm`, `alreasy` → `already` and `whupp3e` → `whipped`. Verify both tap acceptance and Space with immediate undo. Repeat with automatic correction disabled. For `well`, verify that `we'll` is a side suggestion and Space preserves `well`.
+- With the mixed pack and personal history disabled, repeat with `keybord`, `keyboarrd`, `helllo` and `lpcsl`. For `acount`, check both `account` and `count`, preserve the typed spelling on Space and undo a right-slot tap.
+- Tap 3 for the digit, hold until the tick and release for £, then hold and slide to ¾. Try £ directly on the symbols page. Confirm a hold on the adjacent backtick still offers tilde. Verify that guided calibration hides digit hints and ignores symbol shortcuts.
 - Check that `alread` and `whipp` offer dictionary completions. Confirm that `IM`, `passw0rd` and multi-digit identifiers stay unchanged on Space.
 
 - In **Try keyboard**, type `acconut` and check the literal spelling on the left and `account` in the centre. Tap Space and then Backspace. Expect the original spelling to return and stay unchanged on the next Space. Repeat with a fresh field and tap the centre suggestion instead of Space.

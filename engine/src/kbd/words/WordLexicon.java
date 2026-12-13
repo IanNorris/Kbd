@@ -92,9 +92,17 @@ public final class WordLexicon {
 
     /** Returns the saturated corpus frequency, or zero if the word is absent. */
     public int frequency(String lowercaseAscii) {
+        return frequencyOf(lowercaseAscii);
+    }
+
+    int frequencyOf(CharSequence lowercaseAscii) {
+        return frequencyOf(lowercaseAscii, 0, size());
+    }
+
+    int frequencyOf(CharSequence lowercaseAscii, int first, int after) {
         if (lowercaseAscii == null || !validLength(lowercaseAscii.length())) return 0;
-        int low = 0;
-        int high = offsets.length - 1;
+        int low = first;
+        int high = after - 1;
         while (low <= high) {
             int middle = low + (high - low) / 2;
             int offset = offsets[middle];
@@ -106,9 +114,9 @@ public final class WordLexicon {
         return 0;
     }
 
-    boolean hasPrefix(String asciiPrefix) {
-        if (!validPrefix(asciiPrefix)) return false;
-        int index = lowerBound(asciiPrefix);
+    boolean hasPrefix(CharSequence asciiPrefix) {
+        if (asciiPrefix == null || asciiPrefix.length() > MAX_WORD_LENGTH) return false;
+        int index = lowerBound(asciiPrefix, 0, size());
         return index < size() && lengthAt(index) >= asciiPrefix.length()
                 && compareLetters(asciiPrefix, offsets[index], asciiPrefix.length()) == 0;
     }
@@ -119,8 +127,12 @@ public final class WordLexicon {
     }
 
     int lowerBound(String key) {
-        int low = 0;
-        int high = size();
+        return lowerBound(key, 0, size());
+    }
+
+    int lowerBound(CharSequence key, int first, int after) {
+        int low = first;
+        int high = after;
         while (low < high) {
             int middle = low + (high - low) / 2;
             if (compare(key, offsets[middle]) > 0) low = middle + 1;
@@ -142,13 +154,13 @@ public final class WordLexicon {
         return new String(data, offset + 1, data[offset], StandardCharsets.US_ASCII);
     }
 
-    private int compare(String word, int offset) {
+    private int compare(CharSequence word, int offset) {
         int length = data[offset];
         int comparison = compareLetters(word, offset, Math.min(length, word.length()));
         return comparison == 0 ? word.length() - length : comparison;
     }
 
-    private int compareLetters(String word, int offset, int length) {
+    private int compareLetters(CharSequence word, int offset, int length) {
         for (int index = 0; index < length; index++) {
             int difference = word.charAt(index) - data[offset + 1 + index];
             if (difference != 0) return difference;

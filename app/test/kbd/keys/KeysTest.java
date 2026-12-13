@@ -1,5 +1,7 @@
 package kbd.keys;
 
+import java.util.Arrays;
+
 public final class KeysTest {
     private static final float KEY_DP = 42;
     private static final float ROW_DP = 54;
@@ -10,6 +12,8 @@ public final class KeysTest {
         punctuationOrigins();
         cursor();
         picker();
+        numberSymbols();
+        digitPickerRelease();
         shiftChords();
     }
 
@@ -118,6 +122,9 @@ public final class KeysTest {
             expect(picker.choices[index], picker.choice(picker.centerOf(index), picker.top + 0.1f));
         }
         expect(null, picker.choice(picker.centerOf(0), press.y));
+        expect(true, picker.staysOpen(press));
+        expect(false, picker.hasDefaultChoice());
+        expect(-1, picker.highlightedChoice());
         expect(true, picker.left + picker.width() < KeyboardLayout.WIDTH);
         expect(".", picker.choices[1]);
         expect("?", picker.choices[3]);
@@ -132,6 +139,61 @@ public final class KeysTest {
         expect(".", training[0]);
         expect("?", training[1]);
         expect(null, KeyboardLayout.alternatives("A", true));
+    }
+
+    private static void numberSymbols() {
+        String[] symbols = {")", "!", "\"", "£", "$", "%", "^", "&", "*", "("};
+        for (int digit = 0; digit < symbols.length; digit++) {
+            String code = Integer.toString(digit);
+            expect(symbols[digit], KeyboardLayout.digitHint(code));
+            expect(null, KeyboardLayout.alternatives(code, true));
+            KeyboardLayout.Key key = KeyboardLayout.named(KeyboardLayout.Mode.LETTERS, code);
+            KeyPress owner = press((key.left + key.right) / 2, 0.5f, code);
+            KeyboardPicker picker = new KeyboardPicker(owner, key,
+                KeyboardLayout.alternatives(code, false), false);
+            expect(true, picker.top >= key.row + 1);
+            expect(true, picker.left >= 0 && picker.left + picker.width() < KeyboardLayout.WIDTH);
+            expect(null, picker.choice(owner.x, owner.y));
+            expect(symbols[digit], picker.choice(picker.centerOf(0), picker.top + 0.2f));
+            expect(symbols[digit], picker.releaseChoice(owner, owner.x, owner.y));
+            expect(true, picker.hasDefaultChoice());
+            expect(false, picker.staysOpen(owner));
+            expect(0, picker.highlightedChoice());
+        }
+        expect(null, KeyboardLayout.digitHint("A"));
+        expect("£", KeyboardLayout.hit(KeyboardLayout.Mode.SYMBOLS, 0.75f, 3.5f).code);
+        expect(true, Arrays.asList(KeyboardLayout.alternatives("$", false)).contains("£"));
+        expect(true, Arrays.asList(KeyboardLayout.alternatives("`", false)).contains("~"));
+        expect(true, Arrays.asList(KeyboardLayout.alternatives("1", false))
+            .containsAll(Arrays.asList("¹", "½", "¼")));
+        expect(true, Arrays.asList(KeyboardLayout.alternatives("2", false))
+            .containsAll(Arrays.asList("²", "⅔", "½")));
+        expect(true, Arrays.asList(KeyboardLayout.alternatives("3", false))
+            .containsAll(Arrays.asList("³", "¾", "⅓")));
+        expect(true, Arrays.asList(KeyboardLayout.alternatives("0", false))
+            .containsAll(Arrays.asList("°", "₀", "⁰")));
+    }
+
+    private static void digitPickerRelease() {
+        KeyPress digit = press(0.5f, 0.5f, "1");
+        KeyboardPicker picker = new KeyboardPicker(digit, digit.physical,
+            KeyboardLayout.alternatives("1", false), false);
+        digit.move(picker.centerOf(2), picker.top + 0.2f);
+        expect(2, picker.highlightedChoice());
+        expect("½", picker.releaseChoice(digit, digit.lastX, digit.lastY));
+
+        digit.move(digit.x, digit.y);
+        expect(-1, picker.highlightedChoice());
+        expect(null, picker.releaseChoice(digit, digit.lastX, digit.lastY));
+
+        KeyPress edge = press(9.5f, 0.95f, "0");
+        KeyboardPicker edgePicker = new KeyboardPicker(edge, edge.physical,
+            KeyboardLayout.alternatives("0", false), false);
+        edge.move(9.5f, 1.08f);
+        expect(false, edge.moved);
+        expect("⁰", edgePicker.choice(edge.lastX, edge.lastY));
+        expect(0, edgePicker.highlightedChoice());
+        expect(")", edgePicker.releaseChoice(edge, edge.lastX, edge.lastY));
     }
 
     private static void shiftChords() {

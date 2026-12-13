@@ -21,11 +21,13 @@ Use **Refine Shift and inner keys** to practise at your saved height and gap. Ei
 ### Typing
 
 - Hold Space and drag left or right to move the cursor. A horizontal swipe also moves it.
+- Hold a number until the tick, then release for its corner symbol. **Hold 3 for £**. Slide to a different choice before lifting for fractions or other alternatives. You can also tap **?123** and then **£** at the left of the row with Backspace. Hold the backtick beside it for `~`.
 - In **Try keyboard** or another app, start on the dot. Tap for a period, flick down for a comma, or flick up for an apostrophe. Release to insert. Hold for the punctuation picker. Guided calibration accepts the dot picker for the question mark and disables flicks.
 - Hold Backspace to delete whole words with accelerating haptic feedback. Tap **Redo** in the suggestion row to restore them.
 - Tap a suggestion to complete a word. Backspace immediately afterwards restores what you typed. The keyboard inserts a pending space before the next word.
 - The suggestion row searches the whole installed dictionary for words beginning with your letters. Try `probab` or `whipp`. Personal and contextual predictions also influence the order.
 - A strong spelling correction appears in the middle with your original on the left. Examples include `im` → `I'm`, `acconut` → `account`, `alreasy` → `already` and `whupp3e` → `whipped`. Ambiguous contractions keep the original in the middle, so typing `well` offers `we'll` on the left.
+- When there is no clear touch prediction, Kbd checks for one missing or extra letter, including doubles. Try `keybord`, `keyboarrd` or `helllo`. With the language pack it can also recover two nearby key misses such as `lpcsl` → `local`. When two spellings look plausible, the second can appear on the right.
 - Space applies confident corrections. Immediate Backspace restores the exact original. Disable **Auto-correct on Space** in settings to keep tap-to-accept suggestions. Learned spellings stay unchanged on Space.
 - Hold **?123** for emoji. Double-tap Shift for caps lock.
 - Turn on **Show touch boundaries** to see where taps change from one key to another.

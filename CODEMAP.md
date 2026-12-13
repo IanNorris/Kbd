@@ -46,6 +46,7 @@ The [training and evaluation guide](design/characters.md) describes the pipeline
 | [CharacterModel](engine/src/kbd/chars/CharacterModel.java) | Counts, smooths and quantizes letter transitions and scores spellings |
 | [TouchDecoder](engine/src/kbd/chars/TouchDecoder.java) | Searches nearby letter alternatives with spatial penalties |
 | [CharacterBenchmark](engine/cli/kbd/cli/CharacterBenchmark.java) | Measures held-out letter probabilities and seeded synthetic touch errors |
+| [LetterEditBenchmark](engine/cli/kbd/cli/LetterEditBenchmark.java) | Tests missing, extra and doubled letters through the editor on a repeatable sample of held-out words |
 | [CharacterReplay](engine/cli/kbd/spatial/CharacterReplay.java) | Uses the fitted tap map to find letter runs and scores decoded changes against replay alignment |
 | [compile-engine.sh](scripts/compile-engine.sh) | Compiles the Java engine and desktop CLIs for training and both replay scripts |
 

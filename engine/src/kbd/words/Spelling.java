@@ -1,6 +1,6 @@
 package kbd.words;
 
-import java.util.Map;
+import java.util.NavigableMap;
 import java.util.function.ToIntFunction;
 import kbd.chars.TouchDecoder;
 
@@ -8,15 +8,13 @@ import kbd.chars.TouchDecoder;
 final class Spelling {
     static final Spelling NONE = new Spelling("", false);
     private static final int MIN_SWAP_LENGTH = 4;
-    private static final int MIN_AUTOMATIC_LENGTH = 5;
+    static final int MIN_AUTOMATIC_LENGTH = 5;
     // Rare corpus spellings include names, abbreviations and mistakes in source articles.
-    private static final int COMMON_COUNT = 20;
+    static final int COMMON_COUNT = 20;
     private static final int MIN_SWAP_COUNT = 5;
     private static final int CURATED_COUNT = COMMON_COUNT;
-    // Without a close boundary tap, require a much stronger dictionary lead to commit.
-    private static final int NEIGHBOR_AUTO_COUNT = 100;
-    private static final int NEIGHBOR_AUTO_RATIO = 8;
     final String word;
+    final String alternative;
     final boolean automatic;
     final boolean literalFirst;
 
@@ -25,9 +23,19 @@ final class Spelling {
     }
 
     private Spelling(String word, boolean automatic, boolean literalFirst) {
+        this(word, automatic, literalFirst, "");
+    }
+
+    Spelling(String word, boolean automatic, boolean literalFirst, String alternative) {
         this.word = word;
+        this.alternative = alternative;
         this.automatic = automatic;
         this.literalFirst = literalFirst;
+    }
+
+    boolean offers(String choice) {
+        String folded = WordText.fold(choice);
+        return !folded.isEmpty() && (folded.equals(WordText.fold(word)) || folded.equals(WordText.fold(alternative)));
     }
 
     Spelling forLearnedWord() {
@@ -35,7 +43,7 @@ final class Spelling {
         return new Spelling(word, false, literalFirst || !word.contains("'"));
     }
 
-    static Spelling choose(String prefix, Map<String, String> stock, WordLexicon lexicon,
+    static Spelling choose(String prefix, NavigableMap<String, String> stock, WordLexicon lexicon,
                            TouchWord touches, TouchDecoder decoder) {
         if (!WordText.ordinaryAsciiCase(prefix)) {
             NumberRowRepair.Result repair = NumberRowRepair.find(prefix, lexicon);
@@ -58,43 +66,14 @@ final class Spelling {
         if (swap != NONE) return swap;
         String candidate = touches.candidate(prefix, decoder);
         if (candidate.isEmpty() || frequency.applyAsInt(candidate) < COMMON_COUNT) {
-            Spelling neighbor = adjacentLetter(source, lexicon);
-            if (neighbor != NONE) return neighbor;
+            Spelling repair = DictionaryRepair.choose(source, lexicon, stock);
+            if (repair != NONE) return repair;
         }
         if (candidate.isEmpty()) return NONE;
         // A touch hypothesis can be useful even for a word missing from the dictionary.
         boolean automatic = source.length() >= MIN_AUTOMATIC_LENGTH
                 && frequency.applyAsInt(candidate) >= COMMON_COUNT;
         return new Spelling(candidate, automatic);
-    }
-
-    private static Spelling adjacentLetter(String source, WordLexicon lexicon) {
-        if (source.length() < MIN_AUTOMATIC_LENGTH || lexicon.size() == 0 || lexicon.hasPrefix(source)) {
-            return NONE;
-        }
-        char[] letters = source.toCharArray();
-        String best = "";
-        int bestCount = 0;
-        int runnerUp = 0;
-        for (int index = 0; index < letters.length; index++) {
-            String neighbors = KeyNeighbors.letters(source.charAt(index));
-            for (int i = 0; i < neighbors.length(); i++) {
-                letters[index] = neighbors.charAt(i);
-                String alternate = new String(letters);
-                int count = lexicon.frequency(alternate);
-                if (count > bestCount) {
-                    runnerUp = bestCount;
-                    bestCount = count;
-                    best = alternate;
-                } else {
-                    runnerUp = Math.max(runnerUp, count);
-                }
-            }
-            letters[index] = source.charAt(index);
-        }
-        if (bestCount < COMMON_COUNT || bestCount == runnerUp) return NONE;
-        return new Spelling(best, bestCount >= NEIGHBOR_AUTO_COUNT
-                && bestCount >= runnerUp * NEIGHBOR_AUTO_RATIO);
     }
 
     static Spelling transposition(String source, ToIntFunction<String> frequency) {

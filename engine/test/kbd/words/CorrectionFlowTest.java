@@ -17,6 +17,7 @@ public final class CorrectionFlowTest {
     private static final String APP = "example.chat";
     private static final int LEFT = 0;
     private static final int CENTER = 1;
+    private static final int RIGHT = 2;
 
     public static void main(String[] args) throws Exception {
         Predictor predictor = new Predictor();
@@ -31,17 +32,27 @@ public final class CorrectionFlowTest {
         for (String[] example : new String[][] {
                 {"im", "I'm"}, {"Im", "I'm"}, {"dont", "don't"}, {"youre", "you're"},
                 {"whupp3e", "whipped"}, {"Whupp3e", "Whipped"},
+                {"lpcsl", "local"}, {"Lpcsl", "Local"}, {"supprt", "support"},
+                {"keybord", "keyboard"}, {"keyboarrd", "keyboard"}, {"helllo", "hello"},
                 {"alreasy", "already"}, {"Alreasy", "Already"}, {"acconut", "account"}}) {
             exercise(predictor, example[0], example[1]);
         }
         ambiguous(predictor);
         protectedText(predictor);
         completion(predictor);
+        competingRepairs(predictor);
         learnedContraction(predictor);
+        fallbackChecks();
     }
 
     private static WordLexicon syntheticLexicon() {
         Map<String, Integer> words = new HashMap<>();
+        words.put("account", 675);
+        words.put("count", 713);
+        words.put("local", 1726);
+        words.put("support", 2170);
+        words.put("keyboard", 565);
+        words.put("hello", 196);
         words.put("already", 600);
         words.put("whipped", 120);
         words.put("whipper", 15);
@@ -116,6 +127,48 @@ public final class CorrectionFlowTest {
         assert Arrays.asList(choices).contains("programming") : Arrays.toString(choices);
         equal("programmable", editor.suggestions("programma")[CENTER]);
         equal("programming", editor.suggestions("programming")[CENTER]);
+    }
+
+    private static void competingRepairs(Predictor predictor) {
+        Editor editor = new Editor(predictor, APP, false, false);
+        String original = "Acount";
+        String[] choices = editor.suggestions(original);
+        equal(original, choices[LEFT]);
+        equal("Account", choices[CENTER]);
+        equal("Count", choices[RIGHT]);
+        equal(original + " ", edit(original, editor.type(original, " ")));
+        editor.reset();
+        equal("Count", edit(original, editor.accept(original, RIGHT)));
+        equal(original, edit("Count", editor.backspace("Count")));
+        equal(original, editor.suggestions(original)[CENTER]);
+    }
+
+    private static void fallbackChecks() {
+        Predictor predictor = new Predictor();
+        Editor editor = new Editor(predictor, APP, false, true);
+        equal("keyboard", editor.suggestions("keybord")[CENTER]);
+        equal("keybord ", edit("keybord", editor.type("keybord", " ")));
+        equal("tomorrow", editor.suggestions("tom")[CENTER]);
+
+        Map<String, Integer> words = new HashMap<>();
+        words.put("painting", 259);
+        words.put("failing", 1000);
+        words.put("hello", 500);
+        words.put("local", 999);
+        words.put("locally", 100);
+        words.put("keyboard", 1200);
+        predictor.setLanguageTools(null, WordLexicon.fromCounts(words));
+        for (String[] pair : new String[][] {{"panting", "painting"}, {"failings", "failing"},
+                {"helo", "hello"}, {"lpcsl", "local"}, {"locall", "locally"},
+                {"xkeyboard", "keyboard"}, {"keyboardx", "keyboard"}}) {
+            editor.reset();
+            equal(pair[1], editor.suggestions(pair[0])[CENTER]);
+            equal(pair[0] + " ", edit(pair[0], editor.type(pair[0], " ")));
+        }
+        predictor.learn(APP, Collections.emptyList(), "keybord");
+        equal("keybord", editor.suggestions("keybord")[CENTER]);
+        equal("keyboard", editor.suggestions("keybord")[LEFT]);
+        equal("keybord ", edit("keybord", editor.type("keybord", " ")));
     }
 
     private static void learnedContraction(Predictor predictor) {
