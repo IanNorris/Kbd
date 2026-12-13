@@ -46,6 +46,8 @@ The [training and evaluation guide](design/characters.md) describes the pipeline
 | [TrainWordMarkov](engine/cli/kbd/cli/TrainWordMarkov.java) and [TransitionCounts](engine/cli/kbd/cli/TransitionCounts.java) | Count word transitions and select bounded one-word and two-word contexts |
 | [WordPredictionBenchmark](engine/cli/kbd/cli/WordPredictionBenchmark.java) | Compares next-word and prefix predictions with and without the stock model |
 | [KeystrokeBenchmark](engine/cli/kbd/cli/KeystrokeBenchmark.java) | Counts first exact offers before a word is fully typed |
+| [import_messages.py](training/import_messages.py), [whatsapp_text.py](training/whatsapp_text.py) and [signal_text.py](training/signal_text.py) | Select outgoing text and prepare [private chronological samples](design/personal-samples.md) |
+| [PersonalBenchmark](engine/cli/kbd/cli/PersonalBenchmark.java) | Compares stock and learned predictions on later messages without saving personal counts |
 | [RescueBenchmark](engine/cli/kbd/cli/RescueBenchmark.java) and [RescueCases](engine/cli/kbd/words/RescueCases.java) | Generate repeatable compound errors and measure corrections and Space changes |
 | [LanguageAssets](app/src/kbd/ime/LanguageAssets.java) | Loads and caches the optional mixed models for Android |
 | [CharacterModel](engine/src/kbd/chars/CharacterModel.java) | Counts, smooths and quantizes letter transitions and scores spellings |

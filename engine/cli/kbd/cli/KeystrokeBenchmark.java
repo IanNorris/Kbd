@@ -26,7 +26,11 @@ public final class KeystrokeBenchmark {
     private final Counts longer = new Counts();
 
     KeystrokeBenchmark(Predictor predictor) {
-        editor = new Editor(predictor, "", false, false);
+        this(predictor, "", false);
+    }
+
+    KeystrokeBenchmark(Predictor predictor, String appId, boolean personal) {
+        editor = new Editor(predictor, appId, false, personal);
     }
 
     public static void main(String[] args) throws IOException {
