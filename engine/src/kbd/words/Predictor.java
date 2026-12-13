@@ -46,6 +46,8 @@ public final class Predictor {
     private static final Set<String> LOWERCASE_STOCK = new HashSet<>();
     private static final LanguageModel GENERAL = seed(LanguageSeed.GENERAL_WORDS, LanguageSeed.GENERAL_SENTENCES);
     private static final LanguageModel TECHNICAL = seed(LanguageSeed.TECHNICAL_WORDS, LanguageSeed.TECHNICAL_SENTENCES);
+    private static final LanguageModel BOUNDARY = seed("", LanguageSeed.BOUNDARY_SENTENCES);
+    private static final LanguageModel[] BOUNDARY_SEEDS = {GENERAL, TECHNICAL, BOUNDARY};
 
     private final LanguageModel shared = new LanguageModel(MAX_SHARED_ENTRIES);
     private final Map<String, LanguageModel> apps = new LinkedHashMap<>(MAX_APPS, 0.75f, true);
@@ -81,6 +83,15 @@ public final class Predictor {
         return STOCK.containsKey(folded) || MessagingTerms.contains(folded) || lexicon.frequency(folded) > 0
                 || !Contractions.offer(folded).isEmpty()
                 || (personal && (shared.terms("").containsKey(word) || shared.terms("").containsKey(folded)));
+    }
+
+    /** Returns a repair for an eligible tap token, or an empty string to keep the literal. */
+    synchronized String boundaryRepair(String appId, boolean personal, String previous, String source,
+                                       int spaceIndex, boolean shiftEdge) {
+        if (source == null || !BoundaryRanking.plausible(source.length(), spaceIndex, shiftEdge)) return "";
+        BoundaryRanking ranking = new BoundaryRanking(lexicon, markov, STOCK, LOWERCASE_STOCK,
+                personal ? shared : null, personal ? apps.get(appId) : null, BOUNDARY_SEEDS);
+        return ranking.repair(WordText.context(previous), source, spaceIndex, shiftEdge);
     }
 
     private Spelling initialRepair(String prefix, boolean personal, TouchWord touches) {

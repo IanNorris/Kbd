@@ -100,3 +100,35 @@ Run `kbd.cli.RescueBenchmark mixed.kwd 256` on each checkout with the same dicti
 | Unchanged unknown control | 1,536 | 1,536 | 1,535 | 1,536 |
 
 Each build made 52 incorrect Space changes across the typo groups, including 48 in the missing-letter group. Neither changed an unknown control on Space. The test uses stock geometry without physical taps or preceding context. The packaged-model regression tests separately exercise physical taps, near-boundary contextual choices, Space and undo.
+
+## Missed Space and Shift in 0.2.5
+
+A repair occupies the centre for one active run of text entered through Kbd. The left slot keeps the whole original. The right slot retains an ordinary alternative when available, scoped to the last word after a period. Space keeps the displayed original when a boundary repair leads. Backspace immediately after acceptance restores the exact input and cancels pending learning. Existing typing stats count a centre acceptance as a tapped repair.
+
+- **Space near another key.** Compare the selected key with Space on the active map. The tap must still predict the character entered, lie within 0.24 key units of Space and have a margin difference of at most 0.48. Keep the closest candidate. A period can include a generated gap and a capitalised next letter. Explicit Space ends the run.
+- **Missing Space.** Try a split between letters with at least two letters on each side and five overall. Require stronger language support than for a physical miss. Preserve known words, available completions and close contests. No touch is inferred for an omitted Space.
+- **Missed left Shift.** An initial A near Shift can be removed when the remaining letters form a name supported by case and context. A name must beat the literal by 36 points. This can distinguish `call atom` from `split the atom`. Folded Markov predictions alone cannot establish a name's capitalisation.
+
+The language score uses the strongest evidence from seeded transitions, enabled shared and app history, or the local Markov pack. Separate boundary examples keep name hints out of ordinary prefix completions. Cursor changes, edits and map changes invalidate stale tap evidence. The trial excludes address and literal fields and respects joined identifiers.
+
+### Repeatable checks
+
+Run `./test.sh` for the built-in cases. To exercise the optional local pack, run the following from the repository root in the build shell. The argument is the common file stem for the three pack files.
+
+```sh
+mkdir -p build/boundary-check
+find engine/src -name '*.java' >build/boundary-check/sources
+javac --release 8 -encoding UTF-8 -d build/boundary-check @build/boundary-check/sources engine/test/kbd/words/BoundaryFlowTest.java
+java -ea -cp build/boundary-check kbd.words.BoundaryFlowTest private/characters/mixed
+```
+
+The 0.2.5 local pack produced these centre suggestions for the same 50 hand-selected English pairs using synthetic taps on the stock layout. Each row starts with a fresh editor and personal history disabled.
+
+| Input between words | Intended pair offered | Other two-word suggestion |
+| --- | ---: | ---: |
+| Bottom edge of N | 36/50 | 0 |
+| Left edge of period | 36/50 | 0 |
+| No separator | 30/50 | 0 |
+| Centre of N, a control where the letter should stay | 0/50 | 0 |
+
+These checks include familiar phrases and some valid joined spellings. They measure behaviour on these examples only. Use diagnostic replays to assess real tap distributions and unwanted suggestions before changing automatic correction.

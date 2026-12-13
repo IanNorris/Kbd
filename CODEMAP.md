@@ -39,6 +39,7 @@ The engine under `engine/src` has no Android imports. The input method and setup
 - [InputView](app/src/kbd/ime/InputView.java) reserves the overlapping portion of Android's navigation bar below the IME's calibrated keyboard and manual gap. [BottomClearance](app/src/kbd/ime/BottomClearance.java) calculates the overlap from window and input edges.
 - The [keyboard view map](design/keys-map.md) covers drawing, touches, cursor dragging, the long-press picker and the inline autofill host.
 - The [spatial map](design/spatial-map.md) covers geometry, sequence alignment, learning, evaluation and the replay format. [Replay](engine/cli/kbd/cli/Replay.java) runs the evaluation on Linux.
+- [BoundaryTouches](engine/src/kbd/words/BoundaryTouches.java) checks taps against the active map. [BoundaryRanking](engine/src/kbd/words/BoundaryRanking.java) scores missed Space and Shift candidates for [tap-only recovery](design/word-prediction.md#missed-space-and-shift-in-025).
 - The [word engine map](design/words-map.md) covers prediction, tokenisation, undo and the Android input connection.
 
 ## Character prediction and training

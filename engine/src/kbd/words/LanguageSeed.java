@@ -57,6 +57,17 @@ final class LanguageSeed {
         "we should be there soon", "good morning", "good night", "nice to meet you"
     };
 
+    // Keep name and split evidence out of ordinary completions (e.g. tom → tomorrow).
+    static final String[] BOUNDARY_SENTENCES = {
+        "we can meet at noon", "let us meet tomorrow", "see you soon", "hello world",
+        "good luck", "good morning", "thank you", "talk to you later", "on my way",
+        "let me know", "can you help", "what time is it", "are you there", "I will be home",
+        "send me the details", "come over tonight", "at the office", "in the morning",
+        "call Tom after work", "call Sam today", "please call Ben", "ask Ben tomorrow",
+        "tell Nina about it", "text Max later", "see Alex tomorrow", "ask Sarah first",
+        "split the atom", "read the message", "take a look", "we should go"
+    };
+
     static final String[] TECHNICAL_SENTENCES = {
         "the CPU cache is full", "open a terminal emulator", "open the terminal window",
         "a system call enters the kernel", "the device driver reads from the buffer",

@@ -40,10 +40,18 @@ final class NextWords {
         return !probabilities.isEmpty();
     }
 
+    int scoreExact(String folded) {
+        return points(probabilities.getOrDefault(folded, 0.0));
+    }
+
+    private static int points(double probability) {
+        return (int) Math.round(SCORE_SCALE * Math.log1p(PERCENT * probability));
+    }
+
     void score(String prefix, ObjIntConsumer<String> scorer) {
         probabilities.forEach((word, probability) -> {
             if (word.startsWith(prefix)) {
-                int bonus = (int) Math.round(SCORE_SCALE * Math.log1p(PERCENT * probability));
+                int bonus = points(probability);
                 if (bonus > 0) scorer.accept(word, bonus);
             }
         });

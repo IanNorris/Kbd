@@ -4,6 +4,9 @@
 | --- | --- |
 | [Typing.java](../app/src/kbd/ime/Typing.java) | Translates key names into text, Shift, cursor movement and editor actions. Applies replacements through Android's input connection and tracks selection callbacks. Password and raw-key fields bypass context reads. |
 | [Editor.java](../engine/src/kbd/words/Editor.java) | Keeps per-editor state for pending spaces, reversible completions and corrections, grouped word deletion and Redo. It passes confirmed words from the current editing session to the predictor. |
+| [BoundaryTouches.java](../engine/src/kbd/words/BoundaryTouches.java) | Tracks a bounded run of typed letters and a possible period, plus evidence from the calibrated Space and Shift edges. |
+| [BoundaryRanking.java](../engine/src/kbd/words/BoundaryRanking.java) | Compares possible word splits or a capitalised name with literal spellings and competing interpretations. |
+| [BoundaryRankingTest](../engine/test/kbd/words/BoundaryRankingTest.java) and [BoundaryFlowTest](../engine/test/kbd/words/BoundaryFlowTest.java) | Check language evidence, protected fields, calibrated taps, centre and side choices, learning and undo. The optional pack run also measures 50 word pairs. |
 | [JoinedToken.java](../engine/src/kbd/words/JoinedToken.java) | Finds address and identifier boundaries, ranks suffixes and specifies which segment to replace. [JoinedTokenTest](../engine/test/kbd/words/JoinedTokenTest.java) checks case, spacing and undo. |
 | [AddressRecorder.java](../engine/src/kbd/words/AddressRecorder.java) | Tracks only successful current-session edits up to an address boundary. Skips URL paths and queries. |
 | [AddressBook.java](../engine/src/kbd/words/AddressBook.java) | Validates, counts, saves and matches domains and mailboxes. [AddressBookTest](../engine/test/kbd/words/AddressBookTest.java) covers recording, filtering and persistence. |

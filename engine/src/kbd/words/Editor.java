@@ -12,8 +12,13 @@ import kbd.spatial.SpatialModel;
 public final class Editor {
     public static final int CONTEXT_LIMIT = 512;
     private static final int SUGGESTION_SLOTS = 3;
+    private static final int LEFT_SLOT = 0;
     private static final int CENTRE_SLOT = 1;
+    private static final int RIGHT_SLOT = 2;
+    private static final int[] SUGGESTION_RANK = {CENTRE_SLOT, LEFT_SLOT, RIGHT_SLOT};
     private static final String SPACE = " ";
+    private static final char PERIOD = '.';
+    private static final char OPEN_PARENTHESIS = '(';
     private final Predictor predictor;
     private final String appId;
     private final boolean literal;
@@ -21,6 +26,7 @@ public final class Editor {
     private final boolean personal;
     private final Set<String> dismissedCorrections = new HashSet<>();
     private final TouchWord touches = new TouchWord();
+    private final BoundaryTouches boundaryTouches = new BoundaryTouches();
     private boolean autoCorrect = true;
     private boolean addressMode;
     private AddressBook addressBook;
@@ -67,6 +73,7 @@ public final class Editor {
     /** A deliberate Shift can begin another word in the same identifier or address label. */
     public void shiftBoundary(String beforeCursor) {
         align(beforeCursor);
+        boundaryTouches.clear();
         if (literal || generatedSpace) return;
         int boundary = JoinedToken.shiftPosition(beforeCursor);
         if (boundary < 0) return;
@@ -78,9 +85,14 @@ public final class Editor {
     }
 
     public String[] suggestions(String beforeCursor) {
+        if (!matches(beforeCursor)) boundaryTouches.clear();
         JoinedToken joined = joinedToken(beforeCursor);
         if (joined != null) return joined.options(predictor, appId, personal, addressBook).slots;
-        return offers(beforeCursor).slots;
+        Suggestions ordinary = offers(beforeCursor);
+        BoundaryOffer boundary = boundaryOffer(beforeCursor);
+        if (boundary == null) return ordinary.slots;
+        return new String[]{boundary.source, boundary.phrase,
+                boundary.alternative(ordinary, WordText.prefix(beforeCursor))};
     }
 
     private JoinedToken joinedToken(String beforeCursor) {
@@ -106,6 +118,31 @@ public final class Editor {
                 beforeCursor.substring(0, beforeCursor.length() - prefix.length()), prefix, touches, dismissed);
     }
 
+    private BoundaryOffer boundaryOffer(String beforeCursor) {
+        if (literal || addressMode || pendingSpace || !matches(beforeCursor)) return null;
+        String source = boundaryTouches.source();
+        if (source.isEmpty()) return null;
+        int period = source.indexOf(PERIOD);
+        if (period == source.length() - 1) return null;
+        String dismissalKey = WordText.fold(source);
+        if (dismissedCorrections.contains(dismissalKey)) return null;
+        // A near-Space period may have inserted a gap that also belongs to the replacement.
+        if (period >= 0 && !beforeCursor.endsWith(source)) {
+            int gap = period + 1;
+            source = source.substring(0, gap) + SPACE + source.substring(gap);
+        }
+        if (source.length() > ownedLength || !beforeCursor.endsWith(source)
+                || !WordText.ordinaryPrefix(beforeCursor, source) || !boundaryTouches.aligned(source)) return null;
+        int start = beforeCursor.length() - source.length();
+        // An opening parenthesis attached to an identifier can be a function call.
+        if (start > 1 && beforeCursor.charAt(start - 1) == OPEN_PARENTHESIS
+                && Character.isJavaIdentifierPart(beforeCursor.codePointBefore(start - 1))) return null;
+        String prior = beforeCursor.substring(0, start);
+        String phrase = predictor.boundaryRepair(appId, personal, prior, source,
+                boundaryTouches.spaceIndex(source), boundaryTouches.shiftEdge(source));
+        return phrase.isEmpty() ? null : new BoundaryOffer(source, dismissalKey, phrase);
+    }
+
     public Edit type(String beforeCursor, String text) {
         return type(beforeCursor, text, null, Float.NaN, Float.NaN);
     }
@@ -128,14 +165,16 @@ public final class Editor {
         if (literal) {
             return apply(beforeCursor, new Edit(0, text), true);
         }
-        if (SPACE.equals(text) && !previousOffer) {
-            if (previousGeneratedSpace) {
-                // The existing space now belongs to the user and cannot be moved automatically.
-                return Edit.NONE;
+        if (SPACE.equals(text)) {
+            if (!previousOffer) {
+                // An existing generated space now belongs to the user.
+                Edit edit = previousGeneratedSpace ? Edit.NONE : endWord(beforeCursor);
+                clearTouches();
+                return edit;
             }
-            Edit edit = endWord(beforeCursor);
-            touches.clear();
-            return edit;
+            boundaryTouches.clear();
+        } else if (!addressMode) {
+            boundaryTouches.append(text, map, x, y);
         }
         touches.append(text, map, x, y);
         if (isSpacingPunctuation(text)) {
@@ -193,13 +232,13 @@ public final class Editor {
         }
         JoinedToken joined = joinedToken(beforeCursor);
         if (joined != null) return acceptJoined(beforeCursor, index, joined);
+        BoundaryOffer boundary = boundaryOffer(beforeCursor);
+        if (boundary != null && index != RIGHT_SLOT) return acceptBoundary(beforeCursor, index, boundary);
         Suggestions offers = offers(beforeCursor);
-        String choice = offers.slots[index];
-        if (choice.isEmpty()) {
-            return Edit.NONE;
-        }
         boolean previousOffer = pendingSpace;
         String prefix = previousOffer ? "" : WordText.prefix(beforeCursor);
+        String choice = boundary == null ? offers.slots[index] : boundary.alternative(offers, prefix);
+        if (choice.isEmpty()) return Edit.NONE;
         String prior = beforeCursor.substring(0, beforeCursor.length() - prefix.length());
         String separator = previousOffer || needsSeparator(prior, prefix) ? SPACE : "";
         clearEditActions();
@@ -207,7 +246,7 @@ public final class Editor {
         if (acceptedRepair) {
             correctedPrefix = WordText.fold(prefix);
         }
-        touches.clear();
+        clearTouches();
         confirmLesson();
         stage(beforeCursor, prefix.length(), choice);
         // An exact tap still commits the word. Count keeping its spelling only if a repair was visible.
@@ -221,12 +260,28 @@ public final class Editor {
         return apply(beforeCursor, edit, true);
     }
 
+    private Edit acceptBoundary(String beforeCursor, int index, BoundaryOffer offer) {
+        clearEditActions();
+        clearTouches();
+        confirmLesson();
+        boolean repaired = index == CENTRE_SLOT;
+        String choice = repaired ? offer.phrase : offer.source;
+        if (repaired) correctedPrefix = offer.dismissalKey;
+        stage(beforeCursor, offer.source.length(), choice);
+        Edit.Event event = repaired ? Edit.Event.TAPPED_REPAIR : Edit.Event.SUGGESTION;
+        Edit edit = new Edit(offer.source.length(), choice, event, !repaired, repaired);
+        reverseLanguageEdit = new Edit(choice.length(), offer.source, Edit.Event.SUGGESTION_UNDO);
+        reverseOwnedLength = ownedLength;
+        pendingSpace = true;
+        return apply(beforeCursor, edit, true);
+    }
+
     private Edit acceptJoined(String beforeCursor, int index, JoinedToken joined) {
         JoinedToken.Options offers = joined.options(predictor, appId, personal, addressBook);
         String choice = offers.slots[index];
         if (choice.isEmpty()) return Edit.NONE;
         clearEditActions();
-        touches.clear();
+        clearTouches();
         confirmLesson();
         int remove = offers.remove[index];
         String prefix = beforeCursor.substring(beforeCursor.length() - remove);
@@ -237,7 +292,7 @@ public final class Editor {
     }
 
     public Edit backspace(String beforeCursor) {
-        touches.clear();
+        clearTouches();
         align(beforeCursor);
         lesson = null;
         if (reverseLanguageEdit != null) {
@@ -261,7 +316,7 @@ public final class Editor {
     }
 
     public Edit deleteWord(String beforeCursor) {
-        touches.clear();
+        clearTouches();
         align(beforeCursor);
         pendingSpace = false;
         generatedSpace = false;
@@ -282,7 +337,7 @@ public final class Editor {
     }
 
     public Edit redo(String beforeCursor) {
-        touches.clear();
+        clearTouches();
         align(beforeCursor);
         if (!canRedo()) {
             return Edit.NONE;
@@ -302,7 +357,7 @@ public final class Editor {
 
     /** Forgets state whose cursor position may have changed outside this editor. */
     public void reset() {
-        touches.clear();
+        clearTouches();
         clearEditActions();
         expectedTail = null;
         ownedLength = 0;
@@ -319,8 +374,9 @@ public final class Editor {
                 && !WordText.sentenceStart(beforeCursor.substring(0, beforeCursor.length() - prefix.length()));
         boolean ordinary = WordText.ordinaryPrefix(beforeCursor, prefix);
         boolean eligible = autoCorrect && ordinary && !dismissedCorrections.contains(folded);
-        // A separate Space lookup must never silently commit a losing repair.
-        Spelling proposal = eligible && !prefix.isEmpty() ? offers(beforeCursor).repair : Spelling.NONE;
+        // Space respects the visible winner when the centre suggests a tap-only repair.
+        Spelling proposal = eligible && !prefix.isEmpty() && boundaryOffer(beforeCursor) == null
+                ? offers(beforeCursor).repair : Spelling.NONE;
         if (!proposal.automatic || (possibleName && !proposal.word.startsWith("I'"))) {
             stage(beforeCursor, prefix.length(), prefix);
             Edit.Event event = ordinary && WordText.learnable(prefix) ? Edit.Event.WORD_COMMIT : Edit.Event.NONE;
@@ -414,6 +470,11 @@ public final class Editor {
         deleted.setLength(0);
     }
 
+    private void clearTouches() {
+        touches.clear();
+        boundaryTouches.clear();
+    }
+
     private static boolean needsSeparator(String before, String prefix) {
         if (!prefix.isEmpty() || before.isEmpty()) {
             return false;
@@ -441,6 +502,29 @@ public final class Editor {
         Lesson(List<String> context, String text) {
             this.context = context;
             this.text = text;
+        }
+    }
+
+    private static final class BoundaryOffer {
+        final String source;
+        final String dismissalKey;
+        final String phrase;
+
+        BoundaryOffer(String source, String dismissalKey, String phrase) {
+            this.source = source;
+            this.dismissalKey = dismissalKey;
+            this.phrase = phrase;
+        }
+
+        String alternative(Suggestions ordinary, String prefix) {
+            String exact = WordText.fold(prefix);
+            String repaired = WordText.fold(phrase);
+            for (int slot : SUGGESTION_RANK) {
+                String choice = ordinary.slots[slot];
+                String folded = WordText.fold(choice);
+                if (!folded.isEmpty() && !folded.equals(exact) && !folded.equals(repaired)) return choice;
+            }
+            return "";
         }
     }
 }
