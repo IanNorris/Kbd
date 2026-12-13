@@ -5,14 +5,15 @@ from art import (WHITE, INK, MINT, BLUE, ICE, MONO, HEAVY, BODY, ground, brand,
                  display, clip, raw, write, drop, ring, ridges, rise, smooth, span)
 from live.editor import (play, typeset, tap, select, BOARD_W, BOARD_Y, BOARD_H,
                          CENTRE, LEFT)
-from live.timing import ALIAS, SHOTS
+from live.timing import ALIAS, SHOTS, END_START
+from live.closing import closing
 
 SOURCES=[
     (0,'setup'),(6.61,'learn'),(12.76,'map'),(15.98,'eyes'),
     (19.51,'mash'),(24.88,'literal'),(29.17,'code'),(35.58,'preferences'),
     (38.79,'mail'),(44.12,'numbers'),(50.51,'back'),(53.68,'repair'),
     (59.53,'offline'),(63.05,'privacy'),(67.55,'incognito'),
-    (70.71,'predict'),(75.46,'reel'),(81.04,'end')]
+    (70.71,'predict'),(75.46,'reel'),(END_START,'end')]
 WIPES={'setup':MINT,'learn':INK,'eyes':INK,'mash':WHITE,'code':MINT,
        'mail':WHITE,'numbers':INK,'privacy':MINT,'reel':INK}
 
@@ -28,6 +29,7 @@ STYLES={
     'donut':(WHITE,'04   /   IDENTIFIERS',(),159,698,MONO),
     'on':(BLUE,'04   /   IDENTIFIERS',(),150,491,HEAVY),
     'code':(BLUE,'04   /   IDENTIFIERS',(),110,682,MONO),
+    'preferences':(MINT,'04   /   IDENTIFIERS',(10,28),91,561,MONO),
     'mail':(BLUE,'05   /   EMAIL',(13,),133,405,HEAVY),
     'spacing':(WHITE,'06   /   SMART SPACING',(11,),139,419,HEAVY),
     'pi':(WHITE,'06   /   SMART SPACING',(),131,577,MONO),
@@ -98,7 +100,6 @@ def address(im,now):
     if x: tap(im,x,y,now-at,text=='ops@demo.test')
     if text=='ops@':
         select(im,1)
-        write(im,'@demo.test',CENTRE,310,82,MINT,HEAVY,'c')
     write(im,'Custom email domains.',LEFT,297,79,WHITE,HEAVY)
     typeset(im,(text,len(text),False,now-at),WHITE,MINT,top=579,size=116,face=MONO,highlight=0)
     write(im,'Because we know you’ve got one.',LEFT,843,56,WHITE,BODY,
@@ -130,9 +131,23 @@ def context(im,name,t,now,fg,accent):
         write(im,'Your own language model.',LEFT,859,61,accent,BODY)
         write(im,'Learned from repeated typing',LEFT,944,32,ICE,MONO)
 
+def preferences(im,state,lines,size,top,face):
+    # Keep the identifier unbroken. The closing line comes from the same take.
+    text,caret,typo,age=state
+    identifier,punchline=lines
+    for start,stop,size,top,face,color in (
+        (0,identifier,146,379,HEAVY,INK),
+        (identifier,punchline,size,top,face,BLUE),
+        (punchline,None,114,810,HEAVY,INK)
+    ):
+        if start>len(text): break
+        pos=caret-start if stop is None or caret<stop else -1
+        typeset(im,(text[start:stop],pos,typo,age),color,BLUE,top=top,size=size,face=face)
+
 def compose(index,t):
     start,title=SOURCES[index]
-    if title in ('preferences','reel','end'): return getattr(film,title)(t)
+    if title=='reel': return film.reel(t)
+    if title=='end': return closing(t)
     if title=='incognito': return incognito(t)
     now=start+t
     shot=next(s for s in reversed(SHOTS) if s.start<=now)
@@ -148,7 +163,10 @@ def compose(index,t):
     if title=='mail' and now>=ALIAS[0][0]:
         address(im,now)
         return im
-    state=play(im,shot,now,fg,accent)
+    state=play(im,shot,now)
+    if name=='preferences':
+        preferences(im,state,lines,size,top,face)
+        return im
     context(im,name,t,now,fg,accent)
     highlight=2 if name=='before' else 1 if lines else 0
     typeset(im,state,fg,accent,lines=lines,size=size,top=top,face=face,highlight=highlight)

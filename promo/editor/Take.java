@@ -23,6 +23,7 @@ import org.json.JSONObject;
 public final class Take extends Instrumentation {
     private static final int WIDTH = 1080, TOP = 1199, BOTTOM = 2034, STRIP_Y = 1262;
     private static final int ROW = 142, KEY = WIDTH/10;
+    private static final int FIRST_ROW_Y = 1396, BOTTOM_ROW_Y = 1960;
     private static final String[] ROWS = {"1234567890","qwertyuiop","asdfghjkl","zxcvbnm"};
     private static final int[] INSET = {54,54,108,216};
     private static final int[] SLOT = {180,540,837};
@@ -142,19 +143,22 @@ public final class Take extends Instrumentation {
         for(int i=0;i<ROWS.length;i++) {
             int column=ROWS[i].indexOf(c);
             if(column>=0) {
-                touch(c,INSET[i]+KEY*column,1396+i*ROW);
+                touch(c,INSET[i]+KEY*column,FIRST_ROW_Y+i*ROW);
                 return;
             }
         }
         switch(c) {
+            case '#': touch(c,KEY/2,BOTTOM_ROW_Y); break;
+            case '_': touch(c,WIDTH-KEY,FIRST_ROW_Y+2*ROW); break;
+            case '|': touch(c,KEY/2,FIRST_ROW_Y); break;
             case '^': touch(c,80,1820); break;
-            case '.': touch(c,918,1960); break;
-            case ' ': touch(c,480,1960); break;
+            case '.': touch(c,918,BOTTOM_ROW_Y); break;
+            case ' ': touch(c,480,BOTTOM_ROW_Y); break;
             case '<': touch(c,990,1820); break;
             case '[': touch(c,SLOT[0],STRIP_Y); break;
             case '*': touch(c,SLOT[1],STRIP_Y); break;
             case ']': touch(c,SLOT[2],STRIP_Y); break;
-            case '?': touch(c,918,1960,970,1044); break;
+            case '?': touch(c,918,BOTTOM_ROW_Y,970,1044); break;
             case '>': touch(c,670,1950,620,567,501,558); break;
             default: throw new IllegalArgumentException(""+c);
         }

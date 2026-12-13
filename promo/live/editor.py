@@ -1,8 +1,8 @@
 """Project the captured editor and its matching keyboard onto one canvas."""
 from functools import lru_cache
 from PIL import Image, ImageDraw
-from art import (MINT, CORAL, WHITE, MONO, HEAVY, SMOOTH, display,
-                 font, span, write, ring, rise)
+from art import (MINT, CORAL, WHITE, HEAVY, SMOOTH, display,
+                 font, span, ring, rise)
 from live.timing import PICKS, TAKES, trace, repairs
 
 LEFT = 92
@@ -44,7 +44,7 @@ def select(im,slot):
     half=(93,126,69)[slot]
     ImageDraw.Draw(im).rounded_rectangle((x-half,y-34,x+half,y+34),18,outline=MINT,width=5)
 
-def play(im,shot,now,fg,accent):
+def play(im,shot,now):
     i,age=shot.active(now)
     frames=trace(shot.name)
     f=frames[i]
@@ -63,10 +63,6 @@ def play(im,shot,now,fg,accent):
         if nxt['key'] in PICKS or typo:
             slot=1 if typo else PICKS.index(nxt['key'])
             select(im,slot)
-            if remaining+age>.36:
-                cue='SPACE TO CORRECT' if typo else ('TAP LEFT','TAP THE CENTRE','TAP RIGHT')[slot]
-                write(im,cue,CENTRE,214,28,fg,MONO,'c')
-                write(im,f['row'][slot],CENTRE,310,82,accent,HEAVY,'c',660)
     return f['text'],f['caret']+offset,typo,age
 
 def typeset(im,state,fg,accent,*,lines=(),size=148,top=338,face=HEAVY,highlight=1):
