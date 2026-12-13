@@ -80,3 +80,5 @@ The build runs `python3 scripts/key-sounds.py DIRECTORY` to generate the bundled
 ## Promo
 
 [Promo production notes](promo/README.md) map the [timed script](promo/SCRIPT.md), Android demo editor and capture tools to the frame renderer, musical tap mix and final proof sheet. None of the demo editor or movie tooling is compiled into Kbd.
+
+The [live typing cut](promo/live/SCRIPT.md) uses [Android test instrumentation](promo/editor/Take.java) to capture the demo field and keyboard after each tap. [Timing](promo/live/timing.py) synchronises [the enlarged editor](promo/live/editor.py), [chapters](promo/live/scenes.py) and [audio](promo/live/sound.py). [Checks](promo/live/check.py) run against local takes. [live.sh](promo/live.sh) assembles and verifies the edit, and [archive.py](promo/live/archive.py) packages the selected demo takes locally.

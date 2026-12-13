@@ -248,8 +248,8 @@ def personal(t):
 
 def predict(t):
     im=ground()
-    brand(im,"09   /   ON-DEVICE PREDICTION")
     ridges(im,t,1653,530,'#294467',701,.48,-.32)
+    brand(im,"09   /   ON-DEVICE PREDICTION")
     sec=span(t,(0,1.15),(1.92,2.51),(2.67,3.43),(3.04,3.91),(4.14,4.73),
              (4.49,5.19),(5.26,5.97),(6.36,6.92))
     board(im,"predict",sec,t)

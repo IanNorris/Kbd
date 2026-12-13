@@ -13,10 +13,11 @@ public final class Editor extends Activity {
     private static final int MINT = 0xffaff5da;
     private static final int INSET = 46;
     private static final int TYPE_SIZE = 26;
+    EditText field;
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
-        EditText field = new EditText(this);
+        field = new EditText(this);
         String mode = getIntent().getStringExtra("mode");
         int variation = "email".equals(mode) ? InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
             : "web".equals(mode) ? InputType.TYPE_TEXT_VARIATION_URI

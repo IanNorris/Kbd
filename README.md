@@ -114,6 +114,6 @@ The [character model experiment](design/characters.md) trains small English, tec
 
 This is a portrait-first test build. It uses one English wide-Space preset, a variable-order word predictor, a spelling table and optional local letter probabilities and word frequencies. The validation phrases compare recognition on the same taps. They cannot establish whether visibly moving key labels changes typing behaviour. Test different layouts in separate live rounds.
 
-The [design](DESIGN.md) describes the broader product. Full layout editing, swipe-to-select deletion, custom language packs, personal corpus imports, long snippets, automatic missing-space reconstruction, encrypted backup and a Linux input method remain future work. Inline Android autofill is implemented and needs device testing with Proton Pass.
+The [design](DESIGN.md) describes the broader product. Full layout editing, swipe-to-select deletion, custom language packs, personal corpus imports, long snippets, automatic missing-space reconstruction, settings and training import/export with optional password protection, scheduled encrypted backups and a Linux input method remain future work. Inline Android autofill is implemented and needs device testing with Proton Pass.
 
 See the [code map](CODEMAP.md) and [device test scenarios](design/prototype-checks.md). Original code is under the [MIT licence](LICENSE). AndroidX and the Unicode data retain their own [licences and notices](THIRD_PARTY_NOTICES.txt).

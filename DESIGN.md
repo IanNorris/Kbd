@@ -4,11 +4,11 @@ The keyboard should calibrate for anyone on their own device. The first prototyp
 
 The first test participant uses a Pixel 8 Pro, watches the middle suggestion and often skips the spacebar. They alternate thumbs on Space, always use the left thumb for the single left Shift, and rarely cross thumbs. Use those observations to design tests. The production model must learn each person's patterns independently.
 
-## Roadmap at 0.1.8
+## Roadmap
 
 1. **Use context to rank corrections.** The first [word Markov model and fallback search](design/word-prediction.md) shipped in 0.1.8. Next, compare conversational training sources on unseen conversations. Track centre-slot accuracy by the third character, wrong changes to valid words and latency on a phone.
 2. **Recover Space and Shift.** Combine that context with the original calibrated taps. Test `meetnat`, `meet.at` and `meetat` against intentional N, punctuation and joined names. Compare “call Tom” with “split the atom”. Require a tap to change an already committed word during the trial. One Backspace should still reverse the entire repair.
-3. **Protect accumulated learning.** Ship encrypted file backup and a tested restore before large personal imports. Include layout history, touch distributions, vocabulary, app-specific models and preferences. Keep replay exports separate.
+3. **Protect accumulated learning.** Let people export and import settings, training data or both, with optional password protection. Test restore before large personal imports. Include layout history, touch distributions, vocabulary, app-specific models and preferences. Keep replay exports separate.
 4. **Make learning easier to control.** Add a personal dictionary editor, temporary literal typing and feedback from rejected corrections. Measure typing pace relative to the individual. Then trial opt-in imports and recurring multiline suggestions.
 5. **Finish the v1 interaction checklist.** Prioritise swipe selection from Backspace, adjustable key widths and spacing, configurable holds and haptics, and Proton Pass device checks. Compare warped labels with the fixed grid in separate typing rounds.
 
@@ -104,7 +104,7 @@ Use guided exercises for saved diagnostic replays. Keep the prompt, touch positi
 ## Layout history
 
 - Freeze visible geometry while typing. Stage any adjustments and apply them between keyboard launches. Show a brief, nonblocking notice for more than subtle changes, with a shortcut to history. Determine the notice threshold from live trials.
-- Keep dated versions and allow stepping backward and forward. Record the date each version was **first used**, preserving it on return. Maintain forward history when reviewing an older map. Include the history in encrypted backups.
+- Keep dated versions and allow stepping backward and forward. Record the date each version was **first used**, preserving it on return. Maintain forward history when reviewing an older map. Include the history when exporting training data.
 - Proposed behavior: restore geometry and its matching touch calibration together. Keep personal language learning independent. A restored choice should stay put until the user resumes automatic updates. When device dimensions change, preview the fit and offer recalibration before applying old touch offsets.
 
 ## Prediction
@@ -146,7 +146,8 @@ Explore a temporary literal mode for unusual text. Suspend automatic language co
 
 - Work offline without internet permission. Never learn from password or sensitive fields, or in incognito mode.
 - Keep word and transition counts and statistical touch distributions locally. Limit raw touch and text retention to what is needed for recent corrections. Treat retained personal phrases as private text.
-- Support separate resets of touch learning, vocabulary and correction preferences. Allow exporting and importing learned models and configuration.
+- Support separate resets of touch learning, vocabulary and correction preferences.
+- **Planned manual transfer.** Let users choose settings, training data or both. Offer password-based encryption and warn that an unprotected file can reveal personal words and phrases. Preview the contents by category before applying an import. Validate the format, version and any password before replacing anything. Leave unselected categories untouched. Exclude diagnostics and raw typing sessions.
 - Offer regular encrypted backups to a file the user can copy or upload independently. Include personalization, learned phrases, dictionaries, layout and preferences. Proposed restore test: restore onto a fresh install and verify the same predictions and touch behavior. Check a failed restore leaves current learning intact.
 
 ## Decisions for the next prototype

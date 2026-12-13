@@ -2,13 +2,15 @@
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import math
+import os
 import subprocess
 import sys
 from PIL import Image, ImageDraw
 from art import FPS, SIZE, ROOT, INK, MINT, BLUE, WHITE, smooth
 import film
 
-OUTPUT=ROOT/'cuts'
+LIVE=os.environ.get('KBD_LIVE')=='1'
+OUTPUT=ROOT/('live-cuts' if LIVE else 'cuts')
 OUTPUT.mkdir(exist_ok=True)
 SOURCES=[
     (0,'setup'),(6.61,'learn'),(12.76,'touchmap'),(15.98,'eyes'),
@@ -16,13 +18,16 @@ SOURCES=[
     (38.79,'mail'),(44.12,'dots'),(50.51,'scrub'),(60.62,'privacy'),
     (66.46,'personal'),(69.09,'predict'),(75.46,'reel'),(81.04,'end'),
 ]
-FRAMES=[round(s*FPS) for s,_ in SOURCES]+[round(film.END*FPS)]
 WIPES={'setup':MINT,'learn':INK,'mash':WHITE,'onscript':MINT,'mail':WHITE,'dots':INK,
        'scrub':BLUE,'predict':MINT,'reel':INK}
 
+if LIVE:
+    from live.scenes import SOURCES, WIPES, compose
+FRAMES=[round(s*FPS) for s,_ in SOURCES]+[round(film.END*FPS)]
+
 def frame(index,number):
     name=SOURCES[index][1]
-    im=getattr(film,name)(number/FPS)
+    im=compose(index,number/FPS) if LIVE else getattr(film,name)(number/FPS)
     remain=(FRAMES[index+1]-FRAMES[index]-number)/FPS
     if name in WIPES and remain<.24:
         # Offset the keyboard rows as they cover the frame.

@@ -59,22 +59,22 @@ def taps():
     # The short closing answer echoes the logo's seven note-shaped keys.
     yield from line(81.14,'qtu',.132,.92)
 
-def mix(track):
+def mix(track, cues=taps, filename="master.wav"):
     subprocess.run(['python3','scripts/key-sounds.py',NOTES],check=True)
     decoded=subprocess.check_output(['ffmpeg','-v','error','-i',track,'-map','0:a:0',
         '-ar',str(RATE),'-ac','2','-f','f32le','-'])
     music=np.frombuffer(decoded,'<f4').reshape((-1,STEREO))*MUSIC_GAIN
     fx=np.zeros_like(music)
-    for at,note,weight in taps():
+    for at,note,weight in cues():
         begin=round(at*RATE)
         value=sample(note)*TAP_GAIN*weight
         fx[begin:begin+len(value)] += value[:,None]
     master=music+fx
     if np.max(abs(master))>.95: raise ValueError("Check headroom")
-    with wave.open(str(ROOT/'master.wav'),'wb') as file:
+    with wave.open(str(ROOT/filename),'wb') as file:
         file.setparams((STEREO,2,RATE,0,'NONE','not compressed'))
         file.writeframes(np.rint(master*32767).astype('<i2').tobytes())
-    print(f"{len(master)/RATE:.3f}s, {len(list(taps()))} events, sample peak {np.max(abs(master)):.3f}")
+    print(f"{len(master)/RATE:.3f}s, {len(list(cues()))} events, sample peak {np.max(abs(master)):.3f}")
 
 if __name__=='__main__':
     mix(sys.argv[1])
