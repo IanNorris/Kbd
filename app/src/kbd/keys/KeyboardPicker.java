@@ -12,7 +12,7 @@ final class KeyboardPicker {
     final float left;
     final float top;
 
-    KeyboardPicker(KeyPress owner, String[] choices, boolean shifted) {
+    KeyboardPicker(KeyPress owner, KeyboardLayout.Key anchor, String[] choices, boolean shifted) {
         this.owner = owner;
         this.choices = choices.clone();
         if (shifted) {
@@ -20,10 +20,10 @@ final class KeyboardPicker {
                 this.choices[index] = choices[index].toUpperCase(Locale.ROOT);
             }
         }
-        float center = (owner.physical.left + owner.physical.right) / 2;
+        float center = (anchor.left + anchor.right) / 2;
         left = Math.max(SIDE_MARGIN,
             Math.min(center - width() / 2, KeyboardLayout.WIDTH - width() - SIDE_MARGIN));
-        top = owner.physical.row == 0 ? 1 : owner.physical.row - HEIGHT;
+        top = anchor.row == 0 ? 1 : anchor.row - HEIGHT;
     }
 
     float width() {

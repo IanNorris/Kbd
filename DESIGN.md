@@ -74,6 +74,8 @@ Test the following on both layouts.
 
 ### Guided typing
 
+Once the user has chosen height and gap, conduct training and held-out validation through the installed Kbd input method. Use the same suggestion strip height and navigation clearance as in ordinary apps. Keep the standalone keyboard for an optional preview only. Allow a new round using the current height and gap. Keep the existing profile available until the user chooses to save a new one. During training only the current setup field may receive the physical taps. Switching to another app must restore normal operation.
+
 Allow 10–15 minutes of guided practice, split into short blocks. Highlight progress through the reference phrase and hide the raw typed text and mistakes. Use the most likely aligned prefix for progress. When alignment is uncertain, wait or offer a retry at the end of the phrase. Never force a tap to match a character just to advance the highlight.
 
 1. **Baseline.** Record ordinary typing before personalization. Give the user a phrase to read and then type quickly. Include unassisted trials with explicit spaces and Shift so that suggestion taps and automatic capitalization cannot hide those movements.

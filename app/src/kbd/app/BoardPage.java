@@ -6,7 +6,7 @@ import android.widget.ScrollView;
 import kbd.keys.KeyboardView;
 import static android.view.ViewGroup.LayoutParams.*;
 
-/** The preview and the guided trials use the same bottom origin as the IME. */
+/** Static geometry preview for fitting and reviewing a map. */
 final class BoardPage {
     private static final int PADDING_DP = 18;
     final LinearLayout page;

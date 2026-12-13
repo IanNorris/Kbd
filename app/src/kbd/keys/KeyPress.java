@@ -2,7 +2,9 @@ package kbd.keys;
 
 final class KeyPress {
     private static final float TAP_DRIFT = 0.36f;
-    private static final float FLICK_DISTANCE = 0.42f;
+    private static final float CURSOR_SWIPE_DISTANCE = 0.42f;
+    private static final float PERIOD_FLICK_DP = 8f;
+    private static final float PERIOD_SIDEWAYS_DP = 14f;
     private static final float DIRECTION_RATIO = 1.15f;
     private static final float CURSOR_STEP = 0.29f;
 
@@ -19,6 +21,8 @@ final class KeyPress {
     float cursorAnchor;
     long repeatInterval;
     Runnable timer;
+    private String periodFlick;
+    private boolean periodSideways;
 
     KeyPress(KeyboardLayout.Key physical, String code, float x, float y) {
         this.physical = physical;
@@ -38,15 +42,39 @@ final class KeyPress {
 
     boolean horizontalSwipe() {
         float dx = Math.abs(lastX - x);
-        return dx >= FLICK_DISTANCE && dx >= Math.abs(lastY - y) * DIRECTION_RATIO;
+        return dx >= CURSOR_SWIPE_DISTANCE && dx >= Math.abs(lastY - y) * DIRECTION_RATIO;
     }
 
-    String periodAction() {
-        float dy = lastY - y;
-        if (Math.abs(dy) >= FLICK_DISTANCE && Math.abs(dy) >= Math.abs(lastX - x) * DIRECTION_RATIO) {
-            return dy > 0 ? "," : "'";
-        }
-        return moved ? null : KeyboardLayout.PERIOD;
+    boolean periodOrigin() {
+        String drawn = physical == null ? null : physical.code;
+        return KeyboardLayout.PERIOD.equals(drawn)
+            || (KeyboardLayout.PERIOD.equals(code) && !reserved(drawn));
+    }
+
+    boolean detectPeriodFlick(float keyWidthDp, float rowHeightDp) {
+        if (used || periodFlick != null) return false;
+        float dx = Math.abs(lastX - x) * keyWidthDp;
+        float dy = (lastY - y) * rowHeightDp;
+        moved |= Math.max(dx, Math.abs(dy)) >= PERIOD_FLICK_DP;
+        periodSideways |= dx >= PERIOD_SIDEWAYS_DP && dx >= Math.abs(dy) * DIRECTION_RATIO;
+        if (Math.abs(dy) < PERIOD_FLICK_DP || Math.abs(dy) < dx * DIRECTION_RATIO) return false;
+        // Keep the first qualifying direction when the thumb curls back before release.
+        periodFlick = dy > 0 ? "," : "'";
+        return true;
+    }
+
+    String periodFlick() {
+        return periodFlick;
+    }
+
+    boolean periodSideways() {
+        return periodSideways;
+    }
+
+    private static boolean reserved(String key) {
+        return KeyboardLayout.SPACE.equals(key) || KeyboardLayout.SHIFT.equals(key)
+            || KeyboardLayout.BACKSPACE.equals(key) || KeyboardLayout.MODE.equals(key)
+            || KeyboardLayout.ENTER.equals(key);
     }
 
     int cursorSteps() {

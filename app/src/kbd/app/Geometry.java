@@ -50,6 +50,7 @@ final class Geometry {
             else save();
         }));
         ui.add(content, actions, 12);
+        if (calibrating) ui.add(content, ui.label("Practice opens the Android keyboard. Select Kbd to record taps at its real position.", 14, Ui.MUTED), 10);
         resize();
         activity.show(preview.page);
     }

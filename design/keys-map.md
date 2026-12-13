@@ -17,4 +17,6 @@ Size the view to the five key rows. Ordinary taps report down coordinates, with 
 
 The mode key opens symbols on tap and emoji on hold. The editor owns Shift state and double-tap Caps Lock. Flicked punctuation and picker choices carry NaN in both coordinate fields. A Backspace hold sends one deletion request and haptic per repeat, then calls `finishDelete` once when the gesture ends.
 
+A punctuation flick can begin on the drawn period key or in its personalized touch area. The first predominantly vertical move of at least 8 dp previews a comma (down) or apostrophe (up) and gives a haptic tick. Release inserts the preview. Small drift keeps the original tap interpretation, deliberate sideways swipes cancel, and holding opens the punctuation picker. Space and control keys retain their own gestures.
+
 Training uses the stock visible layout. It forwards margin taps in the A–L row as `Gap`, records only explicit presses and hides pressed-key highlights. Diagnostic mode draws sampled recognition boundaries when the alphabet page is visible. Call `setModel` after updating the active map to refresh the overlay.

@@ -1,9 +1,13 @@
 package kbd.keys;
 
 public final class KeysTest {
+    private static final float KEY_DP = 42;
+    private static final float ROW_DP = 54;
+
     public static void main(String[] args) {
         layout();
         punctuation();
+        punctuationOrigins();
         cursor();
         picker();
     }
@@ -29,20 +33,67 @@ public final class KeysTest {
 
     private static void punctuation() {
         KeyPress press = period();
-        press.move(8.56f, 4.59f);
-        expect(".", press.periodAction());
+        expect(false, periodSample(press, 8.56f, 4.59f));
+        expect(null, press.periodFlick());
+        expect(false, press.periodSideways());
+        expect(".", press.code);
+
+        press = press(8.55f, 4.88f, ".");
+        expect(true, periodSample(press, 8.64f, 5.04f));
+        expect(",", press.periodFlick());
+        expect(false, periodSample(press, 8.59f, 4.89f));
+        expect(",", press.periodFlick());
+
+        press = press(8.5f, 4.11f, ".");
+        expect(true, periodSample(press, 8.64f, 3.94f));
+        expect("'", press.periodFlick());
 
         press = period();
-        press.move(8.62f, 5.2f);
-        expect(",", press.periodAction());
+        expect(false, periodSample(press, 8.8f, 4.72f));
+        expect(false, press.periodSideways());
+        expect(false, periodSample(press, 9.1f, 4.6f));
+        expect(true, press.periodSideways());
 
         press = period();
-        press.move(8.46f, 3.9f);
-        expect("'", press.periodAction());
+        press.move(8.65f, 4.62f);
+        expect(true, press.detectPeriodFlick(KEY_DP, 76));
+        expect(",", press.periodFlick());
 
         press = period();
-        press.move(9.3f, 5.0f);
-        expect(null, press.periodAction());
+        press.used = true;
+        expect(false, periodSample(press, 8.55f, 4.17f));
+        expect(null, press.periodFlick());
+    }
+
+    private static void punctuationOrigins() {
+        KeyPress press = press(8.27f, 3.92f, ".");
+        expect("M", press.physical.code);
+        expect(true, press.periodOrigin());
+        expect(true, periodSample(press, 8.19f, 3.75f));
+        expect("'", press.periodFlick());
+
+        press = press(8.55f, 4.12f, "M");
+        expect(true, press.periodOrigin());
+        expect(false, periodSample(press, 8.55f, 4.19f));
+        expect("M", press.code);
+
+        press = press(8.05f, 4.5f, "Space");
+        expect(true, press.periodOrigin());
+        expect(true, periodSample(press, 8.08f, 4.68f));
+        expect(",", press.periodFlick());
+
+        press = press(7.98f, 4.92f, ".");
+        expect("Space", press.physical.code);
+        expect(false, press.periodOrigin());
+        press.move(8.65f, 4.9f);
+        expect(true, press.horizontalSwipe());
+        expect(false, press(8.7f, 3.95f, ".").periodOrigin());
+        expect(false, press(9.05f, 4.2f, ".").periodOrigin());
+    }
+
+    private static boolean periodSample(KeyPress press, float x, float y) {
+        press.move(x, y);
+        return press.detectPeriodFlick(KEY_DP, ROW_DP);
     }
 
     private static void cursor() {
@@ -60,17 +111,27 @@ public final class KeysTest {
 
     private static void picker() {
         KeyPress press = period();
-        KeyboardPicker picker = new KeyboardPicker(press, KeyboardLayout.alternatives("."), false);
+        KeyboardPicker picker = new KeyboardPicker(press, press.physical,
+            KeyboardLayout.alternatives("."), false);
         for (int index = 0; index < picker.choices.length; index++) {
             expect(picker.choices[index], picker.choice(picker.centerOf(index), picker.top + 0.1f));
         }
         expect(null, picker.choice(picker.centerOf(0), press.y));
         expect(true, picker.left + picker.width() < KeyboardLayout.WIDTH);
+
+        KeyPress personalized = press(8.27f, 3.92f, ".");
+        KeyboardPicker anchored = new KeyboardPicker(personalized, press.physical,
+            KeyboardLayout.alternatives("."), false);
+        expect(picker.top, anchored.top);
     }
 
     private static KeyPress period() {
-        KeyboardLayout.Key key = KeyboardLayout.hit(KeyboardLayout.Mode.LETTERS, 8.5f, 4.5f);
-        return new KeyPress(key, key.code, 8.5f, 4.5f);
+        return press(8.5f, 4.5f, ".");
+    }
+
+    private static KeyPress press(float x, float y, String code) {
+        KeyboardLayout.Key key = KeyboardLayout.hit(KeyboardLayout.Mode.LETTERS, x, y);
+        return new KeyPress(key, code, x, y);
     }
 
     private static String hit(float x, float y) {

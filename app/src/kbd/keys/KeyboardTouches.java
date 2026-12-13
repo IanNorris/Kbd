@@ -32,6 +32,14 @@ final class KeyboardTouches {
         return false;
     }
 
+    String periodPreview() {
+        for (int index = 0; index < presses.size(); index++) {
+            String flick = presses.valueAt(index).periodFlick();
+            if (flick != null) return flick;
+        }
+        return null;
+    }
+
     boolean handle(MotionEvent event) {
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
@@ -123,6 +131,10 @@ final class KeyboardTouches {
     }
 
     private void update(MotionEvent event, int index, KeyPress press) {
+        if (!view.training() && press.periodOrigin()) {
+            updatePeriod(event, index, press);
+            return;
+        }
         press.move(view.logicalX(event.getX(index)), view.logicalY(event.getY(index)));
         if (view.training()) return;
         if (press.moved && !press.deleting) stopTimer(press);
@@ -131,6 +143,26 @@ final class KeyboardTouches {
             press.cursor = true;
             int steps = press.cursorSteps();
             if (steps != 0) view.moveCursor(steps);
+        }
+    }
+
+    private void updatePeriod(MotionEvent event, int index, KeyPress press) {
+        float density = view.getResources().getDisplayMetrics().density;
+        float keyWidthDp = view.getWidth() / (KeyboardLayout.WIDTH * density);
+        float rowHeightDp = view.getHeight() / (KeyboardLayout.HEIGHT * density);
+        // Coalesced samples can contain the flick before the current point curls back.
+        for (int sample = 0; sample < event.getHistorySize(); sample++) {
+            periodSample(press, event.getHistoricalX(index, sample),
+                event.getHistoricalY(index, sample), keyWidthDp, rowHeightDp);
+        }
+        periodSample(press, event.getX(index), event.getY(index), keyWidthDp, rowHeightDp);
+        if (press.moved) stopTimer(press);
+    }
+
+    private void periodSample(KeyPress press, float x, float y, float keyWidthDp, float rowHeightDp) {
+        press.move(view.logicalX(x), view.logicalY(y));
+        if (press.detectPeriodFlick(keyWidthDp, rowHeightDp)) {
+            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
         }
     }
 
@@ -143,32 +175,31 @@ final class KeyboardTouches {
     }
 
     private void releaseTap(KeyPress press) {
-        if (!view.training() && physically(press, KeyboardLayout.PERIOD)) {
-            String action = press.periodAction();
-            if (action == null) return;
-            if (!KeyboardLayout.PERIOD.equals(action)) {
-                view.syntheticKey(action);
-                return;
-            }
+        if (press.periodFlick() != null) {
+            view.syntheticKey(press.periodFlick());
+            return;
         }
+        if (press.periodSideways()) return;
         if (!view.training() && press.moved && (physically(press, KeyboardLayout.BACKSPACE)
                 || physically(press, KeyboardLayout.SPACE))) return;
         view.tap(press);
     }
 
     private void startTimer(KeyPress press) {
-        if (press.physical == null) return;
-        String code = press.physical.code;
+        KeyboardLayout.Key anchor = press.periodOrigin()
+            ? KeyboardLayout.named(view.mode(), KeyboardLayout.PERIOD) : press.physical;
+        if (anchor == null) return;
+        String code = anchor.code;
         String[] alternatives = KeyboardLayout.alternatives(code);
         if (!KeyboardLayout.SPACE.equals(code) && !KeyboardLayout.BACKSPACE.equals(code)
                 && !KeyboardLayout.MODE.equals(code) && alternatives == null) return;
-        press.timer = () -> hold(press, code, alternatives);
+        press.timer = () -> hold(press, anchor, alternatives);
         view.postDelayed(press.timer, ViewConfiguration.getLongPressTimeout());
     }
 
-    private void hold(KeyPress press, String code, String[] alternatives) {
+    private void hold(KeyPress press, KeyboardLayout.Key anchor, String[] alternatives) {
         if (picker != null || press.moved) return;
-        switch (code) {
+        switch (anchor.code) {
             case KeyboardLayout.SPACE:
                 press.cursor = true;
                 break;
@@ -180,17 +211,17 @@ final class KeyboardTouches {
                 view.showEmoji();
                 break;
             default:
-                showPicker(press, alternatives);
+                showPicker(press, anchor, alternatives);
                 break;
         }
         view.invalidate();
     }
 
-    private void showPicker(KeyPress press, String[] alternatives) {
+    private void showPicker(KeyPress press, KeyboardLayout.Key anchor, String[] alternatives) {
         int index = presses.indexOfValue(press);
         if (index < 0) return;
         press.used = true;
-        picker = new KeyboardPicker(press, alternatives, view.shifted());
+        picker = new KeyboardPicker(press, anchor, alternatives, view.shifted());
         pickerPointer = presses.keyAt(index);
     }
 
@@ -199,8 +230,8 @@ final class KeyboardTouches {
         float y = view.logicalY(event.getY(index));
         String choice = picker.choice(x, y);
         pickerPointer = -1;
-        // Lifting over the original key leaves the choices open for a second tap.
-        if (choice == null && press == picker.owner && !press.moved) return;
+        // A stationary hold leaves choices open, even if the picker covers that landing point.
+        if (press == picker.owner && !press.moved) return;
         picker = null;
         if (choice != null) view.syntheticKey(choice);
     }

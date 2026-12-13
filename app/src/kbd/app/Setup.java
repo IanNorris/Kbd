@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
 import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
 import java.text.DateFormat;
@@ -28,8 +29,11 @@ public final class Setup extends Activity {
         if (saved != null) exportIndex = saved.getInt(EXPORT_INDEX);
         host = new FrameLayout(this);
         getWindow().setDecorFitsSystemWindows(false);
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         host.setOnApplyWindowInsetsListener((view, insets) -> {
-            android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            // The IME's total height already includes the navigation area.
+            android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars()
+                | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return insets;
         });
@@ -61,6 +65,15 @@ public final class Setup extends Activity {
         atHome = false;
         host.removeAllViews();
         host.addView(page, MATCH_PARENT, MATCH_PARENT);
+        host.requestApplyInsets();
+    }
+
+    void enableKeyboard() {
+        startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
+    }
+
+    void chooseKeyboard() {
+        getSystemService(InputMethodManager.class).showInputMethodPicker();
     }
 
     @Override public void onBackPressed() {
@@ -77,14 +90,17 @@ public final class Setup extends Activity {
         ui.add(body, ui.label("Fit the keys to your grip, then type a few phrases to teach Kbd where your thumbs land.", 16, Ui.MUTED), 6);
         ui.add(body, ui.button("Start calibration", true, () -> new Anchors(this).start()), 22);
         ui.add(body, ui.button("Adjust height and bottom gap", false, () -> new Geometry(this).manual()), 8);
-        ui.add(body, ui.button("Try keyboard", false, () -> new Sandbox(this).start()), 8);
+        ui.add(body, ui.button("Practise at current height", false,
+            () -> new Guided(this, profile.row(), profile.gap()).start()), 8);
+        ui.add(body, ui.button("Try keyboard", false, () -> new LiveTyping(this).start()), 8);
         addVersions(body);
         ui.add(body, setting("Show touch boundaries", profile.diagnostic(), profile::setDiagnostic), 10);
         ui.add(body, setting("Incognito · pause word learning", profile.incognito(), profile::setIncognito), 0);
-        ui.add(body, ui.label("Use in other apps", 20, Ui.TEXT), 18);
-        ui.add(body, ui.label("Optional. This build keeps learning on this device. Test it here before enabling it system-wide.", 14, Ui.MUTED), 6);
-        ui.add(body, ui.button("1   Enable Kbd in Android", false, () -> startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))), 14);
-        ui.add(body, ui.button("2   Choose keyboard", false, () -> getSystemService(InputMethodManager.class).showInputMethodPicker()), 8);
+        ui.add(body, ui.label("Android keyboard", 20, Ui.TEXT), 18);
+        ui.add(body, ui.label("Select Kbd for guided practice and testing. You can preview the keys before enabling Kbd.", 14, Ui.MUTED), 6);
+        ui.add(body, ui.button("1   Enable Kbd in Android", false, this::enableKeyboard), 14);
+        ui.add(body, ui.button("2   Choose keyboard", false, this::chooseKeyboard), 8);
+        ui.add(body, ui.button("Preview without enabling", false, () -> new Sandbox(this).start()), 8);
         ui.add(body, ui.label("Hold Space and drag to move the cursor. Flick the dot down for a comma or up for an apostrophe. Hold ?123 for emoji.", 14, Ui.MUTED), 18);
         ScrollView scroll = new ScrollView(this);
         scroll.addView(body);

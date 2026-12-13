@@ -5,6 +5,7 @@ source scripts/env.sh
 work=$(mktemp -d "$PWD/build/tmp/test.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 find engine app/test -name '*.java' > "$work/sources"
+echo "app/src/kbd/ime/BottomClearance.java" >> "$work/sources"
 for file in KeyPress KeyboardLayout KeyboardPicker; do
   echo "app/src/kbd/keys/$file.java" >> "$work/sources"
 done

@@ -2,20 +2,22 @@
 
 Kbd is an offline Android keyboard prototype for measuring how touch calibration affects everyday typing. The prediction and touch engines run on a plain JVM. This repository contains the Android input method, a setup and testing app, and a Linux replay tool.
 
-## Try the first build
+## Try Kbd
 
-Install `dist/Kbd.apk` on Android 11 or later. Open **Kbd** from the launcher. You can test the keyboard inside the app before changing your system keyboard.
+Install `dist/Kbd.apk` on Android 11 or later. For an update, install over the existing app to keep your saved layouts. Open **Kbd** from the launcher. **Preview without enabling** is a standalone demonstration with temporary word learning.
 
 1. Select **Start calibration**. Hold the phone naturally and tap each prompted key on the blank screen. Use whichever thumb feels natural for Space.
-2. Check row height and the empty gap below the keys. Adjust either slider, then tap **Practise**.
+2. Check row height and the empty gap below the keys. Adjust either slider, then tap **Practise**. To keep an existing height and gap, use **Practise at current height** from the home screen. This starts a fresh calibration without overwriting the previous one.
 3. Type each phrase by feel, including capitals, spaces and the final punctuation. Press Shift explicitly even at the beginning. The prompt shows progress while hiding your actual input. Use **Next** after each phrase or **Retry** to repeat it.
 4. After twelve training phrases and three validation phrases, compare recognition errors. Choose **Use this layout** to save the fit. You can step through earlier versions from the home screen.
-5. Use **Try keyboard** for a local scratchpad. Its word learning lasts until you leave the scratchpad. Use the two Android setup buttons on the home screen to enable and select Kbd across apps.
+5. Use **Try keyboard** for a scratchpad with the selected Android keyboard. Select Kbd to test its actual placement and gestures.
+
+Practice and validation both use the system keyboard. Enable Kbd in Android and select it in the keyboard picker when prompted. Only the active Kbd exercise can receive calibration taps. Other apps continue to use the saved profile while you try a new height. The gap control adds space above Android's navigation area.
 
 ### Typing
 
 - Hold Space and drag left or right to move the cursor. A horizontal swipe also moves it.
-- Tap the dot for a period, flick down for a comma, or flick up for an apostrophe.
+- In **Try keyboard** or another app, start on the dot. Tap for a period, flick down for a comma, or flick up for an apostrophe. Release to insert. Hold for the punctuation picker. Guided calibration records taps only.
 - Hold Backspace to delete whole words with accelerating haptic feedback. Tap **Redo** in the suggestion row to restore them.
 - Tap a suggestion to complete a word. Backspace immediately afterwards restores what you typed. The keyboard inserts a pending space before the next word.
 - Hold **?123** for emoji. Double-tap Shift for caps lock.

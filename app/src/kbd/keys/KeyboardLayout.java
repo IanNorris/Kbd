@@ -69,6 +69,13 @@ final class KeyboardLayout {
         return null;
     }
 
+    static Key named(Mode mode, String code) {
+        for (Key key : keys(mode)) {
+            if (code.equals(key.code)) return key;
+        }
+        return null;
+    }
+
     static String[] alternatives(String key) {
         switch (key) {
             case PERIOD: return new String[]{",", ".", "'", "?", "!"};

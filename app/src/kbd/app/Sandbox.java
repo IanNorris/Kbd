@@ -86,7 +86,7 @@ final class Sandbox implements KeyboardView.Listener {
         header.addView(ui.button("Back", false, activity::home), WRAP_CONTENT, MATCH_PARENT);
         LinearLayout.LayoutParams title = new LinearLayout.LayoutParams(0, MATCH_PARENT, 1);
         title.leftMargin = inset;
-        header.addView(ui.label("Try keyboard", 21, Ui.TEXT), title);
+        header.addView(ui.label("In-app preview", 21, Ui.TEXT), title);
         return header;
     }
 
@@ -159,7 +159,7 @@ final class Sandbox implements KeyboardView.Listener {
             setGravity(Gravity.TOP | Gravity.START);
             setTextColor(Ui.TEXT);
             setHintTextColor(Ui.MUTED);
-            setHint("Type here");
+            setHint("Try the dot key. Tap for a full stop, flick down for a comma or up for an apostrophe.");
             setTextSize(20);
             setSaveEnabled(false);
             int inset = ui.dp(EDITOR_MARGIN_DP);

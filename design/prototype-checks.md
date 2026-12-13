@@ -17,10 +17,14 @@ For each row, repeat a tap one unit below the target, on target and 120 units ab
 
 ## Punctuation and autofill
 
+- Test **Try keyboard** and the system keyboard separately. A short vertical flick beginning in the visible dot or its learned region should work even if the thumb reverses slightly before lift. Check that holding the dot still opens the picker. Test "don't" and "one, two" after accepting a word.
+- In a normal app, check that the hide arrow and keyboard switcher sit entirely below the bottom row. Compare a zero bottom gap with a raised keyboard. Switch between gesture and three-button navigation, close and reopen the keyboard, rotate, and return to portrait. The navigation area should be reserved once and any user gap should sit above it.
 - Try tap, small drift, downward and upward flicks, hold and cancelled touches on period. Expect one full stop, one full stop, one comma, one apostrophe, a picker and no output respectively. Repeat with zero and high bottom gaps. A Space drag through period remains a cursor gesture.
 - On the Pixel with Proton Pass selected, use a test login in an app and browser. Verify inline selection, a locked vault, no match and rapid focus changes. Check that key positions stay fixed and no personal word predictions appear in password fields. Inspect diagnostic and learning state for unintended writes. Return to a normal editor and check the three word slots reappear.
 
 ## Calibration and replay
+
+Check the transition from preview to practice using a non-default gap. The practice keyboard must be the selected Android input method. Hide and reopen it, change keyboard, leave the app to type elsewhere, then return. Confirm only Kbd taps from the exercise advance the prompt. The previous profile should remain active in other apps. After saving, compare the bottom edge of the keys in **Try keyboard** and another app with matching screen orientation and system navigation.
 
 **Wide Space regression test.** Run the same scripted inputs on the reference and wide Space layouts. Use the same model and a known correction for a misspelled word. Tap inside the left, middle and right parts of Space on each layout. Each tap ends exactly one word, applies the same correction and offers next-word predictions. Backspace restores the typed spelling. Repeat after resizing, relaunching and restoring a layout. Also verify a pending separator after suggestion acceptance never produces two spaces.
 

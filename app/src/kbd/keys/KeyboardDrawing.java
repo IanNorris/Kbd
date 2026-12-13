@@ -13,11 +13,16 @@ final class KeyboardDrawing {
     private static final int PRESSED_SURFACE = 0xFF304F76;
     private static final int LABEL = 0xFFF5F8FF;
     private static final int ACCENT = 0xFFBBD8FF;
+    private static final int GESTURE_HINT = 0xFFA9C0DA;
     private static final int DIAGNOSTIC = 0xB87EC9FF;
     private static final float CARD_INSET = 0.055f;
     private static final float CARD_RADIUS = 0.16f;
     private static final float LABEL_SIZE = 0.52f;
     private static final float ACTION_LABEL_SIZE = 0.39f;
+    private static final float GESTURE_HINT_SIZE = 0.27f;
+    private static final float GESTURE_HINT_X = 0.73f;
+    private static final float GESTURE_HINT_TOP = 0.23f;
+    private static final float GESTURE_HINT_BOTTOM = 0.77f;
     private static final Typeface FACE = Typeface.create("sans-serif-medium", Typeface.NORMAL);
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -41,25 +46,38 @@ final class KeyboardDrawing {
         cellSize = Math.min(cellWidth, rowHeight);
         if (cellSize <= 0) return;
         canvas.drawColor(BACKGROUND);
+        String periodPreview = touches.periodPreview();
         for (KeyboardLayout.Key key : KeyboardLayout.keys(view.mode())) {
-            key(canvas, view, key, !view.training() && touches.pressed(key));
+            String preview = KeyboardLayout.PERIOD.equals(key.code) ? periodPreview : null;
+            key(canvas, view, key, !view.training() && touches.pressed(key), preview);
         }
         if (view.diagnostic()) diagnostic(canvas, view);
         KeyboardPicker picker = touches.picker();
         if (picker != null) picker(canvas, picker);
     }
 
-    private void key(Canvas canvas, KeyboardView view, KeyboardLayout.Key key, boolean pressed) {
+    private void key(Canvas canvas, KeyboardView view, KeyboardLayout.Key key, boolean pressed,
+            String preview) {
         boolean action = action(key.code);
         boolean active = KeyboardLayout.SHIFT.equals(key.code) && view.shifted();
         float inset = cellSize * CARD_INSET;
         card(canvas, key.left * cellWidth + inset, key.row * rowHeight + inset,
             key.right * cellWidth - inset, (key.row + 1) * rowHeight - inset,
-            pressed || active ? PRESSED_SURFACE : action ? ACTION_SURFACE : KEY_SURFACE);
-        String label = label(view.mode(), key.code, view.shifted());
+            pressed || active || preview != null ? PRESSED_SURFACE : action ? ACTION_SURFACE : KEY_SURFACE);
+        String label = preview == null ? label(view.mode(), key.code, view.shifted()) : preview;
         text(canvas, label, (key.left + key.right) * cellWidth / 2,
-            (key.row + 0.5f) * rowHeight, action ? ACCENT : LABEL,
+            (key.row + 0.5f) * rowHeight, action || preview != null ? ACCENT : LABEL,
             cellSize * (action ? ACTION_LABEL_SIZE : LABEL_SIZE));
+        if (!view.training() && preview == null && KeyboardLayout.PERIOD.equals(key.code)) {
+            periodHints(canvas, key);
+        }
+    }
+
+    private void periodHints(Canvas canvas, KeyboardLayout.Key key) {
+        float x = (key.left + (key.right - key.left) * GESTURE_HINT_X) * cellWidth;
+        float hintSize = cellSize * GESTURE_HINT_SIZE;
+        text(canvas, "↑'", x, (key.row + GESTURE_HINT_TOP) * rowHeight, GESTURE_HINT, hintSize);
+        text(canvas, "↓,", x, (key.row + GESTURE_HINT_BOTTOM) * rowHeight, GESTURE_HINT, hintSize);
     }
 
     private void picker(Canvas canvas, KeyboardPicker picker) {

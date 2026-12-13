@@ -6,7 +6,7 @@ import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InlineSuggestionsRequest;
 import android.view.inputmethod.InlineSuggestionsResponse;
-import android.widget.LinearLayout;
+import kbd.app.PracticeSession;
 import kbd.app.Profile;
 import kbd.app.Ui;
 import kbd.keys.KeyboardView;
@@ -17,9 +17,13 @@ import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 
 public final class KeyboardService extends InputMethodService implements KeyboardView.Listener {
     private static final String LANGUAGE = "language", MODEL = "model";
+    private static final String[] PRACTICE_STRIP = {"", "Practice", ""};
+    private static final String[] EMPTY_STRIP = {"", "", ""};
     private Profile profile;
     private Predictor predictor;
     private Typing typing;
+    private PracticeSession practice;
+    private boolean practiceConnected;
     private KeyboardView board;
     private View gap;
     private SuggestionRow strip;
@@ -39,7 +43,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
 
     @Override public View onCreateInputView() {
         Ui ui = new Ui(this);
-        LinearLayout root = ui.stack();
+        InputView root = new InputView(this, getWindow().getWindow().getWindowManager());
         root.setBackgroundColor(Ui.INK);
         strip = new SuggestionRow(this, this::accept);
         autofill = new AutofillStrip(this, strip);
@@ -58,10 +62,19 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     }
 
     private void loadLayout() {
+        board.setTraining(practice != null);
+        Ui ui = new Ui(this);
+        if (practice != null) {
+            ui.sizeBoard(board, gap, practice.row(), practice.gap());
+            board.setModel(null);
+            board.setDiagnostic(false);
+            render();
+            return;
+        }
         layoutIndex = profile.current();
         nextMap = profile.model();
         repairs.reset();
-        new Ui(this).sizeBoard(board, gap, profile.row(), profile.gap());
+        ui.sizeBoard(board, gap, profile.row(), profile.gap());
         board.setModel(profile.model());
         board.setDiagnostic(profile.diagnostic());
         render();
@@ -69,11 +82,17 @@ public final class KeyboardService extends InputMethodService implements Keyboar
 
     @Override public void onStartInput(EditorInfo info, boolean restarting) {
         super.onStartInput(info, restarting);
+        PracticeSession nextPractice = info == null ? null : PracticeSession.match(this, info);
+        if (nextPractice != practice) {
+            connectPractice(false);
+            practice = nextPractice;
+        }
         pendingAutofill = null;
         repairs.reset();
         if (autofill != null) autofill.clear();
         if (board != null) board.reset();
-        typing = new Typing(getCurrentInputConnection(), info, predictor, profile.incognito(), false);
+        typing = practice == null && info != null
+            ? new Typing(getCurrentInputConnection(), info, predictor, profile.incognito(), false) : null;
         render();
     }
 
@@ -88,19 +107,36 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     @Override public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
         if (board != null) loadLayout();
+        connectPractice(true);
+    }
+
+    @Override public void onFinishInputView(boolean finishingInput) {
+        connectPractice(false);
+        if (board != null && practice != null) board.reset();
+        super.onFinishInputView(finishingInput);
     }
 
     @Override public void onFinishInput() {
+        connectPractice(false);
+        practice = null;
         pendingAutofill = null;
         repairs.reset();
         if (autofill != null) autofill.clear();
         if (board != null) board.reset();
         typing = null;
+        render();
         persist();
         super.onFinishInput();
     }
 
+    @Override public void onWindowShown() {
+        super.onWindowShown();
+        if (isInputViewShown()) connectPractice(true);
+    }
+
     @Override public void onWindowHidden() {
+        connectPractice(false);
+        if (board != null && practice != null) board.reset();
         persist();
         super.onWindowHidden();
     }
@@ -113,8 +149,21 @@ public final class KeyboardService extends InputMethodService implements Keyboar
 
     @Override public boolean onEvaluateFullscreenMode() { return false; }
 
+    private void connectPractice(boolean connected) {
+        if (practice == null) return;
+        boolean next = connected && practice.active();
+        if (practiceConnected == next) return;
+        practiceConnected = next;
+        practice.connected(next);
+    }
+
     private void render() {
-        if (board == null || typing == null) return;
+        if (board == null) return;
+        if (practice != null || typing == null) {
+            board.setShifted(false);
+            strip.render(practice == null ? EMPTY_STRIP : PRACTICE_STRIP, false);
+            return;
+        }
         board.setShifted(typing.shifted());
         strip.render(typing.suggestions(), typing.canRedo());
     }
@@ -133,6 +182,10 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     }
 
     @Override public void key(String key, float x, float y) {
+        if (practice != null) {
+            if (practiceConnected && practice.active()) practice.tap(key, x, y);
+            return;
+        }
         if (typing == null) return;
         if (!typing.canLearnTouches() || typing.willUndoCompletion() || profile.incognito()) {
             repairs.reset();
@@ -163,7 +216,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     }
 
     @Override public InlineSuggestionsRequest onCreateInlineSuggestionsRequest(Bundle extras) {
-        return AutofillStrip.request(this);
+        return practice == null ? AutofillStrip.request(this) : null;
     }
 
     @Override public boolean onInlineSuggestionsResponse(InlineSuggestionsResponse response) {

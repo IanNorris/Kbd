@@ -11,15 +11,18 @@ The engine under `engine/src` has no Android imports. The input method and setup
 | [Anchors](app/src/kbd/app/Anchors.java) | Blank-screen prompts and bottom-relative tap measurements |
 | [BoardPage](app/src/kbd/app/BoardPage.java) | Shared scrollable panel above a bottom-aligned keyboard |
 | [Geometry](app/src/kbd/app/Geometry.java) | Preview and manual height and gap adjustment |
-| [Guided](app/src/kbd/app/Guided.java) | Hidden-input typing practice, progress and validation |
+| [Guided](app/src/kbd/app/Guided.java) | Focused Android exercise field, prompt progress and validation |
+| [PracticeSession](app/src/kbd/app/PracticeSession.java) | Matches the current exercise field to the input service and forwards only active practice taps |
+| [LiveTyping](app/src/kbd/app/LiveTyping.java) | Scratchpad using the actual selected Android keyboard |
 | [Results](app/src/kbd/app/Results.java) | Comparison and decision to save a layout |
 | [Profile](app/src/kbd/app/Profile.java) | Dated geometry revisions, frozen validation maps and separate touch refinements |
 | [ReplayExport](app/src/kbd/app/ReplayExport.java) | Writes the selected replay using Android's document provider |
-| [Sandbox](app/src/kbd/app/Sandbox.java) | Scratch editor using an in-memory predictor |
+| [Sandbox](app/src/kbd/app/Sandbox.java) | Optional in-app preview using an in-memory predictor |
 
 ## Input method and portable modules
 
 - [KeyboardService](app/src/kbd/ime/KeyboardService.java) coordinates Android input sessions, the active map, deferred repairs, word history and autofill. [SuggestionRow](app/src/kbd/ime/SuggestionRow.java) displays three single-line slots and Redo.
+- [InputView](app/src/kbd/ime/InputView.java) reserves the overlapping portion of Android's navigation bar below the IME's calibrated keyboard and manual gap. [BottomClearance](app/src/kbd/ime/BottomClearance.java) calculates the overlap from window and input edges.
 - The [keyboard view map](design/keys-map.md) covers drawing, touches, cursor dragging, the long-press picker and the inline autofill host.
 - The [spatial map](design/spatial-map.md) covers geometry, sequence alignment, learning, evaluation and the replay format. [Replay](engine/cli/kbd/cli/Replay.java) runs the evaluation on Linux.
 - The [word engine map](design/words-map.md) covers prediction, tokenisation, undo and the Android input connection.
