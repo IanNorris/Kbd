@@ -173,7 +173,7 @@ public final class Setup extends Activity {
             profile::setCommaLeftOfSpace), 0);
         ui.add(body, setting("Haptic feedback on every key", profile.keyHaptics(), profile::setKeyHaptics), 0);
         ui.add(body, ui.label("Delete always gives feedback when Android haptics are enabled.", 14, Ui.MUTED), 2);
-        ui.add(body, setting("Musical key sounds", profile.keySounds(), profile::setKeySounds), 0);
+        addKeySoundSettings(body);
         ui.add(body, setting("Auto-correct on Space", profile.autoCorrect(), profile::setAutoCorrect), 0);
         ui.add(body, ui.label("For corrections, the middle shows the suggestion and the left keeps your spelling. Backspace undoes a correction.", 14, Ui.MUTED), 2);
         ui.add(body, setting("Incognito · pause local training", profile.incognito(), profile::setIncognito), 0);
@@ -213,6 +213,22 @@ public final class Setup extends Activity {
         control.setChecked(value);
         control.setOnCheckedChangeListener((v, selected) -> change.accept(selected));
         return control;
+    }
+
+    private void addKeySoundSettings(LinearLayout body) {
+        LinearLayout options = ui.stack();
+        options.setPadding(ui.dp(16), 0, 0, 0);
+        ui.add(options, setting("Play trailer melody", profile.trailerMelody(), profile::setTrailerMelody), 0);
+        ui.add(options, ui.label("Each tap plays the next note. Turn this off to play pitches by key position.",
+            14, Ui.MUTED), 2);
+
+        boolean enabled = profile.keySounds();
+        options.setVisibility(enabled ? View.VISIBLE : View.GONE);
+        ui.add(body, setting("Musical key sounds", enabled, value -> {
+            profile.setKeySounds(value);
+            options.setVisibility(value ? View.VISIBLE : View.GONE);
+        }), 0);
+        ui.add(body, options, 0);
     }
 
     private void addVersions(LinearLayout body) {

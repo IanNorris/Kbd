@@ -71,7 +71,9 @@ The [training and evaluation guide](design/characters.md) describes the pipeline
 
 [scripts/emoji-catalogue.py](scripts/emoji-catalogue.py) generates [emoji.tsv](app/assets/emoji.tsv) from checksum-pinned Unicode Emoji 16.0 and CLDR 47 English annotations. Run `python3 scripts/emoji-catalogue.py DIRECTORY` with `emoji-test.txt`, `annotations.xml` and `derived.xml` from the [listed sources](THIRD_PARTY_NOTICES.txt).
 
-The build runs `python3 scripts/key-sounds.py DIRECTORY` to generate the bundled tap tones. Each PCM WAV is named by its MIDI note and stored uncompressed for direct playback from the APK. [Sound generator](scripts/key-sounds.py)
+[TrailerMelody](app/src/kbd/keys/TrailerMelody.java) stores the plucked lead from Open Source Input. [MelodySequence](app/src/kbd/keys/MelodySequence.java) steps through it after each successful playback. [KeySounds](app/src/kbd/keys/KeySounds.java) handles the visible keyboard’s SoundPool, ringer checks and the alternative [chromatic mapping](app/src/kbd/keys/KeyNotes.java).
+
+[PrintMelody](scripts/PrintMelody.java) exports that same score at build time. [The synthesizer](scripts/key-sounds.py) renders each unique pitch to uncompressed PCM for the APK and mixes the local listening preview. Its single-directory command still renders the original chromatic tones for the promo.
 
 [AndroidManifest.xml](app/AndroidManifest.xml) registers the launcher and bound input method. [ime.xml](app/res/xml/ime.xml) declares English and inline suggestions. [build.sh](build.sh) compiles, packages, signs and verifies the APK. [scripts/env.sh](scripts/env.sh) configures the SDK and temp paths, and [scripts/dependencies.sh](scripts/dependencies.sh) pins the AndroidX inputs. [test.sh](test.sh) discovers standalone JVM test entry points in the engine and keyboard tests. [replay.sh](replay.sh) compiles and invokes the Linux CLI.
 

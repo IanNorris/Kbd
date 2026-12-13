@@ -78,7 +78,13 @@ Tap **Search emoji** and use the small keyboard to search offline by English nam
 
 ### Musical key sounds
 
-Turn on **Musical key sounds** in Kbd settings to hear a short synth note as each key registers on the typing grid. The Z, A, Q and number rows start on C2, C3, C4 and C5 respectively, and each key to the right raises the pitch one semitone. Try `Q E T Y I` to play the first five notes of C major. The sounds follow Android’s system sound volume. Silent mode, vibrate mode and password fields mute the notes. If the keyboard is quiet, check whether Do Not Disturb is silencing system sounds. To test, try the same keys in an ordinary text field with the ringer on and Do Not Disturb off.
+Turn on **Musical key sounds** to play the Kbd trailer melody. Each tap on the key grid plays the next note, even if you tap the same key repeatedly. The 44-note arrangement takes its rhythm from your typing, pauses when you stop and loops back to the opening. Hiding the keyboard restarts the phrase. If you already enabled sounds in 0.2.3, the update selects this melody automatically.
+
+Turn off **Play trailer melody** to return to the chromatic keyboard. The Z, A, Q and number rows start on C2, C3, C4 and C5 respectively. Each key to the right raises the pitch one semitone. Try `Q E T Y I` to play the first five notes of C major.
+
+Both modes follow Android’s system sound volume. Silent mode, vibrate mode, password fields and guided calibration mute the notes. If the keyboard is quiet, check whether Do Not Disturb is silencing system sounds.
+
+A local build writes `dist/Kbd-melody.wav` so you can hear two passes at five taps per second. The APK contains synthesised note samples. The original recording stays outside the app.
 
 ### On-device voice typing
 

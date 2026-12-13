@@ -9,7 +9,7 @@ echo "app/src/kbd/app/ValidationSummary.java" >> "$work/sources"
 echo "app/src/kbd/app/DiagnosticRecording.java" >> "$work/sources"
 echo "app/src/kbd/app/ReplayShareStore.java" >> "$work/sources"
 echo "app/src/kbd/ime/BottomClearance.java" >> "$work/sources"
-for file in KeyPress KeyboardLayout KeyNotes KeyboardPicker ShiftChord EmojiCatalogue EmojiUsage EmojiSession; do
+for file in KeyPress KeyboardLayout KeyNotes MelodySequence TrailerMelody KeyboardPicker ShiftChord EmojiCatalogue EmojiUsage EmojiSession; do
   echo "app/src/kbd/keys/$file.java" >> "$work/sources"
 done
 javac --release 8 -encoding UTF-8 -d "$work" @"$work/sources"
@@ -26,3 +26,5 @@ printf '%s\n' app/src/kbd/ime/VoiceInput.java app/src/kbd/app/MicrophonePermissi
 javac --release 8 -encoding UTF-8 -d "$work/voice" @"$work/voice-sources"
 echo "Testing kbd.ime.VoiceInputTest"
 java -ea -cp "$work/voice" kbd.ime.VoiceInputTest
+
+python3 scripts/test-key-sounds.py

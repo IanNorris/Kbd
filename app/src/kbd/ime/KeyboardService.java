@@ -130,7 +130,10 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     }
 
     private void updateKeySounds() {
-        if (board != null) board.setKeySounds(profile.keySounds() && typing != null && !typing.sensitive());
+        if (board != null) {
+            board.setKeySounds(profile.keySounds() && typing != null && !typing.sensitive(),
+                profile.trailerMelody());
+        }
     }
 
     private void refreshAddressBook() {
@@ -171,7 +174,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         voice.cancel();
         connectSession(false);
         if (board != null) {
-            board.setKeySounds(false);
+            board.disableKeySounds();
             if (practice != null) board.reset();
         }
         super.onFinishInputView(finishingInput);
@@ -211,7 +214,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         finishAddress();
         connectSession(false);
         if (board != null) {
-            board.setKeySounds(false);
+            board.disableKeySounds();
             board.reset();
         }
         persist();
@@ -220,7 +223,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
 
     @Override public void onDestroy() {
         voice.cancel();
-        if (board != null) board.setKeySounds(false);
+        if (board != null) board.disableKeySounds();
         finishAddress();
         persist();
         super.onDestroy();

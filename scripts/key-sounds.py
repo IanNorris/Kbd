@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render Kbd's equal-tempered tap notes as uncompressed mono PCM."""
+"""Synthesize Kbd notes and optional demo audio without bundling the recording."""
 
 import argparse
 import math
@@ -19,9 +19,32 @@ LOWEST_NOTE = 36
 HIGHEST_NOTE = 81
 
 
-def write_note(path, note):
-    frequency = 440 * 2 ** ((note - 69) / 12)
-    frames = bytearray()
+# A short, rounded lead. The higher partials fade first, leaving room for fast taps.
+LEAD_DURATION = .245
+LEAD_ATTACK = .003
+LEAD_RELEASE = .034
+LEAD_PEAK = .32
+# Harmonic, relative amplitude and decay time in seconds.
+LEAD_PARTIALS = ((1, 1., .079), (2, .36, .046), (3, .11, .028), (4, .05, .015))
+CONCERT_A_HZ = 440
+CONCERT_A_MIDI = 69
+SEMITONES_PER_OCTAVE = 12
+PCM_MAX = 32767
+PREVIEW_TAPS_PER_SECOND = 5
+PREVIEW_LOOPS = 2
+
+
+def lead(frequency):
+    for frame in range(round(SAMPLE_RATE * LEAD_DURATION)):
+        time = frame / SAMPLE_RATE
+        phase = math.tau * frequency * time
+        envelope = min(1, time / LEAD_ATTACK, (LEAD_DURATION - time) / LEAD_RELEASE)
+        tone = sum(gain * math.sin(harmonic * phase) * math.exp(-time / decay)
+                   for harmonic, gain, decay in LEAD_PARTIALS)
+        yield LEAD_PEAK * envelope * tone
+
+
+def chromatic(frequency):
     for frame in range(round(SAMPLE_RATE * DURATION)):
         time = frame / SAMPLE_RATE
         phase = math.tau * frequency * time
@@ -32,20 +55,54 @@ def write_note(path, note):
         overtones = math.exp(-time / OVERTONE_DECAY) * (
             0.32 * math.sin(2 * phase) + 0.18 * math.sin(4 * phase)
         )
-        sample = envelope * (math.sin(phase) + overtones)
-        frames.extend(struct.pack("<h", round(32767 * sample)))
+        yield envelope * (math.sin(phase) + overtones)
+
+
+def write_audio(path, samples):
+    frames = bytearray()
+    for sample in samples:
+        if abs(sample) > 1:
+            raise ValueError("Clipping in " + str(path))
+        frames.extend(struct.pack("<h", round(PCM_MAX * sample)))
     with wave.open(str(path), "wb") as output:
         output.setparams((1, 2, SAMPLE_RATE, 0, "NONE", "not compressed"))
         output.writeframes(frames)
 
 
+def frequency(note):
+    return CONCERT_A_HZ * 2 ** ((note - CONCERT_A_MIDI) / SEMITONES_PER_OCTAVE)
+
+
+def preview(score, sounds, seconds_per_tap):
+    # Overlap the note tails as SoundPool does during fast typing.
+    positions = [round(i * seconds_per_tap * SAMPLE_RATE) for i in range(len(score))]
+    output = [0.] * (positions[-1] + len(sounds[score[-1]]))
+    for pos, note in zip(positions, score):
+        for offset, sample in enumerate(sounds[note]):
+            output[pos + offset] += sample
+    return output
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    directory = parser.parse_args().directory
-    directory.mkdir(parents=True, exist_ok=True)
-    for note in range(LOWEST_NOTE, HIGHEST_NOTE + 1):
-        write_note(directory / f"{note}.wav", note)
+    parser.add_argument("--score", type=Path)
+    parser.add_argument("--preview", type=Path)
+    args = parser.parse_args()
+    args.directory.mkdir(parents=True, exist_ok=True)
+    if not args.score:
+        for note in range(LOWEST_NOTE, HIGHEST_NOTE + 1):
+            write_audio(args.directory / f"{note}.wav", chromatic(frequency(note)))
+        return
+
+    score = [int(n) for n in args.score.read_text().split()]
+    if not score or not all(LOWEST_NOTE <= n <= HIGHEST_NOTE for n in score):
+        parser.error("Expected a nonempty score in the keyboard register")
+    sounds = {n: list(lead(frequency(n))) for n in sorted(set(score))}
+    for note, samples in sounds.items():
+        write_audio(args.directory / f"{note}.wav", samples)
+    if args.preview:
+        write_audio(args.preview, preview(score * PREVIEW_LOOPS, sounds, 1 / PREVIEW_TAPS_PER_SECOND))
 
 
 if __name__ == "__main__":
