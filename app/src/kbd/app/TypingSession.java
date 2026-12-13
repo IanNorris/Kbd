@@ -14,11 +14,17 @@ public final class TypingSession {
     private static WeakReference<TypingSession> current = new WeakReference<>(null);
     private final String token = "kbd.typing-test." + UUID.randomUUID();
     private final TypingStats stats = new TypingStats();
+    private DiagnosticRecording recording;
     private EditText editor;
     private Runnable update;
     private boolean connected;
 
     TypingSession(EditText editor) {
+        this(editor, null);
+    }
+
+    TypingSession(EditText editor, DiagnosticRecording recording) {
+        this.recording = recording;
         this.editor = editor;
         editor.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(View view) {}
@@ -41,6 +47,8 @@ public final class TypingSession {
 
     private void close() {
         if (current.get() == this) current.clear();
+        if (recording != null) recording.finish();
+        recording = null;
         editor = null;
         update = null;
         connected = false;
@@ -61,11 +69,25 @@ public final class TypingSession {
         boolean visible = connected && active();
         if (this.connected == visible) return;
         this.connected = visible;
+        if (recording != null) recording.connected(visible);
         if (update != null) update.run();
     }
 
-    public void record(Edit edit) {
+    public boolean diagnostic() { return recording != null; }
+
+    public void pointer(long time, String action, String... fields) {
+        DiagnosticRecording live = recording();
+        if (live != null) live.pointer(time, action, fields);
+    }
+
+    public DiagnosticRecording recording() {
+        return recording != null && connected && active() && editor.hasWindowFocus() ? recording : null;
+    }
+
+    public void record(String before, Edit edit) {
         if (!active() || !editor.hasWindowFocus()) return;
+        DiagnosticRecording currentRecording = recording();
+        if (currentRecording != null) currentRecording.edit(before, edit);
         int words = stats.words();
         int overrides = stats.overrides();
         stats.record(edit);

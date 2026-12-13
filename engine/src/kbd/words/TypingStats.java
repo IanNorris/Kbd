@@ -45,6 +45,8 @@ public final class TypingStats {
             case BACKSPACE:
                 backspaces++;
                 break;
+            case DELETE_WORD:
+            case REDO:
             case NONE:
                 break;
         }

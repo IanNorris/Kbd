@@ -26,10 +26,12 @@ public final class WordLexicon {
 
     private final byte[] data;
     private final int[] offsets;
+    final RescueIndex rescueIndex;
 
     private WordLexicon(byte[] data, int[] offsets) {
         this.data = data;
         this.offsets = offsets;
+        rescueIndex = RescueIndex.build(this);
     }
 
     public static WordLexicon empty() {
@@ -147,6 +149,10 @@ public final class WordLexicon {
 
     int lengthAt(int index) {
         return data[offsets[index]];
+    }
+
+    char letterAt(int index, int letter) {
+        return (char) data[offsets[index] + 1 + letter];
     }
 
     String wordAt(int index) {

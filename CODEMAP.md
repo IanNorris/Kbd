@@ -13,6 +13,11 @@ The engine under `engine/src` has no Android imports. The input method and setup
 | [Geometry](app/src/kbd/app/Geometry.java) | Preview and manual height and gap adjustment |
 | [Guided](app/src/kbd/app/Guided.java) | Focused Android exercise field, prompt progress and validation |
 | [FreeTypingTest](app/src/kbd/app/FreeTypingTest.java) | Shows live rates, reviews counts and exports the test summary |
+| [DiagnosticTest](app/src/kbd/app/DiagnosticTest.java) and [DiagnosticExamples](app/src/kbd/app/DiagnosticExamples.java) | Start with a warning, review, export or discard the trace, manage explicitly saved retry prompts |
+| [DiagnosticRecording](app/src/kbd/app/DiagnosticRecording.java) | Records timing between touches, visible suggestions and applied edits for a dedicated test |
+| [DiagnosticPlayer](app/src/kbd/app/DiagnosticPlayer.java) | Seek and replay recorded events and the suggestion strip on Android |
+| [DiagnosticTrace](engine/src/kbd/diagnostics/DiagnosticTrace.java) and [DiagnosticReplay](engine/cli/kbd/cli/DiagnosticReplay.java) | Bounded file format and [desktop timeline player](replay-diagnostic.sh) |
+| [RetypeExamples](engine/src/kbd/diagnostics/RetypeExamples.java) | Finds possible single-word retries for review after manual edits or undo |
 | [TypingSession](app/src/kbd/app/TypingSession.java) | Matches the active test field to Kbd and forwards successful edits to the counters |
 | [PracticeSession](app/src/kbd/app/PracticeSession.java) | Matches the current exercise field to the input service and forwards only active practice taps |
 | [LiveTyping](app/src/kbd/app/LiveTyping.java) | Scratchpad using the actual selected Android keyboard |

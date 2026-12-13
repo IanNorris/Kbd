@@ -8,6 +8,7 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import java.util.ArrayDeque;
 import java.util.Locale;
+import kbd.app.DiagnosticRecording;
 import kbd.app.TypingSession;
 import kbd.spatial.SpatialModel;
 import kbd.words.Edit;
@@ -177,6 +178,8 @@ public final class Typing {
     public void reset() {
         editor.reset();
         expectedSelections.clear();
+        DiagnosticRecording recording = test == null ? null : test.recording();
+        if (recording != null) recording.resetContext();
     }
 
     public boolean sensitive() {
@@ -255,6 +258,8 @@ public final class Typing {
     private void directCommit(String text) {
         reset();
         if (connection.commitText(text, 1)) {
+            DiagnosticRecording recording = test == null ? null : test.recording();
+            if (recording != null) recording.event("replaceSelection", text);
             expectSelection(0, text.length());
         }
     }
@@ -298,7 +303,7 @@ public final class Typing {
             }
             expectSelection(edit.remove, edit.insert.length());
             // Android can reject either half of a replacement. Only completed edits count.
-            if (test != null) test.record(edit);
+            if (test != null) test.record(before, edit);
         } finally {
             connection.endBatchEdit();
         }

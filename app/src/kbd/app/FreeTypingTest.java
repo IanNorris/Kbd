@@ -1,6 +1,5 @@
 package kbd.app;
 
-import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -116,7 +115,7 @@ final class FreeTypingTest {
         score.update(stats);
         ui.add(body, score.panel, 12);
         ui.add(body, ui.button("Export counts", true, () -> activity.exportReplay(EXPORT_FILENAME,
-            stats.export() + "appVersion=" + appVersion() + "\nautoCorrect=" + autoCorrect
+            stats.export() + "appVersion=" + activity.appVersion() + "\nautoCorrect=" + autoCorrect
                 + "\nincognito=" + incognito + "\n")), 12);
         String history = incognito ? "Incognito excludes saved language history."
             : "Saved language history can influence suggestions.";
@@ -150,14 +149,6 @@ final class FreeTypingTest {
     private void definition(LinearLayout body, String name, int count, String meaning) {
         ui.add(body, ui.label(name + "   " + count, 17, Ui.TEXT), 12);
         ui.add(body, ui.label(meaning, 14, Ui.MUTED), 2);
-    }
-
-    private String appVersion() {
-        try {
-            return activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).versionName;
-        } catch (PackageManager.NameNotFoundException unavailable) {
-            return "unknown";
-        }
     }
 
     private static String onOff(boolean enabled) { return enabled ? "on" : "off"; }

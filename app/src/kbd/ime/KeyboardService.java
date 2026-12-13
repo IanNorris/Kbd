@@ -6,6 +6,7 @@ import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InlineSuggestionsRequest;
 import android.view.inputmethod.InlineSuggestionsResponse;
+import kbd.app.DiagnosticRecording;
 import kbd.app.PracticeSession;
 import kbd.app.TypingSession;
 import kbd.app.Profile;
@@ -58,6 +59,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         root.addView(autofill, MATCH_PARENT, ui.dp(Ui.STRIP_DP));
         board = new KeyboardView(this);
         board.setListener(this);
+        bindDiagnosticTouches();
         gap = new View(this);
         root.addView(board);
         root.addView(gap);
@@ -92,6 +94,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         super.onStartInput(info, restarting);
         if (test != null) test.connected(false);
         test = TypingSession.match(this, info);
+        bindDiagnosticTouches();
         PracticeSession nextPractice = info == null ? null : PracticeSession.match(this, info);
         if (nextPractice != practice) {
             connectSession(false);
@@ -112,14 +115,18 @@ public final class KeyboardService extends InputMethodService implements Keyboar
                                             int candidatesStart, int candidatesEnd) {
         super.onUpdateSelection(oldStart, oldEnd, start, end, candidatesStart, candidatesEnd);
         if (typing == null) return;
+        DiagnosticRecording live = recording();
+        if (live != null && (start != oldStart || end != oldEnd)) {
+            live.event("selection", Integer.toString(start), Integer.toString(end));
+        }
         typing.selectionChanged(oldStart, oldEnd, start, end);
         if (isInputViewShown()) render();
     }
 
     @Override public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
-        if (board != null) loadLayout();
         connectSession(true);
+        if (board != null) loadLayout();
     }
 
     @Override public void onFinishInputView(boolean finishingInput) {
@@ -132,6 +139,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         connectSession(false);
         practice = null;
         test = null;
+        bindDiagnosticTouches();
         pendingAutofill = null;
         repairs.reset();
         if (autofill != null) autofill.clear();
@@ -144,7 +152,10 @@ public final class KeyboardService extends InputMethodService implements Keyboar
 
     @Override public void onWindowShown() {
         super.onWindowShown();
-        if (isInputViewShown()) connectSession(true);
+        if (isInputViewShown()) {
+            connectSession(true);
+            if (recording() != null) render();
+        }
     }
 
     @Override public void onWindowHidden() {
@@ -161,6 +172,17 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     }
 
     @Override public boolean onEvaluateFullscreenMode() { return false; }
+
+    private DiagnosticRecording recording() {
+        return test == null ? null : test.recording();
+    }
+
+    private void bindDiagnosticTouches() {
+        if (board == null) return;
+        KeyboardView.DiagnosticListener listener = test != null && test.diagnostic() ? test::pointer : null;
+        board.setDiagnosticListener(listener);
+        strip.setDiagnosticListener(listener);
+    }
 
     private void connectSession(boolean connected) {
         if (test != null) test.connected(connected);
@@ -179,14 +201,24 @@ public final class KeyboardService extends InputMethodService implements Keyboar
             return;
         }
         board.setShifted(typing.shifted());
-        strip.render(typing.suggestions(), typing.canRedo());
+        String[] offers = typing.suggestions();
+        boolean redo = typing.canRedo();
+        strip.render(offers, redo);
+        DiagnosticRecording live = recording();
+        if (live != null) live.slots(offers, redo);
     }
 
     private void accept(int index) {
         if (typing == null) return;
         repairs.reset();
-        if (index == 0 && typing.canRedo()) typing.redo();
-        else typing.accept(index);
+        DiagnosticRecording live = recording();
+        if (index == 0 && typing.canRedo()) {
+            if (live != null) live.event("redo");
+            typing.redo();
+        } else {
+            if (live != null) live.event("choose", Integer.toString(index));
+            typing.accept(index);
+        }
         changed();
     }
 
@@ -206,6 +238,9 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         } else if (repairs.tap(nextMap, key, x, y, android.os.SystemClock.uptimeMillis())) {
             profile.rememberRepairs(layoutIndex, nextMap);
         }
+        DiagnosticRecording live = recording();
+        if (live != null) live.event("key", key, Float.toString(x), Float.toString(y),
+            Boolean.toString(typing.shifted()));
         typing.key(key, visibleMap, x, y);
         changed();
     }
@@ -213,6 +248,8 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     @Override public void moveCursor(int steps) {
         if (typing == null) return;
         repairs.reset();
+        DiagnosticRecording live = recording();
+        if (live != null) live.event("move", Integer.toString(steps));
         typing.moveCursor(steps);
         render();
     }
@@ -220,21 +257,25 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     @Override public void deleteWord() {
         if (typing == null) return;
         repairs.reset();
+        DiagnosticRecording live = recording();
+        if (live != null) live.event("deleteWord");
         typing.deleteWord();
         render();
     }
 
     @Override public void finishDelete() {
+        DiagnosticRecording live = recording();
+        if (live != null) live.event("finishDelete");
         if (typing != null) typing.finishDelete();
         render();
     }
 
     @Override public InlineSuggestionsRequest onCreateInlineSuggestionsRequest(Bundle extras) {
-        return practice == null ? AutofillStrip.request(this) : null;
+        return practice == null && test == null ? AutofillStrip.request(this) : null;
     }
 
     @Override public boolean onInlineSuggestionsResponse(InlineSuggestionsResponse response) {
-        if (typing == null) return false;
+        if (typing == null || test != null) return false;
         if (autofill != null) return autofill.show(response);
         pendingAutofill = response;
         return !response.getInlineSuggestions().isEmpty();

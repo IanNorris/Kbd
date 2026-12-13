@@ -17,6 +17,11 @@ public final class KeyboardView extends View {
 
     private final KeyboardTouches touches = new KeyboardTouches(this);
     private final KeyboardDrawing drawing = new KeyboardDrawing();
+    public interface DiagnosticListener {
+        void pointer(long time, String action, String... fields);
+    }
+
+    private DiagnosticListener diagnosticListener;
     private Listener listener;
     private SpatialModel model;
     private KeyboardLayout.Mode mode = KeyboardLayout.Mode.LETTERS;
@@ -68,9 +73,49 @@ public final class KeyboardView extends View {
         drawing.draw(canvas, this, touches);
     }
 
+    public void setDiagnosticListener(DiagnosticListener listener) {
+        diagnosticListener = listener;
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        if (diagnosticListener != null) reportPointer(event);
         return touches.handle(event);
+    }
+
+    private void reportPointer(MotionEvent event) {
+        String action;
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+            case MotionEvent.ACTION_POINTER_DOWN:
+                action = "down";
+                break;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_POINTER_UP:
+                action = (event.getFlags() & MotionEvent.FLAG_CANCELED) == 0 ? "up" : "cancel";
+                break;
+            case MotionEvent.ACTION_CANCEL:
+                action = "cancelAll";
+                break;
+            default:
+                return;
+        }
+        int index = event.getActionIndex();
+        float x = logicalX(event.getX(index));
+        float y = logicalY(event.getY(index));
+        KeyboardLayout.Key printed = KeyboardLayout.hit(mode, x, y);
+        String resolved = resolvedKey(printed, x, y);
+        diagnosticListener.pointer(event.getEventTime(), action, Integer.toString(event.getPointerId(index)),
+            Float.toString(x), Float.toString(y), printed == null ? "" : printed.code,
+            resolved == null ? "" : resolved, mode.name());
+    }
+
+    void flick(KeyPress press) {
+        if (diagnosticListener != null) {
+            diagnosticListener.pointer(android.os.SystemClock.uptimeMillis(), "flick",
+                press.periodFlick(), Float.toString(press.lastX), Float.toString(press.lastY));
+        }
+        syntheticKey(press.periodFlick());
     }
 
     @Override

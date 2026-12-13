@@ -15,6 +15,9 @@
 | [WordMarkov.java](../engine/src/kbd/words/WordMarkov.java) | Validates the packed model and finds continuations by suffix. |
 | [NextWords.java](../engine/src/kbd/words/NextWords.java) | Combines conditional probabilities and ranks completions, competing repairs and ambiguous contractions. |
 | [Suggestions.java](../engine/src/kbd/words/Suggestions.java) | Pairs the visible slots with the repair to dismiss on undo. |
+| [LongWordRescue.java](../engine/src/kbd/words/LongWordRescue.java) | Chooses a clear candidate under a length-normalised cost budget. |
+| [RescueIndex.java](../engine/src/kbd/words/RescueIndex.java) | Indexes dictionary terms by length and pairs of letters for bounded lookup. |
+| [KeyboardEditDistance.java](../engine/src/kbd/words/KeyboardEditDistance.java) | Scores edits using calibrated edge margins or key centres when touches are unavailable. |
 | [TypoRescue.java](../engine/src/kbd/words/TypoRescue.java) | Checks for compound mistakes only after ordinary predictions fail. |
 | [MarkovEditorTest.java](../engine/test/kbd/words/MarkovEditorTest.java) | Checks context, personal history, acceptance, undo and protected inputs. |
 | [WordLexicon.java](../engine/src/kbd/words/WordLexicon.java) | Packs and validates the corpus dictionary and looks up exact word counts. |

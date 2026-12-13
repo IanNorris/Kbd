@@ -114,7 +114,7 @@ public final class Predictor {
         });
         Spelling repair = dismissed || prefix.isEmpty() ? Spelling.NONE : correction(prefix, personal, touches);
         if (!dismissed && candidates.isEmpty() && WordText.ordinaryAsciiCase(prefix)) {
-            repair = rescue(folded, repair, next);
+            repair = rescue(folded, repair, next, touches);
         }
         if (!personal || !repair.literalFirst || !shared.terms("").containsKey(folded)) {
             repair = next.rank(repair, prefix);
@@ -122,13 +122,14 @@ public final class Predictor {
         return arrange(candidates, repair, previous, prefix, dismissed, personal, context, app);
     }
 
-    private Spelling rescue(String source, Spelling primary, NextWords next) {
+    private Spelling rescue(String source, Spelling primary, NextWords next, TouchWord touches) {
         // Rare corpus entries can themselves be typos. Retain these on the right if a stronger repair wins.
         if (primary != Spelling.NONE && (primary.automatic || primary.literalFirst
                 || !primary.alternative.isEmpty() || primary.word.contains("'")
                 || lexicon.frequency(primary.word) >= Spelling.COMMON_COUNT || STOCK.containsKey(primary.word))) return primary;
         if (lexicon.frequency(source) > 0 || STOCK.containsKey(source)) return primary;
         String word = TypoRescue.find(source, lexicon, next.expected());
+        if (word.isEmpty() && primary == Spelling.NONE) word = LongWordRescue.find(source, lexicon, touches);
         return word.isEmpty() ? primary : new Spelling(word, false, false, primary.word);
     }
 

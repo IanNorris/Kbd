@@ -60,7 +60,7 @@ public final class CorrectionFlowTest {
         equal("system", editor.suggestions("operating ")[CENTER]);
         equal("supply", editor.suggestions("a power su")[CENTER]);
         for (String[] pair : new String[][] {{"docunetn", "document"}, {"infprnarion", "information"},
-                {"diffrentt", "different"}}) {
+                {"diffrentt", "different"}, {"kmfotmwtion", "information"}}) {
             editor = new Editor(predictor, APP, false, false);
             String text = taps(editor, pair[0]);
             equal(pair[0], editor.suggestions(text)[LEFT]);

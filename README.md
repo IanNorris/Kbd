@@ -22,6 +22,18 @@ Open **Free typing test**, check that Kbd is connected and type whatever you lik
 - The override rate counts automatic changes immediately undone with Backspace divided by all automatic changes. A dash means there is no denominator yet.
 - Tapped spelling fixes, explicit choices to keep the original, centre taps, suggestion undos and ordinary Backspaces are listed separately. Later edits cannot reliably identify an incorrect change. With no target sentence, the test measures behaviour and cannot determine typing accuracy.
 
+### Diagnostic test
+
+Use **Diagnostic test** to demonstrate a problem with Kbd. Read the warning, select **Start recording**, then type in the dedicated field. Check that the recording indicator is visible. Tap **Finish** and **View and replay timeline** to play at the original pace or tap an event to seek. **Next pause** jumps to a gap of at least half a second. Shorter gaps are recorded too.
+
+**Anyone with the exported file can see your typing, including deleted text and personal suggestions. Only share it with people you trust.** Avoid secrets. **Export diagnostic file** writes an unencrypted `kbd-diagnostic.kbd` through the Android document picker. The recording stays in memory until you leave the test. Keep the app open during export. Closing or recreating the activity can lose the recording. The test stops recording at 4,000 events or 600 KiB.
+
+The timeline tracks Kbd touch starts and releases, interpreted keys, flicks, cursor actions, changed suggestion rows, choices and successful edits. It includes the active spatial map, settings, and any chosen test prompt. It records relative timing, including gaps between touches. It cannot tell why someone paused or capture a thumb hovering over the screen. It does not record continuous movement, other keyboards, hardware typing or the contents of other apps. Normal typing and the counts-only test have no diagnostic recorder.
+
+When you correct a word in this test, the review can offer it as a possible retry. Use **Keep** to save an individual word on this device. Up to eight saved words can serve as prompts for later diagnostic recordings. Use **Forget** on review or **Clear saved words** on the start page. Kbd does not mine your everyday typing for test prompts.
+
+To review an export on Linux, run `./replay-diagnostic.sh private/replays/kbd-diagnostic.kbd`. Add `--timed` before the file name for original timing. The command prints sensitive text in your terminal.
+
 ### Refine an existing layout
 
 Use **Refine Shift and inner keys** to practise at your saved height and gap. Eight phrases add samples to a copy of the current map. Four separate validation phrases compare the previous and refined maps on the same taps. The last is “What time is it Mr. Wolf?” Hold the dot and choose **?** to finish it. Counts in parentheses show how often a key was requested. Check both directions of the D and F confusion before saving. **Keep current layout** discards the proposed changes.
@@ -39,7 +51,7 @@ Use **Refine Shift and inner keys** to practise at your saved height and gap. Ei
 - A strong spelling correction appears in the middle with your original on the left. Examples include `im` → `I'm`, `acconut` → `account`, `alreasy` → `already` and `whupp3e` → `whipped`. Ambiguous contractions keep the original in the middle, so typing `well` offers `we'll` on the left.
 - When there is no clear touch prediction, Kbd checks for one missing or extra letter, including doubles. Try `keybord`, `keyboarrd` or `helllo`. With the language pack it can also recover two nearby key misses such as `lpcsl` → `local`. When two spellings look plausible, the second can appear on the right.
 - Kbd restores missing apostrophes in suggested repairs. Try `Ijst` and tap **Isn't** in the centre. Space leaves this uncertain spelling alone.
-- If ordinary suggestions run out, Kbd checks longer words for up to three plausible mistakes. Try `docunetn` → `document` or `infprnarion` → `information`. These extra suggestions require a tap.
+- If ordinary suggestions run out, Kbd can suggest longer words despite several near misses. For ten or more typed letters it also weighs how far the taps landed from the intended keys relative to the word length. Try `docunetn` → `document` or `infprnarion` → `information`. These extra suggestions require a tap.
 - Space applies confident corrections. Immediate Backspace restores the exact original. Disable **Auto-correct on Space** in settings to keep tap-to-accept suggestions. Learned spellings stay unchanged on Space.
 - Hold **?123** for emoji. Double-tap Shift for caps lock.
 - Turn on **Show touch boundaries** to see where taps change from one key to another.

@@ -23,6 +23,7 @@ public final class RescueBenchmarkTest {
 
     private static WordLexicon fixture() {
         Map<String, Integer> counts = new HashMap<>();
+        counts.put("information", 300);
         counts.put("through", 101);
         counts.put("towards", 200);
         counts.put("elevator", 400);
@@ -46,6 +47,11 @@ public final class RescueBenchmarkTest {
                     check(words.frequency(intended) > 100 && oneDeletionAndSubstitution(intended, typed),
                             "Deletion case has incorrect geometry or source");
                     break;
+                case FOUR_NEIGHBORS:
+                case FIVE_NEIGHBORS:
+                    check(intended.length() >= 10 && substitutions(intended, typed)
+                            == (kind == Kind.FOUR_NEIGHBORS ? 4 : 5), "Wrong long-word example");
+                    break;
                 case TWO_NEIGHBORS:
                 case THREE_NEIGHBORS:
                     int expected = kind == Kind.TWO_NEIGHBORS ? 2 : 3;
@@ -57,9 +63,14 @@ public final class RescueBenchmarkTest {
             }
         });
         for (Kind kind : Kind.values()) {
-            int expected = kind == Kind.UNTOUCHED_UNKNOWN ? 6 : 2;
+            int expected = expectedCases(kind);
             check(seen.get(kind) == expected, "Incorrect case count for " + kind);
         }
+    }
+
+    private static int expectedCases(Kind kind) {
+        if (kind == Kind.FOUR_NEIGHBORS || kind == Kind.FIVE_NEIGHBORS) return 1;
+        return kind == Kind.UNTOUCHED_UNKNOWN ? 6 : 3;
     }
 
     private static boolean oneDeletionAndSubstitution(String intended, String typed) {
@@ -96,9 +107,9 @@ public final class RescueBenchmarkTest {
             String[] arguments = {file.toString(), "1"};
             String first = run(arguments);
             check(first.equals(run(arguments)), "Benchmark reports differ between runs");
-            check(first.contains("2 lexicon words (frequency > 100), 6 untouched"), "Missing sample sizes");
+            check(first.contains("3 lexicon words (frequency > 100), 6 untouched"), "Missing sample sizes");
             for (Kind kind : Kind.values()) {
-                int expected = kind == Kind.UNTOUCHED_UNKNOWN ? 6 : 2;
+                int expected = expectedCases(kind);
                 check(first.contains(kind.label + ": " + expected + " cases"), "Missing row for " + kind);
             }
             check(first.contains("incorrect changes"), "Missing wrong Space-edit metric");

@@ -2,6 +2,7 @@ package kbd.words;
 
 import java.util.Arrays;
 import kbd.chars.TouchDecoder;
+import kbd.spatial.KeyLayout;
 import kbd.spatial.SpatialModel;
 
 /** Physical letter taps for the current editor word. */
@@ -50,14 +51,7 @@ final class TouchWord {
     }
 
     String candidate(String prefix, TouchDecoder decoder) {
-        if (map == null || length == 0 || length > MAX_LENGTH) {
-            return "";
-        }
-        if (sampleCount != map.samples() || !matches(prefix)) {
-            clear();
-            return "";
-        }
-        if (decoder == null) {
+        if (!aligned(prefix) || decoder == null) {
             return "";
         }
         if (cachedDecoder != decoder) {
@@ -66,6 +60,24 @@ final class TouchWord {
             cachedDecoder = decoder;
         }
         return cachedCandidate;
+    }
+
+    double[][] margins(String prefix, KeyLayout.Key[] keys) {
+        if (!aligned(prefix)) return null;
+        double[][] margins = new double[length][keys.length];
+        for (int tap = 0; tap < length; tap++) {
+            for (int key = 0; key < keys.length; key++) {
+                margins[tap][key] = map.margin(keys[key], xs[tap], ys[tap]);
+            }
+        }
+        return margins;
+    }
+
+    private boolean aligned(String prefix) {
+        if (map == null || length == 0 || length > MAX_LENGTH) return false;
+        if (sampleCount == map.samples() && matches(prefix)) return true;
+        clear();
+        return false;
     }
 
     private boolean matches(String text) {

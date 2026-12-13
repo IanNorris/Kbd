@@ -15,7 +15,8 @@ public final class RescueCases {
     public static final int FREQUENCY_FLOOR = 100;
     public static final int MAX_PER_LENGTH = 256;
     private static final int CONTROL_ATTEMPTS_PER_WORD = 16;
-    private static final int MAX_SUBSTITUTIONS = 3;
+    private static final int INITIAL_SUBSTITUTIONS = 3;
+    private static final int LONG_WORD_LENGTH = 10;
     private static final long HASH_SEED = 0xcbf29ce484222325L;
     private static final long HASH_MULTIPLIER = 0x100000001b3L;
     private static final String CONSONANTS = "bcdfghjklmnprstvwxyz";
@@ -26,6 +27,8 @@ public final class RescueCases {
     public enum Kind {
         TWO_NEIGHBORS("Two neighboring substitutions"),
         THREE_NEIGHBORS("Three neighboring substitutions"),
+        FOUR_NEIGHBORS("Four neighboring substitutions on long words"),
+        FIVE_NEIGHBORS("Five neighboring substitutions on long words"),
         DELETION_AND_NEIGHBOR("Deletion and neighboring substitution"),
         UNTOUCHED_UNKNOWN("Untouched out-of-lexicon controls");
 
@@ -81,6 +84,16 @@ public final class RescueCases {
         replace(corrupted, positions[2], random);
         visitor.visit(Kind.THREE_NEIGHBORS, word.text, new String(corrupted));
 
+        if (corrupted.length >= LONG_WORD_LENGTH) {
+            char[] longer = corrupted.clone();
+            // Draw additional positions separately to preserve the original benchmark cases.
+            shuffle(positions, INITIAL_SUBSTITUTIONS, random);
+            replace(longer, positions[3], random);
+            visitor.visit(Kind.FOUR_NEIGHBORS, word.text, new String(longer));
+            shuffle(positions, INITIAL_SUBSTITUTIONS + 1, random);
+            replace(longer, positions[4], random);
+            visitor.visit(Kind.FIVE_NEIGHBORS, word.text, new String(longer));
+        }
         corrupted[positions[2]] = word.text.charAt(positions[2]);
         // Deleting the first edited position leaves exactly one substitution in the surviving letters.
         visitor.visit(Kind.DELETION_AND_NEIGHBOR, word.text,
@@ -91,13 +104,15 @@ public final class RescueCases {
         int[] positions = new int[length];
         for (int position = 0; position < length; position++) positions[position] = position;
         // Partially shuffle to choose three distinct positions, including either end.
-        for (int use = 0; use < MAX_SUBSTITUTIONS; use++) {
-            int selected = use + random.nextInt(length - use);
-            int position = positions[use];
-            positions[use] = positions[selected];
-            positions[selected] = position;
-        }
+        for (int use = 0; use < INITIAL_SUBSTITUTIONS; use++) shuffle(positions, use, random);
         return positions;
+    }
+
+    private static void shuffle(int[] positions, int use, Random random) {
+        int selected = use + random.nextInt(positions.length - use);
+        int position = positions[use];
+        positions[use] = positions[selected];
+        positions[selected] = position;
     }
 
     private static void replace(char[] word, int position, Random random) {

@@ -2,6 +2,7 @@ package kbd.app;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.ActivityNotFoundException;
 import android.os.Bundle;
 import android.provider.Settings;
@@ -19,10 +20,12 @@ public final class Setup extends Activity {
     private static final String PENDING_EXPORT = "pending-export";
     private static final float DISABLED_ALPHA = 0.45f;
     private String pendingExport;
+    private boolean privateExport;
     private FrameLayout host;
     private Ui ui;
     private Profile profile;
     private boolean atHome;
+    private Runnable pageBack;
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -45,11 +48,20 @@ public final class Setup extends Activity {
 
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
-        if (pendingExport != null) out.putString(PENDING_EXPORT, pendingExport);
+        if (!privateExport && pendingExport != null) out.putString(PENDING_EXPORT, pendingExport);
     }
 
     void exportReplay(String filename, String contents) {
-        // Keep the selected export if Android recreates the activity during the picker.
+        requestExport(filename, contents, false);
+    }
+
+    void exportDiagnostic(String contents) {
+        // A diagnostic can contain deleted text. Never put it in Android's saved activity state.
+        requestExport("kbd-diagnostic.kbd", contents, true);
+    }
+
+    private void requestExport(String filename, String contents, boolean diagnostic) {
+        privateExport = diagnostic;
         pendingExport = contents;
         Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT).setType(ReplayProvider.MIME_TYPE)
             .addCategory(Intent.CATEGORY_OPENABLE)
@@ -95,11 +107,22 @@ public final class Setup extends Activity {
         }
     }
 
+    void onPageBack(Runnable action) { pageBack = action; }
+
     void show(View page) {
+        pageBack = null;
         atHome = false;
         host.removeAllViews();
         host.addView(page, MATCH_PARENT, MATCH_PARENT);
         host.requestApplyInsets();
+    }
+
+    String appVersion() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (PackageManager.NameNotFoundException unavailable) {
+            return "unknown";
+        }
     }
 
     void enableKeyboard() {
@@ -111,11 +134,13 @@ public final class Setup extends Activity {
     }
 
     @Override public void onBackPressed() {
-        if (atHome) super.onBackPressed();
+        if (pageBack != null) pageBack.run();
+        else if (atHome) super.onBackPressed();
         else home();
     }
 
     void home() {
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         LinearLayout body = ui.stack();
         int inset = ui.dp(22);
         body.setPadding(inset, inset, inset, inset);
@@ -130,6 +155,7 @@ public final class Setup extends Activity {
             () -> new Guided(this, profile.row(), profile.gap()).start()), 8);
         ui.add(body, ui.button("Try keyboard", false, () -> new LiveTyping(this).start()), 8);
         ui.add(body, ui.button("Free typing test", true, () -> new FreeTypingTest(this).start()), 8);
+        ui.add(body, ui.button("Diagnostic test", false, () -> new DiagnosticTest(this).intro()), 8);
         addVersions(body);
         ui.add(body, setting("Show touch boundaries", profile.diagnostic(), profile::setDiagnostic), 10);
         ui.add(body, setting("Auto-correct on Space", profile.autoCorrect(), profile::setAutoCorrect), 0);

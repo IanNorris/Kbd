@@ -6,7 +6,7 @@ public final class Edit {
 
     enum Event {
         NONE, WORD_COMMIT, AUTO_CORRECTION, AUTO_OVERRIDE, SUGGESTION,
-        TAPPED_REPAIR, SUGGESTION_UNDO, BACKSPACE
+        TAPPED_REPAIR, SUGGESTION_UNDO, BACKSPACE, DELETE_WORD, REDO
     }
 
     public final int remove;
@@ -14,6 +14,8 @@ public final class Edit {
     final Event event;
     final boolean keptSpelling;
     final boolean centreTap;
+
+    public String eventName() { return event.name(); }
 
     Edit(int remove, String insert) {
         this(remove, insert, Event.NONE);

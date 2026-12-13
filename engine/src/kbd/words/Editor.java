@@ -166,7 +166,7 @@ public final class Editor {
             deletingWords = true;
         }
         int wordEnd = scanBackward(beforeCursor, beforeCursor.length(), false);
-        return delete(beforeCursor, scanBackward(beforeCursor, wordEnd, true), Edit.Event.NONE);
+        return delete(beforeCursor, scanBackward(beforeCursor, wordEnd, true), Edit.Event.DELETE_WORD);
     }
 
     /** Ends a held Backspace gesture, keeping its deletion available for Redo. */
@@ -180,7 +180,7 @@ public final class Editor {
         if (!canRedo()) {
             return Edit.NONE;
         }
-        Edit edit = new Edit(0, deleted.toString());
+        Edit edit = new Edit(0, deleted.toString(), Edit.Event.REDO);
         clearEditActions();
         return apply(beforeCursor, edit, false);
     }

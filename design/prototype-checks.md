@@ -82,3 +82,12 @@ Use synthetic exports with a sender, another person, an assistant, tool output, 
 3. Reset. Type `dont`, tap the middle correction and press Backspace. Finish. Expect one tapped correction, one centre tap, one suggestion undo and zero automatic corrections. Start a new test and tap the original on the left instead. Expect one kept spelling. Tapping Space immediately after a suggestion should leave the commit count unchanged.
 4. Type any text. Use a comma flick, Shift, Enter, cursor movement, held delete and Redo. These actions should not register overrides. Switch to a different app and back. Verify that its edits did not affect the test. Try another keyboard in the test and check that the status indicates disconnection.
 5. Finish and export counts. Check the file starts with `kbd-typing-stats-1`. It should contain only aggregates, version and switches. Cancel a second export and check that the review remains. Open a new test and check the field and scores are clear.
+
+## Diagnostic test
+
+1. Choose **Diagnostic test**. Check that the warning appears before the field. Cancel and confirm that the free test still exports counts only.
+2. Start recording. Type a word, wait a second, then flick down on the dot. Tap a prediction, undo it and finish the word differently. Also test overlapping thumbs, Shift and a held delete followed by Redo.
+3. Switch to another app, type a distinctive dummy word and return to the diagnostic. Check that the trace excludes the other app's input. Use made-up text throughout. Finish the recording and inspect the timeline. Check that **Next pause** finds the delay before the comma, including when a suggestion refresh occurred mid-pause.
+4. Check the suggestion labels at touch down and release, the chosen slot, committed edit and undo. Export to a local folder and compare the desktop timeline with the on-device review. Discard and return to the test. The recording should be gone.
+5. Check that only explicitly kept retry words reappear as prompts. Clear them and reopen the test. Timing and retry candidates are hints about user intent and may need interpretation.
+6. Try `kmfotmwtion` at the centres of the keys. A strong candidate is `information`. Space must leave the spelling alone. Tapping the suggestion then Backspace should restore the exact original.

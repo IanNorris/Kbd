@@ -180,7 +180,7 @@ final class KeyboardTouches {
 
     private void releaseTap(KeyPress press) {
         if (press.periodFlick() != null) {
-            view.syntheticKey(press.periodFlick());
+            view.flick(press);
             return;
         }
         if (press.periodSideways()) return;

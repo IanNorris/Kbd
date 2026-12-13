@@ -3,6 +3,8 @@ package kbd.ime;
 import android.content.Context;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.MotionEvent;
+import kbd.keys.KeyboardView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.function.IntConsumer;
@@ -25,6 +27,23 @@ public final class SuggestionRow extends LinearLayout {
             text.setOnClickListener(v -> accept.accept(slot));
             slots[slot] = text;
             ui.equal(this, text);
+        }
+    }
+
+    public void setDiagnosticListener(KeyboardView.DiagnosticListener listener) {
+        for (int index = 0; index < COUNT; index++) {
+            final int slot = index;
+            slots[index].setOnTouchListener(listener == null ? null : (view, event) -> {
+                int action = event.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_UP
+                        || action == MotionEvent.ACTION_CANCEL) {
+                    String kind = action == MotionEvent.ACTION_DOWN ? "slotDown"
+                        : action == MotionEvent.ACTION_UP ? "slotUp" : "slotCancel";
+                    listener.pointer(event.getEventTime(), kind, Integer.toString(slot),
+                        slots[slot].getText().toString());
+                }
+                return false;
+            });
         }
     }
 
