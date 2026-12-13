@@ -3,6 +3,7 @@ package kbd.app;
 import java.util.HashMap;
 import java.util.Map;
 import kbd.backup.BackupFile;
+import kbd.keys.ClassicMelodies;
 import kbd.spatial.SpatialModel;
 import kbd.words.AddressBook;
 import kbd.words.Editor;
@@ -18,8 +19,10 @@ public final class BackupDataTest {
         validate(training);
         assert settings.get(INCOGNITO).equals(true);
         assert settings.get(AUTO).equals(true);
+        assert settings.get(CLASSIC_SELECTION).equals(source.get(CLASSIC_SELECTION));
         assert !settings.containsKey(MODEL) && !settings.containsKey(COUNT);
         assert !training.containsKey(KEY_HAPTICS) && !training.containsKey(INCOGNITO);
+        assert !training.containsKey(CLASSIC_SELECTION);
         assert !training.containsKey("test1") && !training.containsKey("unknown");
         assert !training.containsKey("restore-generation");
         assert training.get("adjusted1").equals(source.get("adjusted1"));
@@ -32,6 +35,14 @@ public final class BackupDataTest {
         validate(decoded);
         assert select(decoded, true, false).equals(settings);
         assert select(decoded, false, true).equals(training);
+        Map<String, Object> legacy = new HashMap<>(both);
+        legacy.remove(CLASSIC_SELECTION);
+        Map<String, Object> migrated = validate(legacy);
+        assert migrated.get(CLASSIC_SELECTION).equals(ClassicMelodies.DEFAULT_SELECTION);
+        assert !legacy.containsKey(CLASSIC_SELECTION);
+        assert select(migrated, false, true).equals(training);
+        assert select(new HashMap<>(), true, false).get(CLASSIC_SELECTION)
+            .equals(ClassicMelodies.DEFAULT_SELECTION);
         for (String history : new String[]{MODEL, EMOJI, ADDRESS_HISTORY}) {
             Map<String, Object> indented = new HashMap<>(source);
             indented.put(history, source.get(history) + "    ");
@@ -50,8 +61,14 @@ public final class BackupDataTest {
         reject(training, MODEL, "bad");
         reject(training, ADDRESS_HISTORY, "bad");
         reject(training, EMOJI, "bad");
+        reject(training, CLASSIC_SELECTION, ClassicMelodies.DEFAULT_SELECTION);
         reject(settings, CLASSICS, "true");
+        reject(settings, CLASSIC_SELECTION, 0);
+        reject(settings, CLASSIC_SELECTION, -1);
+        reject(settings, CLASSIC_SELECTION, ClassicMelodies.DEFAULT_SELECTION | (1 << ClassicMelodies.count()));
+        reject(settings, CLASSIC_SELECTION, (long) ClassicMelodies.DEFAULT_SELECTION);
         reject(settings, KEY_HAPTICS, null);
+        reject(legacy, KEY_HAPTICS, null);
         removeRevisions(source, source::remove);
         assert !source.containsKey("test1") && !source.containsKey("map1");
         assert source.containsKey(INCOGNITO);
@@ -61,6 +78,7 @@ public final class BackupDataTest {
     private static Map<String, Object> example() {
         Map<String, Object> source = new HashMap<>();
         source.put(INCOGNITO, true);
+        source.put(CLASSIC_SELECTION, ClassicMelodies.bit(0) | ClassicMelodies.bit(ClassicMelodies.count() - 1));
         source.put(CURRENT, 1);
         source.put(COUNT, 1);
         source.put("row1", DEFAULT_ROW);

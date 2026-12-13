@@ -1,6 +1,7 @@
 package kbd.app;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.ActivityNotFoundException;
@@ -13,6 +14,7 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
 import java.text.DateFormat;
 import java.util.Date;
+import kbd.keys.ClassicMelodies;
 import static android.view.ViewGroup.LayoutParams.*;
 
 public final class Setup extends Activity {
@@ -205,7 +207,7 @@ public final class Setup extends Activity {
     }
 
     private void forgetAddresses() {
-        new android.app.AlertDialog.Builder(this)
+        new AlertDialog.Builder(this)
             .setTitle("Forget saved addresses?")
             .setMessage("This clears the domains and email addresses Kbd has learned.")
             .setNegativeButton("Cancel", null)
@@ -229,14 +231,24 @@ public final class Setup extends Activity {
         LinearLayout options = ui.stack();
         options.setPadding(ui.dp(16), 0, 0, 0);
         RadioGroup styles = new RadioGroup(this);
-        RadioButton classics = soundOption(styles, "Cycle classic melodies");
+        RadioButton classics = soundOption(styles, "Classic melodies");
         RadioButton trailer = soundOption(styles, "Kbd trailer");
         RadioButton chromatic = soundOption(styles, "Chromatic · pitch by key");
         RadioButton selected = !profile.melody() ? chromatic : profile.classics() ? classics : trailer;
         styles.check(selected.getId());
-        styles.setOnCheckedChangeListener((group, id) ->
-            profile.selectSound(id != chromatic.getId(), id == classics.getId()));
+        LinearLayout playlist = ui.stack();
+        TextView summary = ui.label(classicSummary(profile.classicSelection()), 14, Ui.MUTED);
+        summary.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        ui.add(playlist, summary, 2);
+        ui.add(playlist, ui.button("Choose classic melodies", false, () -> chooseClassicMelodies(summary)), 6);
+        playlist.setVisibility(selected == classics ? View.VISIBLE : View.GONE);
+        styles.setOnCheckedChangeListener((group, id) -> {
+            boolean playClassics = id == classics.getId();
+            profile.selectSound(id != chromatic.getId(), playClassics);
+            playlist.setVisibility(playClassics ? View.VISIBLE : View.GONE);
+        });
         ui.add(options, styles, 0);
+        ui.add(options, playlist, 0);
         ui.add(options, ui.label("Melodies follow your typing rhythm. Choosing a suggestion plays the extra letters. Silent and vibrate modes stay quiet.",
             14, Ui.MUTED), 2);
 
@@ -247,6 +259,37 @@ public final class Setup extends Activity {
             options.setVisibility(value ? View.VISIBLE : View.GONE);
         }), 0);
         ui.add(body, options, 0);
+    }
+
+    private static String classicSummary(int selection) {
+        int count = Integer.bitCount(selection);
+        return count == 1 ? ClassicMelodies.title(Integer.numberOfTrailingZeros(selection))
+            : count + " melodies selected";
+    }
+
+    private void chooseClassicMelodies(TextView summary) {
+        String[] titles = new String[ClassicMelodies.count()];
+        boolean[] checked = new boolean[titles.length];
+        // Keep the draft independent of the saved playlist until Save is tapped.
+        int[] draft = {profile.classicSelection()};
+        for (int score = 0; score < titles.length; score++) {
+            titles[score] = ClassicMelodies.title(score);
+            checked[score] = (draft[0] & ClassicMelodies.bit(score)) != 0;
+        }
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle("Choose one or more melodies")
+            .setMultiChoiceItems(titles, checked, (picker, score, selected) -> {
+                int bit = ClassicMelodies.bit(score);
+                draft[0] = selected ? draft[0] | bit : draft[0] & ~bit;
+                ((AlertDialog) picker).getButton(AlertDialog.BUTTON_POSITIVE)
+                    .setEnabled(ClassicMelodies.validSelection(draft[0]));
+            })
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Save", (picker, which) -> {
+                profile.setClassicSelection(draft[0]);
+                summary.setText(classicSummary(draft[0]));
+            }).show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(ClassicMelodies.validSelection(draft[0]));
     }
 
     private RadioButton soundOption(RadioGroup group, String title) {

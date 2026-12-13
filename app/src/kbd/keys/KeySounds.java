@@ -26,24 +26,31 @@ final class KeySounds {
     private enum Mode { CHROMATIC, TRAILER, CLASSICS }
 
     private final Context context;
-    // Retain only the score position across fields. Tempo and pending playback die with the player.
-    private final MelodySequence cycle = new MelodySequence(true);
-    private final MelodySequence trailer = new MelodySequence(false);
+    private final MelodySession session;
     private Player player;
 
-    KeySounds(Context context) {
+    KeySounds(Context context, MelodySession session) {
         this.context = context.getApplicationContext();
+        this.session = session;
+    }
+
+    void setSelection(int selection) {
+        if (player != null && player.mode == Mode.CLASSICS && player.selection != selection) closePlayer();
+        session.classics.select(selection);
     }
 
     void setMode(boolean enabled, boolean melody, boolean classics) {
         Mode mode = melody ? (classics ? Mode.CLASSICS : Mode.TRAILER) : Mode.CHROMATIC;
-        if (player != null && (!enabled || mode != player.mode)) {
-            player.close();
-            player = null;
-        }
+        if (player != null && (!enabled || mode != player.mode)) closePlayer();
         if (enabled && player == null) {
-            player = new Player(context, mode, mode == Mode.CLASSICS ? cycle : trailer);
+            MelodySequence sequence = mode == Mode.CLASSICS ? session.classics : session.trailer;
+            player = new Player(context, mode, sequence);
         }
+    }
+
+    private void closePlayer() {
+        player.close();
+        player = null;
     }
 
     void play(int note, boolean letter) {
@@ -61,6 +68,7 @@ final class KeySounds {
         private final Mode mode;
         private final MelodySequence melody;
         private final MelodyTiming timing;
+        private final int selection;
         private final Runnable drain = this::playNext;
         private final SparseIntArray samples = new SparseIntArray();
         private final SparseBooleanArray ready = new SparseBooleanArray();
@@ -73,6 +81,7 @@ final class KeySounds {
             this.mode = mode;
             melody = mode == Mode.CHROMATIC ? null : sequence;
             timing = melody == null ? null : new MelodyTiming();
+            selection = mode == Mode.CLASSICS ? sequence.selection() : 0;
             thread.start();
             worker = new Handler(thread.getLooper());
             worker.post(this::load);
@@ -102,6 +111,7 @@ final class KeySounds {
                     break;
                 case CLASSICS:
                     for (int score = 0; !closed && score < ClassicMelodies.count(); score++) {
+                        if ((selection & ClassicMelodies.bit(score)) == 0) continue;
                         for (int index = 0; !closed && index < ClassicMelodies.length(score); index++) {
                             loadNote(CLASSICS_ASSETS, ClassicMelodies.noteAt(score, index));
                         }

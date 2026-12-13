@@ -43,8 +43,12 @@ public final class KeyboardView extends FrameLayout {
     private boolean emojiLearning;
 
     public KeyboardView(Context context) {
+        this(context, new MelodySession());
+    }
+
+    public KeyboardView(Context context, MelodySession melodySession) {
         super(context);
-        keySounds = new KeySounds(context);
+        keySounds = new KeySounds(context, melodySession);
         setWillNotDraw(false);
         // A second pointer in a board gesture must not enter the newly opened emoji panel.
         setMotionEventSplittingEnabled(false);
@@ -93,15 +97,17 @@ public final class KeyboardView extends FrameLayout {
         updateEmojiPreferences();
     }
 
-    public void setKeySounds(boolean enabled, boolean melody, boolean classics) {
+    public void setKeySounds(boolean enabled, boolean melody, boolean classics, int classicSelection) {
         keySoundsEnabled = enabled;
         this.melody = melody;
         this.classics = classics;
+        keySounds.setSelection(classicSelection);
         updateKeySounds();
     }
 
     public void disableKeySounds() {
-        setKeySounds(false, melody, classics);
+        keySoundsEnabled = false;
+        updateKeySounds();
     }
 
     private void updateKeySounds() {

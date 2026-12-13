@@ -13,6 +13,7 @@ final class MelodyTiming {
     private static final long SLOWEST_BEAT_MS = 240;
     private static final long MIN_DELAY_MS = 12;
     private static final long MAX_DELAY_MS = 76;
+    private static final long MIN_COMPLETION_INTERVAL_MS = 45;
     // A long completion can play on its own, bounded even when it contains a large pasted token.
     private static final int MAX_COMPLETION_NOTES = 12;
 
@@ -20,16 +21,14 @@ final class MelodyTiming {
     private final long[] recent = new long[RECENT_INTERVALS];
     private int intervalCount;
     private int intervalIndex;
-    private long lastTap = NO_TAP;
     private long lastLetter = NO_TAP;
     private long lastPlayed = NO_TAP;
     private int completionNotes;
-    private long completionTap;
+    private long completionEarliest;
     private long completionBeat;
 
     void tap(long time, boolean letter) {
         taps.addLast(time);
-        lastTap = time;
         // Fresh input takes over from pending virtual taps without skipping real inputs.
         completionNotes = 0;
         if (!letter) return;
@@ -48,16 +47,21 @@ final class MelodyTiming {
     void complete(long time, int count) {
         if (count <= 0) return;
         completionBeat = beatAt(time);
-        completionTap = lastTap == NO_TAP ? time : Math.max(time, lastTap + completionBeat);
+        completionEarliest = time + MIN_DELAY_MS;
         completionNotes = Math.min(count, MAX_COMPLETION_NOTES);
     }
 
     long nextAt(int lastUnits) {
-        boolean realTap = !taps.isEmpty();
-        if (!realTap && completionNotes == 0) return NO_NOTE;
-        long tap = realTap ? taps.getFirst() : completionTap;
-        long beat = realTap ? beatAt(tap) : completionBeat;
-        long preferred = lastPlayed + beat * lastUnits / ClassicMelodies.UNITS_PER_BEAT;
+        if (taps.isEmpty()) {
+            if (completionNotes == 0) return NO_NOTE;
+            if (lastPlayed == NO_TAP) return completionEarliest;
+            // Virtual notes can follow the score without the latency limit of a real tap.
+            long interval = Math.max(MIN_COMPLETION_INTERVAL_MS,
+                completionBeat * lastUnits / ClassicMelodies.UNITS_PER_BEAT);
+            return Math.max(completionEarliest, lastPlayed + interval);
+        }
+        long tap = taps.getFirst();
+        long preferred = lastPlayed + beatAt(tap) * lastUnits / ClassicMelodies.UNITS_PER_BEAT;
         if (lastPlayed == NO_TAP) preferred = tap;
         // Follow the score when it fits in a short audio buffer, including at burst boundaries.
         return Math.max(tap + MIN_DELAY_MS, Math.min(preferred, tap + MAX_DELAY_MS));
@@ -67,7 +71,7 @@ final class MelodyTiming {
         if (!taps.isEmpty()) taps.removeFirst();
         else {
             completionNotes--;
-            completionTap = Math.max(completionTap + completionBeat, time);
+            completionEarliest = time + MIN_COMPLETION_INTERVAL_MS;
         }
         if (played) lastPlayed = time;
     }
@@ -77,7 +81,6 @@ final class MelodyTiming {
         completionNotes = 0;
         intervalCount = 0;
         intervalIndex = 0;
-        lastTap = NO_TAP;
         lastLetter = NO_TAP;
         lastPlayed = NO_TAP;
     }

@@ -2,6 +2,7 @@ package kbd.app;
 
 import java.util.HashMap;
 import java.util.Map;
+import kbd.keys.ClassicMelodies;
 import kbd.keys.EmojiUsage;
 import kbd.spatial.SpatialModel;
 import kbd.words.AddressBook;
@@ -14,6 +15,7 @@ final class BackupData {
     static final String MODEL = "model", EMOJI = "usage", ADDRESS_HISTORY = "address-history";
     static final String COMMA_LEFT_OF_SPACE = "comma-left-of-space", KEY_HAPTICS = "key-haptics";
     static final String KEY_SOUNDS = "key-sounds", MELODY = "trailer-melody", CLASSICS = "classic-melodies";
+    static final String CLASSIC_SELECTION = "classic-selection";
     static final String REMEMBER_ADDRESSES = "remember-addresses", AUTO = "auto-correct";
     static final String INCOGNITO = "incognito", DIAGNOSTIC = "diagnostic";
     private static final String[] DEFAULT_OFF = {COMMA_LEFT_OF_SPACE, KEY_HAPTICS, KEY_SOUNDS, INCOGNITO, DIAGNOSTIC};
@@ -35,6 +37,8 @@ final class BackupData {
         if (settings) {
             for (String key : DEFAULT_OFF) copy(result, source, key, false);
             for (String key : DEFAULT_ON) copy(result, source, key, true);
+            int selection = copy(result, source, CLASSIC_SELECTION, ClassicMelodies.DEFAULT_SELECTION);
+            require(ClassicMelodies.validSelection(selection));
         }
         if (training) {
             int count = copy(result, source, COUNT, 0);
@@ -71,9 +75,18 @@ final class BackupData {
         result.put(key, encoded);
     }
 
-    static void validate(Map<String, ?> data) {
-        // A missing entry must not silently reset a user's saved data to its default.
-        require(select(data, data.containsKey(INCOGNITO), data.containsKey(COUNT)).equals(data));
+    static Map<String, Object> validate(Map<String, ?> data) {
+        boolean settings = data.containsKey(INCOGNITO);
+        if (settings && !data.containsKey(CLASSIC_SELECTION)) {
+            // Older settings backups predate the playlist and use the new installation default.
+            Map<String, Object> migrated = new HashMap<>(data);
+            migrated.put(CLASSIC_SELECTION, ClassicMelodies.DEFAULT_SELECTION);
+            data = migrated;
+        }
+        // Require every other setting so missing entries cannot reset saved preferences.
+        Map<String, Object> result = select(data, settings, data.containsKey(COUNT));
+        require(result.equals(data));
+        return result;
     }
 
     static void removeRevisions(Map<String, ?> values, java.util.function.Consumer<String> remove) {

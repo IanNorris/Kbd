@@ -7,6 +7,7 @@ public final class MelodyTimingTest {
         spacesOutBurstsWithinTapLatency();
         followsRelativeDurations();
         schedulesCompletionAtAverageLetterCadence();
+        followsScoreDurationsDuringCompletions();
         interruptsCompletionsForRealInput();
         boundsAndClearsPendingNotes();
         forgetsOldCadenceAfterAPause();
@@ -50,6 +51,24 @@ public final class MelodyTimingTest {
             timing.consumed(due, true);
         }
         assert timing.nextAt(BEAT) == MelodyTiming.NO_NOTE;
+    }
+
+    private static void followsScoreDurationsDuringCompletions() {
+        MelodyTiming timing = new MelodyTiming();
+        tapAndPlay(timing, 1000);
+        tapAndPlay(timing, 1030);
+        long last = tapAndPlay(timing, 1060);
+        timing.complete(1065, 4);
+        long eighth = timing.nextAt(1);
+        assert eighth == last + 45 : "Very short notes retain a minimum onset interval";
+        timing.consumed(eighth, true);
+        long quarter = timing.nextAt(BEAT);
+        assert quarter == eighth + 65;
+        timing.consumed(quarter, true);
+        long half = timing.nextAt(2 * BEAT);
+        assert half == quarter + 130;
+        timing.consumed(half, true);
+        assert timing.nextAt(1) == half + 45 : "A long note does not hold back the following short notes";
     }
 
     private static void interruptsCompletionsForRealInput() {

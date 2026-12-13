@@ -22,14 +22,14 @@ final class BackupStore {
     }
 
     void restore(Map<String, Object> data) throws IOException {
-        validate(data);
+        Map<String, Object> restored = validate(data);
         Map<String, ?> original = profile.store.getAll();
         SharedPreferences.Editor change = profile.store.edit();
-        if (data.containsKey(COUNT) && original.containsKey(COUNT)) {
+        if (restored.containsKey(COUNT) && original.containsKey(COUNT)) {
             // Old validation taps belong to the replaced maps and cannot follow a new revision.
             removeRevisions(original, change::remove);
         }
-        data.forEach((key, value) -> put(change, key, value));
+        restored.forEach((key, value) -> put(change, key, value));
         change.putLong(Profile.RESTORED, profile.generation() + 1);
         if (!change.commit()) {
             // A failed disk write can still change the process's in-memory preferences.

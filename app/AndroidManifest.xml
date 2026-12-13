@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="uk.kbd.adaptive" android:versionCode="20" android:versionName="0.2.7">
+    package="uk.kbd.adaptive" android:versionCode="21" android:versionName="0.2.8">
     <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="35"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>

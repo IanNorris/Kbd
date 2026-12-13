@@ -2,6 +2,7 @@ package kbd.app;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import kbd.keys.ClassicMelodies;
 import kbd.spatial.SpatialModel;
 import kbd.spatial.ReplayFile;
 import static kbd.app.BackupData.*;
@@ -45,6 +46,13 @@ public final class Profile {
     public void setKeySounds(boolean value) { store.edit().putBoolean(KEY_SOUNDS, value).apply(); }
     public boolean melody() { return store.getBoolean(MELODY, true); }
     public boolean classics() { return store.getBoolean(CLASSICS, true); }
+    public int classicSelection() {
+        return store.getInt(CLASSIC_SELECTION, ClassicMelodies.DEFAULT_SELECTION);
+    }
+    void setClassicSelection(int selection) {
+        if (!ClassicMelodies.validSelection(selection)) throw new IllegalArgumentException("Invalid classic playlist");
+        store.edit().putInt(CLASSIC_SELECTION, selection).apply();
+    }
     void selectSound(boolean melody, boolean classics) {
         store.edit().putBoolean(MELODY, melody).putBoolean(CLASSICS, classics).apply();
     }

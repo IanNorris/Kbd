@@ -118,5 +118,7 @@ Use synthetic exports with a sender, another person, an assistant, tool output, 
 ## Symbol holds, music and backup in 0.2.6
 
 - In **Try keyboard**, hold A, D, U, Q, W, N and M in order. Expect `@-_"'<>`. Slide from N into the alternatives for brackets. On the symbols page tap **2/2**, type `<>|~`, then check the emoji button and settings gear.
-- With system sounds audible, choose **Cycle classic melodies**. Type a few fast letters, pause, then tap a longer completion. The word should arrive immediately while the extra notes play. Resume typing and check that pending notes give way. Hide and reopen the board to check that playback stops and the score can continue. Repeat in silent mode and a password field to check muting.
+- Enable **Musical key sounds** and select **Classic melodies**. Open **Choose classic melodies**. Clear every tick and check that Save is disabled. Select two tunes, save and reopen. Change the selection and cancel. Reopen to verify the two saved choices.
+- With system sounds audible, select only Toccata. Type through the opening, pause for a minute and resume. The next note should continue the phrase. Hide and reopen the keyboard and repeat in another app. Select a second tune and check the transition at the end of the first.
+- Type a few fast letters, then tap a longer completion. The word should arrive immediately while the extra notes play. Resume typing and check that pending notes give way. Hide the keyboard to stop playback. Repeat in silent mode and a password field to check muting.
 - Run the [backup and restore checks](backup.md#verification) with synthetic data. Test an incorrect password and cancel a restore from the final review before replacing anything.

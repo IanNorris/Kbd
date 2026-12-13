@@ -12,6 +12,7 @@ import kbd.app.TypingSession;
 import kbd.app.Profile;
 import kbd.app.Ui;
 import kbd.keys.KeyboardView;
+import kbd.keys.MelodySession;
 import kbd.words.AddressBook;
 import kbd.words.Predictor;
 import kbd.spatial.SpatialModel;
@@ -22,6 +23,8 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     private long generation;
     private static final String[] PRACTICE_STRIP = {"", "Practice", ""};
     private static final String[] EMPTY_STRIP = {"", "", ""};
+    // The IME may rebuild its service and view while this process is still running.
+    private static final MelodySession MUSIC = new MelodySession();
     private Profile profile;
     private Predictor predictor;
     private Typing typing;
@@ -60,6 +63,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
 
     @Override public View onCreateInputView() {
         voice.cancel();
+        if (board != null) board.disableKeySounds();
         Ui ui = new Ui(this);
         InputView root = new InputView(this, getWindow().getWindow().getWindowManager());
         root.setBackgroundColor(Ui.INK);
@@ -71,7 +75,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
             pendingAutofill = null;
         }
         root.addView(autofill, MATCH_PARENT, ui.dp(Ui.STRIP_DP));
-        board = new KeyboardView(this);
+        board = new KeyboardView(this, MUSIC);
         board.setListener(this);
         board.setPanelListener(voice::cancel);
         bindDiagnosticTouches();
@@ -130,7 +134,10 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         pendingAutofill = null;
         repairs.reset();
         if (autofill != null) autofill.clear();
-        if (board != null) board.reset();
+        if (board != null) {
+            if (!restarting) board.disableKeySounds();
+            board.reset();
+        }
         typing = practice == null && info != null
             ? new Typing(getCurrentInputConnection(), info, predictor, profile.incognito(), false, test) : null;
         updateKeySounds();
@@ -144,7 +151,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     private void updateKeySounds() {
         if (board != null) {
             board.setKeySounds(profile.keySounds() && typing != null && !typing.sensitive(),
-                profile.melody(), profile.classics());
+                profile.melody(), profile.classics(), profile.classicSelection());
         }
     }
 

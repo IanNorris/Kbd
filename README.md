@@ -83,13 +83,15 @@ Tap **Search emoji** at the bottom and use the small keyboard to search offline 
 
 Turn on **Musical key sounds** and choose one of three styles.
 
-- **Cycle classic melodies** plays Twinkle, Twinkle, Little Star, Ode to Joy and Frère Jacques in sequence. Existing melody users start here after the update.
+- **Classic melodies** starts with Bach’s Toccata and Fugue in D minor. Tap **Choose classic melodies** and tick one tune to loop it, or several to cycle through them in list order. Tap **Save** to apply your choices. Other choices include *In the Hall of the Mountain King*, *Für Elise*, *Turkish March*, *The Entertainer*, *Twinkle, Twinkle, Little Star*, *Ode to Joy* and *Frère Jacques*.
 - **Kbd trailer** loops the 44-note lead from Open Source Input.
 - **Chromatic** assigns pitches by position. The Z, A, Q and number rows start on C2, C3, C4 and C5. Try `Q E T Y I` for the first five notes of C major.
 
-Both melody styles use recent letter timing to smooth bursts. Key audio can wait 12–76 ms while the text appears immediately. Choosing a suggestion plays a note for each additional character, with at least one and at most 12 notes per choice. The next physical tap takes over. Closing the board stops playback.
+Both melody styles follow your typing rhythm. Key audio can wait 12–76 ms while the text appears immediately. Choosing a suggestion plays a note for each additional character, with at least one and at most 12 notes per choice. The next physical tap takes over.
 
-All styles follow Android’s system sound volume. Silent mode, vibrate mode, password fields and guided calibration mute the notes. Check Do Not Disturb if you hear nothing. A local build writes `dist/Kbd-classics.wav` and `dist/Kbd-melody.wav` as listening previews. The APK contains synthesised samples.
+You can pause for hours, switch apps or hide the keyboard and pick up on the next note. Hiding the keyboard stops any pending sounds. Android ending the keyboard process resets the position. Your tune choices stay saved.
+
+All styles follow Android’s system sound volume. Silent mode, vibrate mode, password fields and guided calibration mute the notes. Check Do Not Disturb if you hear nothing. A local build writes listening previews for Bach (`dist/Kbd-Toccata.wav`), the full list (`dist/Kbd-classics.wav`) and the trailer (`dist/Kbd-melody.wav`). The APK contains synthesised samples.
 
 ### Backup and restore
 
@@ -107,7 +109,7 @@ Kbd uses [Android's on-device speech recogniser](https://developer.android.com/r
 
 Kbd declares no internet permission. The system keyboard stores personal word counts and per-app transitions in app-private preferences. The original layout stays fixed. On saved layouts a quick Backspace and nearby replacement can adjust touch statistics for subsequent input sessions. **Incognito · pause local training** stops personal learning. Network access stays off in either mode. Password fields identified by Android bypass language context reads. Host apps can mislabel fields. Use test data for initial trials.
 
-Under the selected layout in settings, **Export replay** saves a file and **Share replay** opens Android’s share sheet. Both use the same unencrypted .kbd format. The file contains the fitted touch statistics and the timed validation taps. Focused rounds also include the previous touch map for comparison. Normal typing text and language history are excluded. Treat the file as personal data. This export is for analysis and cannot restore a profile. Uninstalling the app clears its data. Encrypted recovery is still planned.
+Under the selected layout in settings, **Export replay** saves a file and **Share replay** opens Android’s share sheet. Both use the same unencrypted .kbd format. The file contains the fitted touch statistics and the timed validation taps. Focused rounds also include the previous touch map for comparison. Normal typing text and language history are excluded. Treat the file as personal data. This export is for analysis and cannot restore a profile. Uninstalling the app clears its data. Use [Backup and restore](#backup-and-restore) to save an encrypted copy of your settings and training.
 
 You can also export or share a trial from the results screen before deciding whether to keep the layout. If your phone can write to the desktop checkout, save the file under `private/replays/` for local analysis. Git ignores this directory.
 

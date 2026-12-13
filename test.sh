@@ -10,7 +10,7 @@ echo "app/src/kbd/app/BackupData.java" >> "$work/sources"
 echo "app/src/kbd/app/DiagnosticRecording.java" >> "$work/sources"
 echo "app/src/kbd/app/ReplayShareStore.java" >> "$work/sources"
 echo "app/src/kbd/ime/BottomClearance.java" >> "$work/sources"
-for file in KeyPress KeyboardLayout KeyNotes MelodySequence TrailerMelody ClassicMelodies MelodyTiming KeyboardPicker ShiftChord EmojiCatalogue EmojiUsage EmojiSession; do
+for file in KeyPress KeyboardLayout KeyNotes MelodyNotes Toccata MelodySession MelodySequence TrailerMelody ClassicMelodies MelodyTiming KeyboardPicker ShiftChord EmojiCatalogue EmojiUsage EmojiSession; do
   echo "app/src/kbd/keys/$file.java" >> "$work/sources"
 done
 javac --release 8 -encoding UTF-8 -d "$work" @"$work/sources"
