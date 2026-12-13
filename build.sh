@@ -8,16 +8,16 @@ trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/classes" "$work/dex" dist
 "$tools/aapt2" compile --dir app/res -o "$work/res.zip"
 language_dir=${KBD_LANGUAGE_DIR:-private/characters}
-assets=()
+mkdir "$work/assets"
+cp app/assets/emoji.tsv "$work/assets/"
+assets=(-A "$work/assets")
 if [[ -f "$language_dir/mixed.kch" && -f "$language_dir/mixed.kwd" ]]; then
     # The training directory can also contain private diagnostics. Copy only the stock assets.
-    mkdir "$work/assets"
     cp "$language_dir/mixed.kch" "$language_dir/mixed.kwd" "$work/assets/"
     if [[ -f "$language_dir/mixed.kwm" ]]; then
         cp "$language_dir/mixed.kwm" "$work/assets/"
         echo "Including mixed word sequences"
     fi
-    assets=(-A "$work/assets")
     echo "Including mixed character model and word frequencies"
 elif [[ -n "${KBD_LANGUAGE_DIR:-}" ]]; then
     echo "Expected mixed.kch and mixed.kwd in $language_dir" >&2

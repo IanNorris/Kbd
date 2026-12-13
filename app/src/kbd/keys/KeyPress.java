@@ -3,8 +3,8 @@ package kbd.keys;
 final class KeyPress {
     private static final float TAP_DRIFT = 0.36f;
     private static final float CURSOR_SWIPE_DISTANCE = 0.42f;
-    private static final float PERIOD_FLICK_DP = 8f;
-    private static final float PERIOD_SIDEWAYS_DP = 14f;
+    private static final float PERIOD_VERTICAL_FLICK_DP = 8f;
+    private static final float PERIOD_HORIZONTAL_FLICK_DP = 14f;
     private static final float DIRECTION_RATIO = 1.15f;
     private static final float CURSOR_STEP = 0.29f;
 
@@ -23,7 +23,7 @@ final class KeyPress {
     long repeatInterval;
     Runnable timer;
     private String periodFlick;
-    private boolean periodSideways;
+    private boolean periodDrag;
 
     KeyPress(KeyboardLayout.Key physical, String code, float x, float y) {
         this.physical = physical;
@@ -54,34 +54,43 @@ final class KeyPress {
 
     boolean detectPeriodFlick(float keyWidthDp, float rowHeightDp) {
         if (used || periodFlick != null) return false;
-        float dx = Math.abs(lastX - x) * keyWidthDp;
+        float dx = (lastX - x) * keyWidthDp;
         float dy = (lastY - y) * rowHeightDp;
-        moved |= Math.max(dx, Math.abs(dy)) >= PERIOD_FLICK_DP;
-        periodSideways |= dx >= PERIOD_SIDEWAYS_DP && dx >= Math.abs(dy) * DIRECTION_RATIO;
-        if (Math.abs(dy) < PERIOD_FLICK_DP || Math.abs(dy) < dx * DIRECTION_RATIO) return false;
+        float horizontal = Math.abs(dx);
+        float vertical = Math.abs(dy);
+        float distance = Math.max(horizontal, vertical);
+        moved |= distance >= PERIOD_VERTICAL_FLICK_DP;
+        // A large diagonal that never settles on either axis should not type a period.
+        periodDrag |= distance >= PERIOD_HORIZONTAL_FLICK_DP;
         // Keep the first qualifying direction when the thumb curls back before release.
-        periodFlick = dy > 0 ? KeyboardLayout.COMMA : "'";
-        return true;
+        if (vertical >= PERIOD_VERTICAL_FLICK_DP && vertical >= horizontal * DIRECTION_RATIO) {
+            periodFlick = dy > 0 ? KeyboardLayout.COMMA : "'";
+        } else if (horizontal >= PERIOD_HORIZONTAL_FLICK_DP && horizontal >= vertical * DIRECTION_RATIO) {
+            periodFlick = dx > 0 ? "?" : "!";
+        }
+        return periodFlick != null;
     }
 
     String periodFlick() {
         return periodFlick;
     }
 
-    boolean periodSideways() {
-        return periodSideways;
+    boolean periodDrag() {
+        return periodDrag;
     }
 
     boolean movedControl() {
         return moved && physical != null
             && (KeyboardLayout.BACKSPACE.equals(physical.code)
-                || KeyboardLayout.SPACE.equals(physical.code));
+                || KeyboardLayout.SPACE.equals(physical.code)
+                || KeyboardLayout.MODE.equals(physical.code)
+                || KeyboardLayout.SETTINGS.equals(physical.code));
     }
 
     private static boolean reserved(String key) {
         return KeyboardLayout.SPACE.equals(key) || KeyboardLayout.SHIFT.equals(key)
             || KeyboardLayout.BACKSPACE.equals(key) || KeyboardLayout.MODE.equals(key)
-            || KeyboardLayout.ENTER.equals(key);
+            || KeyboardLayout.ENTER.equals(key) || KeyboardLayout.SETTINGS.equals(key);
     }
 
     int cursorSteps() {

@@ -76,6 +76,13 @@ public final class Predictor {
         }
     }
 
+    synchronized boolean isKnownWord(String word, boolean personal) {
+        String folded = WordText.fold(word);
+        return STOCK.containsKey(folded) || MessagingTerms.contains(folded) || lexicon.frequency(folded) > 0
+                || !Contractions.offer(folded).isEmpty()
+                || (personal && (shared.terms("").containsKey(word) || shared.terms("").containsKey(folded)));
+    }
+
     private Spelling initialRepair(String prefix, boolean personal, TouchWord touches) {
         Spelling proposal = Spelling.choose(prefix, STOCK, lexicon, touches, decoder);
         if (!personal || proposal == Spelling.NONE) return proposal;

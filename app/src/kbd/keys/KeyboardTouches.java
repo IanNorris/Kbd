@@ -16,6 +16,7 @@ final class KeyboardTouches {
     private KeyboardPicker picker;
     private int pickerPointer = -1;
     private KeyPress deleting;
+    private boolean gestureActive;
 
     KeyboardTouches(KeyboardView view) {
         this.view = view;
@@ -42,7 +43,11 @@ final class KeyboardTouches {
     }
 
     boolean handle(MotionEvent event) {
-        switch (event.getActionMasked()) {
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) gestureActive = true;
+        // A reset or mode change clears the gesture even if another pointer remains down.
+        if (!gestureActive) return true;
+        switch (action) {
             case MotionEvent.ACTION_DOWN:
             case MotionEvent.ACTION_POINTER_DOWN:
                 down(event);
@@ -53,6 +58,7 @@ final class KeyboardTouches {
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_POINTER_UP:
                 up(event);
+                if (action == MotionEvent.ACTION_UP) gestureActive = false;
                 break;
             case MotionEvent.ACTION_CANCEL:
                 cancel();
@@ -65,6 +71,7 @@ final class KeyboardTouches {
     }
 
     void cancel() {
+        gestureActive = false;
         for (int index = 0; index < presses.size(); index++) {
             stopTimer(presses.valueAt(index));
         }
@@ -183,7 +190,7 @@ final class KeyboardTouches {
             view.flick(press);
             return;
         }
-        if (press.periodSideways()) return;
+        if (press.periodDrag()) return;
         if (!view.training() && press.movedControl()) return;
         KeyPress shift = shifts.takeFor(press);
         if (shift != null) {
@@ -216,7 +223,8 @@ final class KeyboardTouches {
                 break;
             case KeyboardLayout.MODE:
                 press.used = true;
-                view.showEmoji();
+                view.gestureHaptic(HapticFeedbackConstants.LONG_PRESS);
+                view.openSettings();
                 break;
             default:
                 showPicker(press, anchor, alternatives);
@@ -244,8 +252,12 @@ final class KeyboardTouches {
         if (picker.staysOpen(press)) return;
         String choice = picker.releaseChoice(press, x, y);
         KeyPress owner = picker.owner;
+        boolean defaultChoice = picker.hasDefaultChoice();
         picker = null;
-        if (choice != null) view.pickerKey(choice, owner);
+        if (choice != null) {
+            if (!defaultChoice) view.gestureHaptic(HapticFeedbackConstants.KEYBOARD_TAP);
+            view.pickerKey(choice, owner);
+        }
     }
 
     private void startDelete(KeyPress press) {
@@ -262,7 +274,7 @@ final class KeyboardTouches {
 
     private void repeatDelete(KeyPress press) {
         view.deleteWord();
-        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+        view.backspaceHaptic();
         if (deleting != press) return;
         view.postDelayed(press.timer, press.repeatInterval);
         press.repeatInterval = Math.max(MIN_REPEAT_MS,

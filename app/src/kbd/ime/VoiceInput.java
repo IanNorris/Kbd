@@ -20,7 +20,7 @@ public final class VoiceInput {
     private static final long RESPONSE_TIMEOUT_MS = 10_000;
     private static final long LISTEN_TIMEOUT_MS = 60_000;
     private static final String NO_SPEECH = "No speech recognized. Try again.";
-    private static final String UNAVAILABLE = "On-device voice typing is unavailable on this device.";
+    private static final String UNAVAILABLE = "No on-device recogniser. Check Voice typing in Kbd settings.";
 
     private final Context context;
     private final Runnable onStateChanged;
@@ -35,6 +35,10 @@ public final class VoiceInput {
     }
 
     public boolean available() {
+        return available(context);
+    }
+
+    public static boolean available(Context context) {
         try {
             return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
                     && SpeechRecognizer.isOnDeviceRecognitionAvailable(context);
@@ -70,7 +74,8 @@ public final class VoiceInput {
     private void start() {
         try {
             if (!available()) {
-                show(UNAVAILABLE);
+                show(Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+                        ? "On-device voice typing requires Android 12 or later." : UNAVAILABLE);
                 return;
             }
             if (!MicrophonePermission.granted(context)) {

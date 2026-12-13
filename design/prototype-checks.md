@@ -100,4 +100,17 @@ Use synthetic exports with a sender, another person, an assistant, tool output, 
 1. Use **Try keyboard** on a phone with a local speech service and language installed. Check that the centre suggestion stays centred when the microphone appears and that the right suggestion still accepts taps.
 2. Deny microphone permission and check that ordinary typing continues. Grant access, return to the editor and tap the microphone again. Check for the listening state. Dictate in airplane mode and verify that only the final result appears, once. Try a pause and a manual stop.
 3. While listening, type a letter, switch apps, move the cursor or hide the keyboard. Repeat with the cancel button during finishing. Check that late transcripts cannot reach either field and microphone use ends.
-4. Check passwords, addresses, guided practice, free typing tests and diagnostic tests for a hidden microphone. Verify inline autofill still occupies the full strip. On Android 11 or a device without an on-device provider the three suggestion slots should occupy the full row.
+4. Check passwords, addresses, guided practice, free typing tests and diagnostic tests for a hidden microphone. Verify inline autofill still occupies the full strip. In ordinary prose on Android 11 or a device without an on-device provider, tap the mic for an explanation. Compare it with the **Voice typing** status in settings.
+
+## Controls and emoji
+
+1. Flick right and left from the dot to insert `?` and `!`. Cross the Enter and Space keys and check that neither fires. Compare a short tap with a diagonal drag.
+2. Check for a tick on each Backspace and each word deleted during a hold. Toggle **Haptic feedback on every key** and try ordinary letter taps. Repeat with Android haptics off.
+3. Hold **?123** for settings. Return, tap **?123**, then the gear. Return again and tap the mode key twice to browse emoji.
+4. In a regular app search for `uk`, `tears joy` and `thumbs up`. Check that search text and search deletion stay out of the editor. Select the same emoji several times. Reopen, check Favourites, then check that Incognito hides the row. Use **ABC** to return to typing.
+
+## Joined completions
+
+1. Complete `www.MyDoma`, tap the dot, choose **.co.uk** and undo. Try `.n` for **.net**. In prose confirm a full stop still adds a space after an ordinary word.
+2. Type `one@custom.example` twice in a normal email field, finishing each entry. Type `two@` and accept **@custom.example**. Check the new mailbox survives. Check for a full address when entering `one` in an email field. In a chat try the same prefix and check that the full mailbox stays hidden. Repeat in Incognito and after **Forget saved addresses**.
+3. Complete **Get**, Shift, **Widget**, Shift, **Width**. Check case, undo the last completion, reapply it, then tap Space. Expect `GetWidgetWidth` and one gap.

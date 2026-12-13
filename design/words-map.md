@@ -4,6 +4,9 @@
 | --- | --- |
 | [Typing.java](../app/src/kbd/ime/Typing.java) | Translates key names into text, Shift, cursor movement and editor actions. Applies replacements through Android's input connection and tracks selection callbacks. Password and raw-key fields bypass context reads. |
 | [Editor.java](../engine/src/kbd/words/Editor.java) | Keeps per-editor state for pending spaces, reversible completions and corrections, grouped word deletion and Redo. It passes confirmed words from the current editing session to the predictor. |
+| [JoinedToken.java](../engine/src/kbd/words/JoinedToken.java) | Finds address and identifier boundaries, ranks suffixes and specifies which segment to replace. [JoinedTokenTest](../engine/test/kbd/words/JoinedTokenTest.java) checks case, spacing and undo. |
+| [AddressRecorder.java](../engine/src/kbd/words/AddressRecorder.java) | Tracks only successful current-session edits up to an address boundary. Skips URL paths and queries. |
+| [AddressBook.java](../engine/src/kbd/words/AddressBook.java) | Validates, counts, saves and matches domains and mailboxes. [AddressBookTest](../engine/test/kbd/words/AddressBookTest.java) covers recording, filtering and persistence. |
 | [Punctuation.java](../engine/src/kbd/words/Punctuation.java) | Recognises marks, closing quotes, numbers and address prefixes. [PunctuationTest](../engine/test/kbd/words/PunctuationTest.java) exercises the editor's removable separator and interaction with suggestions. |
 | [Edit.java](../engine/src/kbd/words/Edit.java) | Represents a replacement as UTF-16 units to remove before the cursor and a string to insert. |
 | [TypingStats.java](../engine/src/kbd/words/TypingStats.java) | Counts commit and undo events from successful edits without retaining their content. |
@@ -48,4 +51,4 @@ The editor adds up to three frequent prefix matches to the contextual and person
 
 Immediate Backspace restores the original spelling and suppresses that correction for the current editor session. A learned phrase may occupy the center at a word boundary when each continuation has enough consistent observations.
 
-The engine learns confirmed single words and transitions originating in the current editing session. Incognito and Android's no-personalized-learning flag use stock predictions. URL, email and literal fields use direct typing. This prototype models ordinary word sequences up to three offered words. Approved multiline snippets and correction history across editing sessions remain separate work.
+The engine learns confirmed single words and transitions originating in the current editing session. Incognito and Android's no-personalized-learning flag use stock predictions. URL and email fields offer tap-only completions with independent history. Literal fields use direct typing. This prototype models ordinary word sequences up to three offered words. Approved multiline snippets and correction history across editing sessions remain separate work.

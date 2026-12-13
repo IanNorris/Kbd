@@ -20,7 +20,10 @@ final class KeyboardDrawing {
     private static final float LABEL_SIZE = 0.52f;
     private static final float ACTION_LABEL_SIZE = 0.39f;
     private static final float GESTURE_HINT_SIZE = 0.27f;
-    private static final float GESTURE_HINT_X = 0.73f;
+    private static final float DIGIT_HINT_X = 0.73f;
+    private static final float GESTURE_HINT_LEFT = 0.24f;
+    private static final float GESTURE_HINT_CENTER = 0.5f;
+    private static final float GESTURE_HINT_RIGHT = 0.76f;
     private static final float GESTURE_HINT_TOP = 0.23f;
     private static final float GESTURE_HINT_BOTTOM = 0.77f;
     private static final Typeface FACE = Typeface.create("sans-serif-medium", Typeface.NORMAL);
@@ -73,16 +76,19 @@ final class KeyboardDrawing {
 
     private void hints(Canvas canvas, KeyboardLayout.Mode mode, KeyboardLayout.Key key) {
         if (KeyboardLayout.PERIOD.equals(key.code)) {
-            hint(canvas, key, "↑'", GESTURE_HINT_TOP);
-            hint(canvas, key, "↓,", GESTURE_HINT_BOTTOM);
+            hint(canvas, key, "↑'", GESTURE_HINT_CENTER, GESTURE_HINT_TOP);
+            hint(canvas, key, "↓,", GESTURE_HINT_CENTER, GESTURE_HINT_BOTTOM);
+            hint(canvas, key, "←!", GESTURE_HINT_LEFT, GESTURE_HINT_CENTER);
+            hint(canvas, key, "?→", GESTURE_HINT_RIGHT, GESTURE_HINT_CENTER);
         } else if (mode == KeyboardLayout.Mode.LETTERS && key.row == 0) {
             String symbol = KeyboardLayout.digitHint(key.code);
-            if (symbol != null) hint(canvas, key, symbol, GESTURE_HINT_TOP);
+            if (symbol != null) hint(canvas, key, symbol, DIGIT_HINT_X, GESTURE_HINT_TOP);
         }
     }
 
-    private void hint(Canvas canvas, KeyboardLayout.Key key, String label, float vertical) {
-        float x = (key.left + (key.right - key.left) * GESTURE_HINT_X) * cellWidth;
+    private void hint(Canvas canvas, KeyboardLayout.Key key, String label,
+            float horizontal, float vertical) {
+        float x = (key.left + (key.right - key.left) * horizontal) * cellWidth;
         text(canvas, label, x, (key.row + vertical) * rowHeight,
             GESTURE_HINT, cellSize * GESTURE_HINT_SIZE);
     }
@@ -131,6 +137,7 @@ final class KeyboardDrawing {
             case KeyboardLayout.SHIFT:
             case KeyboardLayout.BACKSPACE:
             case KeyboardLayout.MODE:
+            case KeyboardLayout.SETTINGS:
             case KeyboardLayout.ENTER:
             case KeyboardLayout.SPACE:
                 return true;
@@ -143,7 +150,8 @@ final class KeyboardDrawing {
         switch (code) {
             case KeyboardLayout.SHIFT: return shifted ? "⬆" : "⇧";
             case KeyboardLayout.BACKSPACE: return "⌫";
-            case KeyboardLayout.MODE: return mode == KeyboardLayout.Mode.LETTERS ? code : "ABC";
+            case KeyboardLayout.MODE: return mode == KeyboardLayout.Mode.LETTERS ? code : "☺";
+            case KeyboardLayout.SETTINGS: return "⚙";
             case KeyboardLayout.SPACE: return "space";
             case KeyboardLayout.ENTER: return "↵";
             default: return shifted ? code : code.toLowerCase(Locale.ROOT);

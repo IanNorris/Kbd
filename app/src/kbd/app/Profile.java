@@ -10,6 +10,9 @@ public final class Profile {
     public static final int DEFAULT_ROW = 54, MIN_ROW = 36, MAX_ROW = 76, MAX_GAP = 144;
     private static final String CURRENT = "current", COUNT = "count";
     private static final String COMMA_LEFT_OF_SPACE = "comma-left-of-space";
+    private static final String KEY_HAPTICS = "key-haptics";
+    private static final String ADDRESS_HISTORY = "address-history";
+    private static final String REMEMBER_ADDRESSES = "remember-addresses";
     private final SharedPreferences store;
 
     public Profile(Context context) {
@@ -24,6 +27,12 @@ public final class Profile {
     public String replay() { return store.getString("test" + current(), ""); }
     public boolean diagnostic() { return store.getBoolean("diagnostic", false); }
     public boolean commaLeftOfSpace() { return store.getBoolean(COMMA_LEFT_OF_SPACE, false); }
+    public boolean keyHaptics() { return store.getBoolean(KEY_HAPTICS, false); }
+    public void setKeyHaptics(boolean value) { store.edit().putBoolean(KEY_HAPTICS, value).apply(); }
+    public boolean rememberAddresses() { return store.getBoolean(REMEMBER_ADDRESSES, true); }
+    public void setRememberAddresses(boolean value) { store.edit().putBoolean(REMEMBER_ADDRESSES, value).apply(); }
+    public String addressHistory() { return store.getString(ADDRESS_HISTORY, ""); }
+    public void saveAddressHistory(String data) { store.edit().putString(ADDRESS_HISTORY, data).apply(); }
     public boolean autoCorrect() { return store.getBoolean("auto-correct", true); }
     public boolean incognito() { return store.getBoolean("incognito", false); }
 

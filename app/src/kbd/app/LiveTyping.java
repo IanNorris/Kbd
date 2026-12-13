@@ -30,7 +30,7 @@ final class LiveTyping {
         int padding = ui.dp(PAGE_PADDING_DP);
         page.setPadding(padding, padding, padding, padding);
         page.addView(controls(), MATCH_PARENT, ui.dp(CONTROLS_DP));
-        ui.add(page, ui.label("Flick the period down for a comma or up for an apostrophe.",
+        ui.add(page, ui.label("Flick the dot ↑ for an apostrophe, ↓ for a comma, → for ? or ← for !",
             15, Ui.MUTED), EDITOR_MARGIN_DP);
 
         EditText editor = editor();

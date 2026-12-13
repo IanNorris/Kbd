@@ -40,6 +40,6 @@ final class ShiftChord {
 
     private static boolean available(KeyPress shift) {
         return !shift.used && !shift.cursor && !shift.movedControl()
-            && shift.periodFlick() == null && !shift.periodSideways();
+            && shift.periodFlick() == null && !shift.periodDrag();
     }
 }

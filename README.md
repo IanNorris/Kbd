@@ -42,10 +42,10 @@ Use **Refine Shift and inner keys** to practise at your saved height and gap. Ei
 
 - Hold Space and drag left or right to move the cursor. A horizontal swipe also moves it.
 - Hold a number until the tick, then release for its corner symbol. **Hold 3 for £**. Slide to a different choice before lifting for fractions or other alternatives. You can also tap **?123** and then **£** at the left of the row with Backspace. Hold the backtick beside it for `~`.
-- In **Try keyboard** or another app, start on the dot. Tap for a period, flick down for a comma, or flick up for an apostrophe. Release to insert. Hold for the punctuation picker. Guided calibration accepts the dot picker for the question mark and disables flicks.
+- In **Try keyboard** or another app, start on the dot. Tap for a period. Flick **right for ?**, **left for !**, down for a comma or up for an apostrophe. Release to insert. Hold for the punctuation picker. Guided calibration accepts the dot picker for the question mark and disables flicks.
 - Turn on **Comma key left of Space** in Kbd settings for a small dedicated comma between **?123** and Space. The dot flick still works.
-- In prose, comma, full stop, question mark, exclamation mark, colon, semicolon and ellipsis add a space. Tap Space yourself and you still get one gap. Backspace removes just the gap, useful for a bare domain such as `example.com`. Digits keep `3.14`, `1,000` and `12:30` together. URL, email and password fields stay literal.
-- Hold Backspace to delete whole words with accelerating haptic feedback. Tap **Redo** in the suggestion row to restore them.
+- In prose, comma, full stop, question mark, exclamation mark, colon, semicolon and ellipsis add a space. Tap Space yourself and you still get one gap. Backspace removes just the gap, useful for a bare domain such as `example.com`. Digits keep `3.14`, `1,000` and `12:30` together. URL and email fields offer completions without automatic spaces or corrections. Passwords stay literal.
+- Backspace gives a haptic tick on tap and once per word during an accelerating hold. Enable **Haptic feedback on every key** for ordinary taps too. Both follow Android’s haptic settings. Tap **Redo** in the suggestion row to restore them.
 - Tap a suggestion to complete a word. Backspace immediately afterwards restores what you typed. The keyboard inserts a pending space before the next word.
 - The suggestion row searches the whole installed dictionary for words beginning with your letters. Try `probab` or `whipp`. Personal and contextual predictions also influence the order.
 - The optional word Markov model uses the preceding one or two words to rank both next words and partial completions. Try typing `on the other ` or `operating `. The predictions also use your own vocabulary and app history when learning is enabled.
@@ -56,14 +56,25 @@ Use **Refine Shift and inner keys** to practise at your saved height and gap. Ei
 - If ordinary suggestions run out, Kbd can suggest longer words despite several near misses. For ten or more typed letters it also weighs how far the taps landed from the intended keys relative to the word length. Try `docunetn` → `document` or `infprnarion` → `information`. These extra suggestions require a tap.
 - Touch position, dictionary frequency, character predictions and likely next words now compete when repairing a typo. A tap near the edge of a key can bring a likely short word into the centre, with the longer completion on the right. New guesses require a tap. The original stays on the left.
 - Space applies confident corrections. Immediate Backspace restores the exact original. Disable **Auto-correct on Space** in settings to keep tap-to-accept suggestions. Learned spellings stay unchanged on Space.
-- Hold **?123** for emoji. Double-tap Shift for caps lock.
+- Tap **?123** for symbols, tap the same corner again for emoji, then **ABC** for letters. Hold the mode key or tap the gear on the symbols page for settings. Double-tap Shift for caps lock.
 - Turn on **Show touch boundaries** to see where taps change from one key to another.
+
+### Emoji
+
+Tap **Search emoji** and use the small keyboard to search offline by English name or keyword. Try `uk`, `tears joy` or `thumbs up`. Only the chosen emoji reaches the app. **Browse** returns to the grid. The Favourites row shows up to 12 of your most used emoji, ranked again when you reopen the panel. Kbd hides this history and skips counting in Incognito, tests, previews and fields that disable personal learning.
+
+### Addresses and joined names
+
+- In a URL field or after `www.`, type `MyDoma` and choose **Domain**. The prefix stays in place. Tap the dot for endings such as **.com**, **.co.uk** and **.org**. Type `n` to narrow the list to endings such as **.net**. For a new bare domain in prose, Backspace removes the automatic sentence space after the dot.
+- Use Shift to start the next part of an identifier. Try choosing **Get**, pressing Shift, completing `Widg` to **Widget**, then pressing Shift and completing `Widt` to **Width**. This leaves `GetWidgetWidth` together. Press Space to finish. Immediate Backspace undoes the last choice.
+- **Remember domains and email addresses** is on by default. Kbd keeps up to 192 entries as plain text in app-private preferences, starting with the first use. It offers matches after two uses. Typing `@` can suggest a familiar domain while preserving the mailbox you just typed. Full mailbox suggestions are reserved for email fields and explicit `mailto:` links. Kbd leaves URL paths and queries out of this history.
+- Try learning in a normal app. Incognito, fields that prohibit learning, Kbd practice and tests including **Try keyboard** leave address history out. Disable the setting to pause use of the history. **Forget saved addresses** clears it after confirmation.
 
 ### On-device voice typing
 
 In an ordinary text field, tap the microphone at the right of the suggestion row. On first use, grant microphone permission and tap the mic again to start. Speak, then pause or tap the stop square. Kbd inserts the final result once. Tap the cross while finishing to discard it. Typing, moving the cursor or switching fields cancels the session.
 
-Kbd uses [Android's on-device speech recogniser](https://developer.android.com/reference/android/speech/SpeechRecognizer#createOnDeviceSpeechRecognizer(android.content.Context)) on Android 12 and later. It uses the device language. The microphone appears only if Android reports an on-device service. The service may also need an offline language download. Kbd has no online fallback and stores no audio. It excludes passwords, URL and email fields, selections, guided practice, measured tests and the standalone preview. Use **Try keyboard** to try dictation.
+Kbd uses [Android's on-device speech recogniser](https://developer.android.com/reference/android/speech/SpeechRecognizer#createOnDeviceSpeechRecognizer(android.content.Context)) on Android 12 and later. It uses the device language. If Android reports no on-device service, tapping the mic explains what is missing. In Kbd settings, **Voice typing** shows the provider and permission status. **Voice input settings** opens Android’s controls. The service may also need an offline language download. Kbd has no online fallback and stores no audio. It excludes passwords, URL and email fields, selections, guided practice, measured tests and the standalone preview. Use **Try keyboard** to try dictation. Inline autofill can temporarily take the place of the suggestion row.
 
 ### Learning and privacy
 
@@ -87,7 +98,7 @@ Only the APK build needs the Android SDK. The first build downloads three checks
 
 ## Offline character prediction
 
-The [character model experiment](design/characters.md) trains small English, technical and pooled models from local ZIM archives. Run `./replay-characters.sh MODEL.kch FILE.kbd` on Linux to compare spatial recognition with letter sequencing on the same taps. For Android, run `./train-characters.sh /path/to/zim private/characters` once in the training shell. The build packages only `mixed.kch`, `mixed.kwd` and the optional `mixed.kwm` from that directory. Older two-file packs still work. See the [word prediction evaluation](design/word-prediction.md) for measured results and limitations. Set `KBD_LANGUAGE_DIR` to select another complete model directory. Without the default pack, a build uses the built-in vocabulary and spelling rules. The live editor adds dictionary checks and undo to the character decoder. Guided calibration keeps measuring raw taps.
+The [character model experiment](design/characters.md) trains small English, technical and pooled models from local ZIM archives. Run `./replay-characters.sh MODEL.kch FILE.kbd` on Linux to compare spatial recognition with letter sequencing on the same taps. For Android, run `./train-characters.sh /path/to/zim private/characters` once in the training shell. Every APK includes the offline emoji catalogue. The build packages only `mixed.kch`, `mixed.kwd` and the optional `mixed.kwm` from that directory. Older two-file packs still work. See the [word prediction evaluation](design/word-prediction.md) for measured results and limitations. Set `KBD_LANGUAGE_DIR` to select another complete model directory. Without the default pack, a build uses the built-in vocabulary and spelling rules. The live editor adds dictionary checks and undo to the character decoder. Guided calibration keeps measuring raw taps.
 
 ## Scope
 
@@ -95,4 +106,4 @@ This is a portrait-first test build. It uses one English wide-Space preset, a va
 
 The [design](DESIGN.md) describes the broader product. Full layout editing, swipe-to-select deletion, custom language packs, personal corpus imports, long snippets, automatic missing-space reconstruction, encrypted backup and a Linux input method remain future work. Inline Android autofill is implemented and needs device testing with Proton Pass.
 
-See the [code map](CODEMAP.md) and [device test scenarios](design/prototype-checks.md). Original code is under the [MIT licence](LICENSE). AndroidX retains its own [licence and notices](THIRD_PARTY_NOTICES.txt).
+See the [code map](CODEMAP.md) and [device test scenarios](design/prototype-checks.md). Original code is under the [MIT licence](LICENSE). AndroidX and the Unicode data retain their own [licences and notices](THIRD_PARTY_NOTICES.txt).

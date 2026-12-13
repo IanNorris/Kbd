@@ -11,6 +11,8 @@ import java.util.Locale;
 import kbd.app.DiagnosticRecording;
 import kbd.app.TypingSession;
 import kbd.spatial.SpatialModel;
+import kbd.words.AddressBook;
+import kbd.words.AddressRecorder;
 import kbd.words.Edit;
 import kbd.words.Editor;
 import kbd.words.Predictor;
@@ -35,7 +37,10 @@ public final class Typing {
     private final boolean sensitive;
     private final boolean rawKeys;
     private final boolean literal;
-    private final boolean touchLearning;
+    private final boolean address;
+    private final boolean prose;
+    private AddressRecorder addresses;
+    private final boolean personalHistory;
     private final ArrayDeque<Integer> expectedSelections = new ArrayDeque<>();
     private boolean capsLock;
     private Boolean shiftOverride;
@@ -54,15 +59,20 @@ public final class Typing {
         int inputType = info == null ? InputType.TYPE_NULL : info.inputType;
         rawKeys = inputType == InputType.TYPE_NULL;
         sensitive = rawKeys || password(inputType);
-        this.literal = literal || sensitive || fieldPrefersLiteral(inputType);
+        boolean text = (inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT;
+        address = text && addressVariation(inputType);
+        prose = text && !sensitive && !literal && !address && test == null;
+        boolean suppressSuggestions = (inputType & InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0;
+        this.literal = literal || sensitive || !text || (!address && suppressSuggestions);
         int options = info == null ? 0 : info.imeOptions;
         this.test = this.literal ? null : test;
         boolean learn = test == null && !incognito && !sensitive
                 && (options & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) == 0;
-        touchLearning = learn && !this.literal;
+        personalHistory = learn && !this.literal;
         String appId = info == null ? null : info.packageName;
         editor = this.test != null && !incognito ? Editor.withPersonalHistory(predictor, appId)
                 : new Editor(predictor, appId, this.literal, learn);
+        editor.setAddressMode(address);
         selectionStart = info == null ? UNKNOWN_POSITION : info.initialSelStart;
         selectionEnd = info == null ? UNKNOWN_POSITION : info.initialSelEnd;
     }
@@ -92,6 +102,22 @@ public final class Typing {
     public void setAutoCorrect(boolean enabled) {
         editor.setAutoCorrect(enabled);
     }
+
+    void setAddressBook(AddressBook book) {
+        if (!personalHistory) book = null;
+        if (book != null) {
+            int variation = info.inputType & InputType.TYPE_MASK_VARIATION;
+            book.setOfferMailboxes(address && variation != InputType.TYPE_TEXT_VARIATION_URI);
+        }
+        editor.setAddressBook(book);
+        addresses = book == null ? null : new AddressRecorder(book);
+    }
+
+    void finishAddress() {
+        if (addresses != null) addresses.finish();
+    }
+
+    boolean allowsPersonalHistory() { return personalHistory; }
 
     public void moveCursor(int steps) {
         if (connection == null || steps == 0) {
@@ -149,7 +175,7 @@ public final class Typing {
         if (shiftOverride != null) {
             return shiftOverride;
         }
-        if (info == null || connection == null || literal) {
+        if (info == null || connection == null || literal || address) {
             return false;
         }
         int caps = info.inputType & CAPS_FLAGS;
@@ -178,6 +204,7 @@ public final class Typing {
 
     public void reset() {
         editor.reset();
+        if (addresses != null) addresses.reset();
         expectedSelections.clear();
         DiagnosticRecording recording = test == null ? null : test.recording();
         if (recording != null) recording.resetContext();
@@ -188,13 +215,14 @@ public final class Typing {
     }
 
     boolean canDictate() {
-        return connection != null && !literal && test == null && !selected();
+        return connection != null && prose && test == null && !selected();
     }
 
     void dictate(String transcript) {
         if (!canDictate()) return;
+        if (addresses != null) addresses.reset();
         String before = textBeforeCursor();
-        if (before == null) {
+        if (before == null || literal) {
             directCommit(transcript);
         } else {
             apply(before, editor.dictate(before, transcript));
@@ -204,7 +232,7 @@ public final class Typing {
     }
 
     public boolean canLearnTouches() {
-        return connection != null && touchLearning && !selected();
+        return connection != null && personalHistory && !selected();
     }
 
     public boolean willUndoCompletion() {
@@ -245,7 +273,7 @@ public final class Typing {
             return;
         }
         // Avoid a second InputConnection round trip on ordinary letter taps.
-        boolean separator = !literal && Editor.isSpacingPunctuation(text) && whitespaceAfterCursor();
+        boolean separator = !literal && !address && Editor.isSpacingPunctuation(text) && whitespaceAfterCursor();
         apply(before, editor.type(before, text, map, x, y, separator));
     }
 
@@ -293,11 +321,13 @@ public final class Typing {
         if (info != null && (info.imeOptions & EditorInfo.IME_FLAG_NO_ENTER_ACTION) == 0) {
             int action = info.imeOptions & EditorInfo.IME_MASK_ACTION;
             if (info.actionLabel != null && connection.performEditorAction(info.actionId)) {
+                finishAddress();
                 reset();
                 return;
             }
             if (action != EditorInfo.IME_ACTION_NONE && action != EditorInfo.IME_ACTION_UNSPECIFIED
                     && connection.performEditorAction(action)) {
+                finishAddress();
                 reset();
                 return;
             }
@@ -329,6 +359,7 @@ public final class Typing {
             expectSelection(edit.remove, edit.insert.length());
             // Android can reject either half of a replacement. Only completed edits count.
             if (test != null) test.record(before, edit);
+            if (addresses != null) addresses.record(before, edit);
         } finally {
             connection.endBatchEdit();
         }
@@ -371,6 +402,10 @@ public final class Typing {
             lastShift = 0;
         } else {
             shiftOverride = !shifted();
+            if (shiftOverride && !literal && !selected()) {
+                String before = textBeforeCursor();
+                if (before != null) editor.shiftBoundary(before);
+            }
             lastShift = now;
         }
     }
@@ -412,11 +447,9 @@ public final class Typing {
                 || (inputClass == InputType.TYPE_CLASS_NUMBER && variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD);
     }
 
-    private static boolean fieldPrefersLiteral(int type) {
+    private static boolean addressVariation(int type) {
         int variation = type & InputType.TYPE_MASK_VARIATION;
-        return (type & InputType.TYPE_MASK_CLASS) != InputType.TYPE_CLASS_TEXT
-                || (type & InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0
-                || variation == InputType.TYPE_TEXT_VARIATION_URI
+        return variation == InputType.TYPE_TEXT_VARIATION_URI
                 || variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
                 || variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS;
     }

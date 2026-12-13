@@ -12,6 +12,7 @@ final class KeyboardLayout {
     static final String SHIFT = "Shift";
     static final String BACKSPACE = "Backspace";
     static final String MODE = "?123";
+    static final String SETTINGS = "Settings";
     static final String SPACE = "Space";
     static final String COMMA = ",";
     static final String PERIOD = ".";
@@ -19,8 +20,19 @@ final class KeyboardLayout {
     static final String GAP = "Gap";
     // Align the comma edge with the diagnostic overlay's eighth-key sampling grid.
     private static final float COMMA_KEY_WIDTH = 0.75f;
+    private static final float SETTINGS_KEY_WIDTH = 1f;
 
-    enum Mode { LETTERS, SYMBOLS, EMOJI }
+    enum Mode {
+        LETTERS, SYMBOLS, EMOJI;
+
+        Mode next() {
+            switch (this) {
+                case LETTERS: return SYMBOLS;
+                case SYMBOLS: return EMOJI;
+                default: return LETTERS;
+            }
+        }
+    }
 
     static final class Key {
         final String code;
@@ -53,23 +65,14 @@ final class KeyboardLayout {
         {"$"}, {"%"}, {"^"}, {"&"}, {"*"}, {"("}
     };
 
-    private static final String[][] EMOJI_ROWS = {
-        {"😀", "😂", "🥹", "😍", "🥳", "😎", "🤔", "🙃", "😅", "😴"},
-        {"👍", "👎", "👏", "🙌", "🙏", "👋", "✌️", "💪", "🤝", "🫶"},
-        {"❤️", "🧡", "💛", "💚", "💙", "💜", "🔥", "✨", "🎉"},
-        {"💯", "⭐", "☀️", "🌙", "🌈", "🐱", "🐶", "🍕", BACKSPACE},
-        null
-    };
-
     private static final List<Key> LETTERS = build(null, false);
     private static final List<Key> LETTERS_WITH_COMMA = build(null, true);
     private static final List<Key> SYMBOLS = build(SYMBOL_ROWS, false);
-    private static final List<Key> EMOJI = build(EMOJI_ROWS, false);
 
     static List<Key> keys(Mode mode, boolean commaLeftOfSpace) {
         switch (mode) {
             case SYMBOLS: return SYMBOLS;
-            case EMOJI: return EMOJI;
+            case EMOJI: return Collections.emptyList();
             default: return commaLeftOfSpace ? LETTERS_WITH_COMMA : LETTERS;
         }
     }
@@ -145,9 +148,14 @@ final class KeyboardLayout {
             int column = columns[row]++;
             String code = rows == null || rows[row] == null ? geometry.name : rows[row][column];
             float left = geometry.left;
-            if (commaLeftOfSpace && SPACE.equals(code)) {
-                keys.add(new Key(COMMA, left, left + COMMA_KEY_WIDTH, row));
-                left += COMMA_KEY_WIDTH;
+            if (SPACE.equals(code)) {
+                if (rows == SYMBOL_ROWS) {
+                    keys.add(new Key(SETTINGS, left, left + SETTINGS_KEY_WIDTH, row));
+                    left += SETTINGS_KEY_WIDTH;
+                } else if (commaLeftOfSpace) {
+                    keys.add(new Key(COMMA, left, left + COMMA_KEY_WIDTH, row));
+                    left += COMMA_KEY_WIDTH;
+                }
             }
             keys.add(new Key(code, left, geometry.left + geometry.width, row));
         }

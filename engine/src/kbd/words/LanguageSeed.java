@@ -42,7 +42,7 @@ final class LanguageSeed {
             + "password patch path pixel platform pointer port process protocol Python query RAM "
             + "reboot repository request response retry router runtime Rust script SDK server session "
             + "shell socket SQL stack state storage string syscall system terminal thread token "
-            + "TTY tty TCP Ubuntu Unicode URL USB user UTF-8 variable virtual VM Wi-Fi window XML";
+            + "TTY tty TCP Ubuntu Unicode URL USB user UTF-8 variable virtual VM Wi-Fi window XML domain widget width height";
 
     static final String[] GENERAL_SENTENCES = {
         "I am happy to help", "I am going to work", "I am here for you", "I am ready",

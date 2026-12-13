@@ -34,6 +34,7 @@ The engine under `engine/src` has no Android imports. The input method and setup
 
 - [KeyboardService](app/src/kbd/ime/KeyboardService.java) coordinates Android input sessions, the active map, deferred repairs, word history and autofill. [SuggestionRow](app/src/kbd/ime/SuggestionRow.java) displays three single-line slots and Redo.
 - [VoiceInput](app/src/kbd/ime/VoiceInput.java) owns one on-device recognition session. [MicrophonePermission](app/src/kbd/app/MicrophonePermission.java) requests microphone access from a foreground activity. [MicrophoneButton](app/src/kbd/ime/MicrophoneButton.java) shows the available action inside the right suggestion slot.
+- [VoiceSettings](app/src/kbd/app/VoiceSettings.java) reports on-device recognition availability and microphone permission, and links to Android voice settings.
 - [VoiceInputTest](app/voice-test/kbd/ime/VoiceInputTest.java) exercises permission, cancellation, timeout and stale callbacks with isolated Android test doubles. Only the JVM voice test compiles these doubles.
 - [InputView](app/src/kbd/ime/InputView.java) reserves the overlapping portion of Android's navigation bar below the IME's calibrated keyboard and manual gap. [BottomClearance](app/src/kbd/ime/BottomClearance.java) calculates the overlap from window and input edges.
 - The [keyboard view map](design/keys-map.md) covers drawing, touches, cursor dragging, the long-press picker and the inline autofill host.
@@ -67,5 +68,7 @@ The [training and evaluation guide](design/characters.md) describes the pipeline
 | [compile-engine.sh](scripts/compile-engine.sh) | Compiles the Java engine and desktop CLIs for training and both replay scripts |
 
 ## Build and verification
+
+[scripts/emoji-catalogue.py](scripts/emoji-catalogue.py) generates [emoji.tsv](app/assets/emoji.tsv) from checksum-pinned Unicode Emoji 16.0 and CLDR 47 English annotations. Run `python3 scripts/emoji-catalogue.py DIRECTORY` with `emoji-test.txt`, `annotations.xml` and `derived.xml` from the [listed sources](THIRD_PARTY_NOTICES.txt).
 
 [AndroidManifest.xml](app/AndroidManifest.xml) registers the launcher and bound input method. [ime.xml](app/res/xml/ime.xml) declares English and inline suggestions. [build.sh](build.sh) compiles, packages, signs and verifies the APK. [scripts/env.sh](scripts/env.sh) configures the SDK and temp paths, and [scripts/dependencies.sh](scripts/dependencies.sh) pins the AndroidX inputs. [test.sh](test.sh) discovers standalone JVM test entry points in the engine and keyboard tests. [replay.sh](replay.sh) compiles and invokes the Linux CLI.

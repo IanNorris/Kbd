@@ -26,6 +26,17 @@ public final class Setup extends Activity {
     private Profile profile;
     private boolean atHome;
     private Runnable pageBack;
+    private VoiceSettings voiceSettings;
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (Intent.ACTION_APPLICATION_PREFERENCES.equals(intent.getAction())) home();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (atHome && voiceSettings != null) voiceSettings.refresh();
+    }
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -160,19 +171,37 @@ public final class Setup extends Activity {
         ui.add(body, setting("Show touch boundaries", profile.diagnostic(), profile::setDiagnostic), 10);
         ui.add(body, setting("Comma key left of Space", profile.commaLeftOfSpace(),
             profile::setCommaLeftOfSpace), 0);
+        ui.add(body, setting("Haptic feedback on every key", profile.keyHaptics(), profile::setKeyHaptics), 0);
+        ui.add(body, ui.label("Delete always gives feedback when Android haptics are enabled.", 14, Ui.MUTED), 2);
         ui.add(body, setting("Auto-correct on Space", profile.autoCorrect(), profile::setAutoCorrect), 0);
         ui.add(body, ui.label("For corrections, the middle shows the suggestion and the left keeps your spelling. Backspace undoes a correction.", 14, Ui.MUTED), 2);
         ui.add(body, setting("Incognito · pause word learning", profile.incognito(), profile::setIncognito), 0);
+        ui.add(body, setting("Remember domains and email addresses", profile.rememberAddresses(),
+            profile::setRememberAddresses), 0);
+        ui.add(body, ui.label("After two uses Kbd can suggest addresses on this device. Incognito pauses this history.", 14, Ui.MUTED), 2);
+        ui.add(body, ui.button("Forget saved addresses", false, this::forgetAddresses), 8);
+        voiceSettings = new VoiceSettings(this, ui, body);
         ui.add(body, ui.label("Android keyboard", 20, Ui.TEXT), 18);
         ui.add(body, ui.label("Select Kbd for guided practice and testing. You can preview the keys before enabling Kbd.", 14, Ui.MUTED), 6);
         ui.add(body, ui.button("1   Enable Kbd in Android", false, this::enableKeyboard), 14);
         ui.add(body, ui.button("2   Choose keyboard", false, this::chooseKeyboard), 8);
         ui.add(body, ui.button("Preview without enabling", false, () -> new Sandbox(this).start()), 8);
-        ui.add(body, ui.label("Hold Space and drag to move the cursor. Flick the dot down for a comma or up for an apostrophe. Hold ?123 for emoji.", 14, Ui.MUTED), 18);
+        ui.add(body, ui.label("Hold Space and drag to move the cursor. Flick the dot down for a comma or up for an apostrophe. Flick right for ? and left for !. Tap ?123 twice for emoji. Hold it for settings.", 14, Ui.MUTED), 18);
         ScrollView scroll = new ScrollView(this);
         scroll.addView(body);
         show(scroll);
         atHome = true;
+    }
+
+    private void forgetAddresses() {
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("Forget saved addresses?")
+            .setMessage("This clears the domains and email addresses Kbd has learned.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Forget", (dialog, which) -> {
+                profile.saveAddressHistory("");
+                Toast.makeText(this, "Saved addresses cleared", Toast.LENGTH_SHORT).show();
+            }).show();
     }
 
     private Switch setting(String name, boolean value, java.util.function.Consumer<Boolean> change) {

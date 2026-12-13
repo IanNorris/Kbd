@@ -12,6 +12,7 @@ import kbd.app.TypingSession;
 import kbd.app.Profile;
 import kbd.app.Ui;
 import kbd.keys.KeyboardView;
+import kbd.words.AddressBook;
 import kbd.words.Predictor;
 import kbd.spatial.SpatialModel;
 import kbd.spatial.RepairTracker;
@@ -25,7 +26,8 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     private Predictor predictor;
     private Typing typing;
     private VoiceInput voice;
-    private boolean voiceAvailable;
+    private AddressBook addresses;
+    private String loadedAddresses;
     private PracticeSession practice;
     private TypingSession test;
     private boolean practiceConnected;
@@ -64,6 +66,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         root.addView(autofill, MATCH_PARENT, ui.dp(Ui.STRIP_DP));
         board = new KeyboardView(this);
         board.setListener(this);
+        board.setPanelListener(voice::cancel);
         bindDiagnosticTouches();
         gap = new View(this);
         root.addView(board);
@@ -74,6 +77,8 @@ public final class KeyboardService extends InputMethodService implements Keyboar
 
     private void loadLayout() {
         board.setTraining(practice != null);
+        board.setKeyHaptics(profile.keyHaptics());
+        board.setEmojiLearning(typing != null && typing.allowsPersonalHistory() && !profile.incognito());
         Ui ui = new Ui(this);
         if (practice != null) {
             ui.sizeBoard(board, gap, practice.row(), practice.gap());
@@ -98,6 +103,8 @@ public final class KeyboardService extends InputMethodService implements Keyboar
 
     @Override public void onStartInput(EditorInfo info, boolean restarting) {
         voice.cancel();
+        if (typing != null && !restarting) finishAddress();
+        saveAddresses();
         super.onStartInput(info, restarting);
         if (test != null) test.connected(false);
         test = TypingSession.match(this, info);
@@ -113,9 +120,23 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         if (board != null) board.reset();
         typing = practice == null && info != null
             ? new Typing(getCurrentInputConnection(), info, predictor, profile.incognito(), false, test) : null;
+        refreshAddressBook();
+        if (board != null) board.setEmojiLearning(typing != null && typing.allowsPersonalHistory());
         if (typing != null) typing.setAutoCorrect(profile.autoCorrect());
         if (test != null && isInputViewShown()) test.connected(true);
         render();
+    }
+
+    private void refreshAddressBook() {
+        if (typing != null && typing.allowsPersonalHistory() && profile.rememberAddresses() && !profile.incognito()) {
+            loadedAddresses = profile.addressHistory();
+            addresses = AddressBook.decode(loadedAddresses);
+            typing.setAddressBook(addresses);
+        } else {
+            addresses = null;
+            loadedAddresses = null;
+            if (typing != null) typing.setAddressBook(null);
+        }
     }
 
     @Override public void onUpdateSelection(int oldStart, int oldEnd, int start, int end,
@@ -134,8 +155,8 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     @Override public void onStartInputView(EditorInfo info, boolean restarting) {
         voice.cancel();
         super.onStartInputView(info, restarting);
-        // Service availability is a platform query. Keep it off the keystroke path.
-        voiceAvailable = voice.available();
+        if (addresses == null || profile.incognito() || !profile.rememberAddresses()
+                || !profile.addressHistory().equals(loadedAddresses)) refreshAddressBook();
         connectSession(true);
         if (board != null) loadLayout();
     }
@@ -149,6 +170,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
 
     @Override public void onFinishInput() {
         voice.cancel();
+        finishAddress();
         connectSession(false);
         practice = null;
         test = null;
@@ -160,6 +182,8 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         typing = null;
         render();
         persist();
+        addresses = null;
+        loadedAddresses = null;
         super.onFinishInput();
     }
 
@@ -173,19 +197,22 @@ public final class KeyboardService extends InputMethodService implements Keyboar
 
     @Override public void onWindowHidden() {
         voice.cancel();
+        finishAddress();
         connectSession(false);
-        if (board != null && practice != null) board.reset();
+        if (board != null) board.reset();
         persist();
         super.onWindowHidden();
     }
 
     @Override public void onDestroy() {
         voice.cancel();
+        finishAddress();
+        persist();
         super.onDestroy();
     }
 
     private boolean canDictate() {
-        return voiceAvailable && practice == null && test == null && typing != null && typing.canDictate();
+        return practice == null && test == null && typing != null && typing.canDictate();
     }
 
     private void toggleVoice() {
@@ -199,7 +226,23 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         render();
     }
 
+    private void finishAddress() {
+        if (typing != null) typing.finishAddress();
+    }
+
+    private void saveAddresses() {
+        if (addresses == null || !profile.rememberAddresses() || profile.incognito()) return;
+        // A settings change may have cleared the stored history while this editor was hidden.
+        if (!profile.addressHistory().equals(loadedAddresses)) return;
+        String updated = addresses.encode();
+        if (!updated.equals(loadedAddresses)) {
+            profile.saveAddressHistory(updated);
+            loadedAddresses = updated;
+        }
+    }
+
     private void persist() {
+        saveAddresses();
         if (!dirty) return;
         getSharedPreferences(LANGUAGE, MODE_PRIVATE).edit().putString(MODEL, predictor.encode()).apply();
         dirty = false;

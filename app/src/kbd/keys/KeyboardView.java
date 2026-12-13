@@ -1,13 +1,16 @@
 package kbd.keys;
 
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Canvas;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
-import android.view.View;
+import android.widget.FrameLayout;
 import java.util.List;
+import kbd.app.Setup;
 import kbd.spatial.SpatialModel;
 
-public final class KeyboardView extends View {
+public final class KeyboardView extends FrameLayout {
     public interface Listener {
         // Tap coordinates are in layout units. Synthetic literals carry NaN for both axes.
         void key(String key, float x, float y);
@@ -24,19 +27,29 @@ public final class KeyboardView extends View {
 
     private DiagnosticListener diagnosticListener;
     private Listener listener;
+    private Runnable panelListener;
     private SpatialModel model;
     private KeyboardLayout.Mode mode = KeyboardLayout.Mode.LETTERS;
+    private EmojiPanel emojiPanel;
     private boolean training;
     private boolean commaLeftOfSpace;
     private boolean shifted;
     private boolean diagnostic;
+    private boolean keyHaptics;
+    private boolean emojiLearning;
 
     public KeyboardView(Context context) {
         super(context);
+        setWillNotDraw(false);
+        // A second pointer in a board gesture must not enter the newly opened emoji panel.
+        setMotionEventSplittingEnabled(false);
     }
 
     public void setListener(Listener listener) {
-        if (this.listener != listener) touches.cancel();
+        if (this.listener != listener) {
+            if (mode == KeyboardLayout.Mode.EMOJI) reset();
+            else touches.cancel();
+        }
         this.listener = listener;
     }
 
@@ -70,11 +83,25 @@ public final class KeyboardView extends View {
         invalidate();
     }
 
+    public void setKeyHaptics(boolean enabled) {
+        keyHaptics = enabled;
+        updateEmojiPreferences();
+    }
+
+    public void setEmojiLearning(boolean enabled) {
+        emojiLearning = enabled;
+        updateEmojiPreferences();
+    }
+
+    private void updateEmojiPreferences() {
+        if (mode == KeyboardLayout.Mode.EMOJI) {
+            emojiPanel.updatePreferences(emojiLearning, keyHaptics);
+        }
+    }
+
     public void reset() {
-        touches.cancel();
-        mode = KeyboardLayout.Mode.LETTERS;
+        showMode(KeyboardLayout.Mode.LETTERS);
         drawing.invalidateBoundaries();
-        invalidate();
     }
 
     @Override
@@ -86,8 +113,13 @@ public final class KeyboardView extends View {
         diagnosticListener = listener;
     }
 
+    public void setPanelListener(Runnable listener) {
+        panelListener = listener;
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        if (mode == KeyboardLayout.Mode.EMOJI) return true;
         if (diagnosticListener != null) reportPointer(event);
         return touches.handle(event);
     }
@@ -135,7 +167,7 @@ public final class KeyboardView extends View {
 
     @Override
     protected void onDetachedFromWindow() {
-        touches.cancel();
+        reset();
         super.onDetachedFromWindow();
     }
 
@@ -190,17 +222,69 @@ public final class KeyboardView extends View {
     void tap(KeyPress press) {
         if (KeyboardLayout.MODE.equals(press.code)) {
             if (training) sendKey(press.code, press.x, press.y);
-            else mode = mode == KeyboardLayout.Mode.LETTERS
-                ? KeyboardLayout.Mode.SYMBOLS : KeyboardLayout.Mode.LETTERS;
+            else {
+                gestureHaptic(HapticFeedbackConstants.KEYBOARD_TAP);
+                showMode(mode.next());
+            }
             return;
         }
+        if (KeyboardLayout.SETTINGS.equals(press.code)) {
+            gestureHaptic(HapticFeedbackConstants.KEYBOARD_TAP);
+            openSettings();
+            return;
+        }
+        if (KeyboardLayout.BACKSPACE.equals(press.code)) backspaceHaptic();
+        else gestureHaptic(HapticFeedbackConstants.KEYBOARD_TAP);
         performClick();
         sendKey(press.code, press.x, press.y);
     }
 
-    void showEmoji() {
-        mode = mode == KeyboardLayout.Mode.EMOJI
-            ? KeyboardLayout.Mode.LETTERS : KeyboardLayout.Mode.EMOJI;
+    void gestureHaptic(int feedback) {
+        if (keyHaptics && !training) performHapticFeedback(feedback);
+    }
+
+    void backspaceHaptic() {
+        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+    }
+
+    void openSettings() {
+        if (training) return;
+        boolean alreadyLetters = mode == KeyboardLayout.Mode.LETTERS;
+        reset();
+        if (alreadyLetters) notifyPanelListener();
+        getContext().startActivity(new Intent(getContext(), Setup.class)
+            .setAction(Intent.ACTION_APPLICATION_PREFERENCES)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+    }
+
+    private void showMode(KeyboardLayout.Mode next) {
+        touches.cancel();
+        boolean changed = mode != next;
+        if (mode == KeyboardLayout.Mode.EMOJI) {
+            emojiPanel.close();
+            emojiPanel.setVisibility(GONE);
+        }
+        mode = next;
+        if (mode == KeyboardLayout.Mode.EMOJI) {
+            if (emojiPanel == null) {
+                emojiPanel = new EmojiPanel(getContext(), this::emitEmoji,
+                    () -> showMode(KeyboardLayout.Mode.LETTERS), this::openSettings);
+                emojiPanel.setSearchListener(this::notifyPanelListener);
+                addView(emojiPanel, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+            }
+            emojiPanel.open(emojiLearning, keyHaptics);
+            emojiPanel.setVisibility(VISIBLE);
+        }
+        invalidate();
+        if (changed) notifyPanelListener();
+    }
+
+    private void notifyPanelListener() {
+        if (panelListener != null) panelListener.run();
+    }
+
+    private void emitEmoji(String key) {
+        if (mode == KeyboardLayout.Mode.EMOJI) syntheticKey(key);
     }
 
     void syntheticKey(String key) {

@@ -49,6 +49,8 @@ final class Sandbox implements KeyboardView.Listener {
         keyboard.setModel(visibleMap);
         keyboard.setDiagnostic(profile.diagnostic());
         keyboard.setCommaLeftOfSpace(profile.commaLeftOfSpace());
+        keyboard.setKeyHaptics(profile.keyHaptics());
+        keyboard.setEmojiLearning(false);
         keyboard.setListener(this);
         LinearLayout page = buildPage();
         activity.show(page);

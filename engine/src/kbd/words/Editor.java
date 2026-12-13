@@ -22,6 +22,9 @@ public final class Editor {
     private final Set<String> dismissedCorrections = new HashSet<>();
     private final TouchWord touches = new TouchWord();
     private boolean autoCorrect = true;
+    private boolean addressMode;
+    private AddressBook addressBook;
+    private int shiftedSegment = -1;
     private String expectedTail;
     private int ownedLength;
     private boolean pendingSpace;
@@ -52,8 +55,40 @@ public final class Editor {
 
     public void setAutoCorrect(boolean enabled) { autoCorrect = enabled; }
 
+    public void setAddressMode(boolean enabled) {
+        if (addressMode != enabled) {
+            addressMode = enabled;
+            reset();
+        }
+    }
+
+    public void setAddressBook(AddressBook book) { addressBook = book; }
+
+    /** A deliberate Shift can begin another word in the same identifier or address label. */
+    public void shiftBoundary(String beforeCursor) {
+        align(beforeCursor);
+        if (literal || generatedSpace) return;
+        int boundary = JoinedToken.shiftPosition(beforeCursor);
+        if (boundary < 0) return;
+        shiftedSegment = boundary;
+        pendingSpace = false;
+        lesson = null;
+        touches.clear();
+        expectedTail = beforeCursor.substring(Math.max(0, beforeCursor.length() - CONTEXT_LIMIT));
+    }
+
     public String[] suggestions(String beforeCursor) {
+        JoinedToken joined = joinedToken(beforeCursor);
+        if (joined != null) return joined.options(predictor, appId, personal, addressBook).slots;
         return offers(beforeCursor).slots;
+    }
+
+    private JoinedToken joinedToken(String beforeCursor) {
+        if (literal) return null;
+        int boundary = matches(beforeCursor) ? shiftedSegment : -1;
+        JoinedToken joined = JoinedToken.find(beforeCursor, addressMode, boundary, addressBook);
+        // A familiar mixed-case name can occur in ordinary prose. Manual Shift still joins it.
+        return joined != null && (boundary >= 0 || !joined.isKnownWord(predictor, personal)) ? joined : null;
     }
 
     private Suggestions offers(String beforeCursor) {
@@ -123,7 +158,8 @@ public final class Editor {
                                  boolean whitespaceAfter) {
         int remove = previousGeneratedSpace ? SPACE.length() : 0;
         String context = beforeCursor.substring(0, beforeCursor.length() - remove);
-        generatedSpace = !whitespaceAfter && !Punctuation.insideAddress(context, text);
+        generatedSpace = !whitespaceAfter && !addressMode && !Punctuation.insideAddress(context, text)
+                && !JoinedToken.continuesAddressWithDot(context, text, addressBook);
         return apply(beforeCursor, new Edit(remove, generatedSpace ? text + SPACE : text), true);
     }
 
@@ -155,6 +191,8 @@ public final class Editor {
         if (index < 0 || index >= SUGGESTION_SLOTS || literal) {
             return Edit.NONE;
         }
+        JoinedToken joined = joinedToken(beforeCursor);
+        if (joined != null) return acceptJoined(beforeCursor, index, joined);
         Suggestions offers = offers(beforeCursor);
         String choice = offers.slots[index];
         if (choice.isEmpty()) {
@@ -181,6 +219,21 @@ public final class Editor {
         reverseOwnedLength = ownedLength;
         pendingSpace = true;
         return apply(beforeCursor, edit, true);
+    }
+
+    private Edit acceptJoined(String beforeCursor, int index, JoinedToken joined) {
+        JoinedToken.Options offers = joined.options(predictor, appId, personal, addressBook);
+        String choice = offers.slots[index];
+        if (choice.isEmpty()) return Edit.NONE;
+        clearEditActions();
+        touches.clear();
+        confirmLesson();
+        int remove = offers.remove[index];
+        String prefix = beforeCursor.substring(beforeCursor.length() - remove);
+        reverseLanguageEdit = new Edit(choice.length(), prefix, Edit.Event.SUGGESTION_UNDO);
+        reverseOwnedLength = ownedLength;
+        return apply(beforeCursor, new Edit(remove, choice, Edit.Event.SUGGESTION, false,
+                index == CENTRE_SLOT), true);
     }
 
     public Edit backspace(String beforeCursor) {
@@ -253,10 +306,12 @@ public final class Editor {
         clearEditActions();
         expectedTail = null;
         ownedLength = 0;
+        shiftedSegment = -1;
         lesson = null;
     }
 
     private Edit endWord(String beforeCursor) {
+        if (joinedToken(beforeCursor) != null) return apply(beforeCursor, new Edit(0, SPACE), true);
         String prefix = WordText.prefix(beforeCursor);
         String folded = WordText.fold(prefix);
         // A capital inside a sentence often signals a name missing from the lexicon.
@@ -293,7 +348,7 @@ public final class Editor {
     }
 
     private void stage(String beforeCursor, int prefixLength, String text) {
-        if (!learn || prefixLength > ownedLength) {
+        if (!learn || addressMode || prefixLength > ownedLength) {
             return;
         }
         String prior = beforeCursor.substring(0, beforeCursor.length() - prefixLength);
@@ -336,6 +391,13 @@ public final class Editor {
 
     private Edit apply(String beforeCursor, Edit edit, boolean ownedInsert) {
         String edited = beforeCursor.substring(0, beforeCursor.length() - edit.remove) + edit.insert;
+        if (shiftedSegment >= 0) {
+            int tokenStart = JoinedToken.start(beforeCursor);
+            if (tokenStart + shiftedSegment > beforeCursor.length() - edit.remove
+                    || tokenStart != JoinedToken.start(edited)) {
+                shiftedSegment = -1;
+            }
+        }
         ownedLength = ownedInsert ? Math.max(0, ownedLength - edit.remove) + edit.insert.length()
                 : edit.insert.isEmpty() ? Math.max(0, ownedLength - edit.remove) : 0;
         ownedLength = Math.min(ownedLength, CONTEXT_LIMIT);

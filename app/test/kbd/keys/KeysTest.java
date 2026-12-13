@@ -11,6 +11,7 @@ public final class KeysTest {
     public static void main(String[] args) {
         layout();
         commaLayout();
+        modeCycle();
         punctuation();
         punctuationOrigins();
         cursor();
@@ -37,7 +38,12 @@ public final class KeysTest {
         expect("Enter", hit(9.5f, 4.5f));
         expect(null, hit(4f, 5f));
         expect("@", hit(KeyboardLayout.Mode.SYMBOLS, 0.5f, 1.5f));
-        expect("😀", hit(KeyboardLayout.Mode.EMOJI, 0.5f, 0.5f));
+        expect("?123", hit(KeyboardLayout.Mode.SYMBOLS, 0.5f, 4.5f));
+        expect("Settings", hit(KeyboardLayout.Mode.SYMBOLS, 1f, 4.5f));
+        expect("Settings", hit(KeyboardLayout.Mode.SYMBOLS, 1.99f, 4.5f));
+        expect("Space", hit(KeyboardLayout.Mode.SYMBOLS, 2f, 4.5f));
+        expect(",", hit(KeyboardLayout.Mode.SYMBOLS, 8f, 4.5f));
+        expect(null, hit(KeyboardLayout.Mode.EMOJI, 0.5f, 0.5f));
     }
 
     private static void commaLayout() {
@@ -64,11 +70,17 @@ public final class KeysTest {
         expect("Z", resolved(keys, model, 1.75f, 4.1f));
     }
 
+    private static void modeCycle() {
+        expect(KeyboardLayout.Mode.SYMBOLS, KeyboardLayout.Mode.LETTERS.next());
+        expect(KeyboardLayout.Mode.EMOJI, KeyboardLayout.Mode.SYMBOLS.next());
+        expect(KeyboardLayout.Mode.LETTERS, KeyboardLayout.Mode.EMOJI.next());
+    }
+
     private static void punctuation() {
         KeyPress press = period();
         expect(false, periodSample(press, 8.56f, 4.59f));
         expect(null, press.periodFlick());
-        expect(false, press.periodSideways());
+        expect(false, press.periodDrag());
         expect(".", press.code);
 
         press = press(8.55f, 4.88f, ".");
@@ -83,9 +95,21 @@ public final class KeysTest {
 
         press = period();
         expect(false, periodSample(press, 8.8f, 4.72f));
-        expect(false, press.periodSideways());
-        expect(false, periodSample(press, 9.1f, 4.6f));
-        expect(true, press.periodSideways());
+        expect(false, press.periodDrag());
+        expect(true, periodSample(press, 9.1f, 4.6f));
+        expect("?", press.periodFlick());
+        expect(false, periodSample(press, 8.5f, 4.2f));
+        expect("?", press.periodFlick());
+
+        press = period();
+        expect(true, periodSample(press, 8.08f, 4.55f));
+        expect("!", press.periodFlick());
+
+        press = period();
+        expect(false, periodSample(press, 8.8f, 4.74f));
+        expect(false, periodSample(press, 8.92f, 4.83f));
+        expect(null, press.periodFlick());
+        expect(true, press.periodDrag());
 
         press = period();
         press.move(8.65f, 4.62f);

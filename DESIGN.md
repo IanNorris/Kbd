@@ -21,7 +21,7 @@ The first test participant uses a Pixel 8 Pro, watches the middle suggestion and
 - A short Backspace tap otherwise deletes one character. A hold deletes a whole word, gives one haptic pulse, waits, deletes the next word with another pulse, then accelerates. Redo restores the entire deletion gesture in one action. Tune the delays on the phone.
 - Consider the last three or four words together. How much already committed text may change automatically is still open.
 - Adapt correction confidence using touch location, word and prefix familiarity, context and pace relative to the user's baseline. Fast typing can still contain unusual words. Undoing a correction should discourage repeating it.
-- In URL and email fields keep the spatial model and greatly reduce automatic correction. A familiar near miss such as `goofle` might merit correction. Preserve an unfamiliar joined name such as `webuyanycar`. Explore opt-in suggestions for individual words within a joined domain, preserving separators and spelling elsewhere. Code entry is infrequent and often uses title case.
+- Retain spatial decoding in URL and email fields and require a tap to complete an address. Preserve earlier segments and separators. Offer familiar domains after @ and suffixes after a dot. In identifiers, Shift starts another capitalised segment without inserting a space. Manual Space ends the identifier.
 
 ## Feature priorities
 
@@ -31,7 +31,7 @@ These reflect the agreed first checklist with the later Backspace preference tak
 | --- | --- | --- | --- |
 | Editing | Tap and hold behavior and Redo above, swipe left from Backspace to select for deletion, horizontal spacebar cursor movement, double-tap Shift for caps lock | Shift with cursor movement for selection, swipe from Shift to capitalize, glide typing | Vertical cursor movement, double-space period, general undo/redo gestures |
 | Layout | Adjustable height, vertical position, spacing, padding and individual key sizes, adjustable spacebar width and position, adjustable Shift and Backspace widths, number row, punctuation beside Space, customizable long-press symbols, vibration strength and duration, configuration import/export | Fully custom layouts, separate orientation layouts, one-handed and split layouts | Colors, fonts, key shapes and borders |
-| Tools | Android inline autofill with Proton Pass, emoji keyboard, personal dictionary, incognito mode with learning off, offline operation without internet permission | Clipboard history and pins, emoji search, voice integration, simultaneous languages, per-app settings, inspect and roll back learned behavior | Text expansion shortcuts, editing toolbar |
+| Tools | Android inline autofill with Proton Pass, searchable emoji and favourites, on-device dictation, personal dictionary, incognito mode with learning off, offline operation without internet permission | Clipboard history and pins, simultaneous languages, per-app settings, inspect and roll back learned behavior | Text expansion shortcuts, editing toolbar |
 
 ## Starting layout for the first test participant
 
@@ -39,14 +39,14 @@ Use the [wide Space preset](design/wide-space.json) for the initial trial. Keep 
 
 | Bottom row from left | Width in letter keys | Proposed hold action |
 | --- | ---: | --- |
-| Symbols | 1 | Emoji |
+| Symbols, then emoji | 1 | Settings |
 | Space | 7 | Retain cursor gestures |
 | Period | 1 | Punctuation choices including comma and apostrophe |
 | Enter | 1 | Editor-specific action on tap |
 
 Space spans 10–80% of the row, roughly 1.76 times the estimated old cell width. Keep dedicated punctuation and Enter keys on the right. Omit the shortcut toolbar. Fit row height and the blank gap below the keyboard independently. Keep a single suggestion strip above the number row.
 
-**Punctuation trial.** Tap period for a full stop, flick down for a comma, flick up for a straight apostrophe. Keep mappings configurable. Decide on release and emit one action. Allow small tap drift, require predominantly vertical movement and keep a gesture attached to the key where it began. A swipe may end in the bottom gap or the row above without activating another key. Ignore new touches starting in the gap. A hold offers the same punctuation when there is little room for a downward swipe. Never turn a Space cursor gesture into punctuation. Preserve contractions such as `don't` without inserting spaces.
+**Punctuation trial.** Tap period for a full stop, flick down for a comma, flick up for a straight apostrophe, right for a question mark and left for an exclamation mark. Keep mappings configurable. Decide on release and emit one action. Allow small tap drift, require a clear direction and keep a gesture attached to the key where it began. A swipe may end in the bottom gap or the row above without activating another key. Ignore new touches starting in the gap. A hold offers the same punctuation when there is little room for a downward swipe. Never turn a Space cursor gesture into punctuation. Preserve contractions such as `don't` without inserting spaces.
 
 ### Autofill in the suggestion strip
 
