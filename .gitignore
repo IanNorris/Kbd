@@ -23,4 +23,5 @@ result
 # Local language archives, model binaries and intermediate documents
 *.zim
 *.kch
+*.kwd
 /training/__pycache__/

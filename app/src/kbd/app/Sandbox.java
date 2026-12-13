@@ -7,9 +7,11 @@ import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import kbd.ime.LanguageAssets;
 import kbd.ime.SuggestionRow;
 import kbd.ime.Typing;
 import kbd.keys.KeyboardView;
+import kbd.spatial.SpatialModel;
 import kbd.words.Predictor;
 
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
@@ -27,6 +29,7 @@ final class Sandbox implements KeyboardView.Listener {
     private final SuggestionRow strip;
     private final View gap;
     private final Scratchpad scratchpad;
+    private SpatialModel visibleMap;
     private Typing typing;
     private int previousStart;
     private int previousEnd;
@@ -42,7 +45,8 @@ final class Sandbox implements KeyboardView.Listener {
     }
 
     void start() {
-        keyboard.setModel(profile.model());
+        visibleMap = profile.model();
+        keyboard.setModel(visibleMap);
         keyboard.setDiagnostic(profile.diagnostic());
         keyboard.setListener(this);
         LinearLayout page = buildPage();
@@ -50,12 +54,17 @@ final class Sandbox implements KeyboardView.Listener {
         scratchpad.requestFocus();
 
         EditorInfo info = new EditorInfo();
+        Predictor predictor = new Predictor();
         typing = new Typing(scratchpad.onCreateInputConnection(info), info,
-            new Predictor(), profile.incognito(), false);
+            predictor, profile.incognito(), false);
+        typing.setAutoCorrect(profile.autoCorrect());
         previousStart = scratchpad.getSelectionStart();
         previousEnd = scratchpad.getSelectionEnd();
         scratchpad.selectionChanged = this::selectionChanged;
         render();
+        LanguageAssets.install(activity, predictor, () -> {
+            if (keyboard.isAttachedToWindow()) render();
+        });
     }
 
     private LinearLayout buildPage() {
@@ -127,7 +136,7 @@ final class Sandbox implements KeyboardView.Listener {
     }
 
     @Override public void key(String key, float x, float y) {
-        typing.key(key);
+        typing.key(key, visibleMap, x, y);
         render();
     }
 

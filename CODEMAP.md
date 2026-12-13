@@ -31,9 +31,9 @@ The engine under `engine/src` has no Android imports. The input method and setup
 - The [spatial map](design/spatial-map.md) covers geometry, sequence alignment, learning, evaluation and the replay format. [Replay](engine/cli/kbd/cli/Replay.java) runs the evaluation on Linux.
 - The [word engine map](design/words-map.md) covers prediction, tokenisation, undo and the Android input connection.
 
-## Offline character experiment
+## Character prediction and training
 
-The [training and evaluation guide](design/characters.md) describes the pipeline and its limits. The Android typing path has no dependency on a trained model.
+The [training and evaluation guide](design/characters.md) describes the pipeline and its limits. The Android typing path works with or without the local language pack.
 
 | File | Responsibility |
 | --- | --- |
@@ -41,6 +41,8 @@ The [training and evaluation guide](design/characters.md) describes the pipeline
 | [zim_prose.cpp](training/zim_prose.cpp) and [html_prose.hpp](training/html_prose.hpp) | Selects archive entries and extracts paragraph text |
 | [sample.py](training/sample.py) | Selects sources and splits deduplicated documents |
 | [EnglishTokens](engine/cli/kbd/cli/EnglishTokens.java) and [TrainCharacters](engine/cli/kbd/cli/TrainCharacters.java) | Finds words in prose and writes a model atomically |
+| [TrainLexicon](engine/cli/kbd/cli/TrainLexicon.java) and [TrainingFiles](engine/cli/kbd/cli/TrainingFiles.java) | Counts corpus terms and shares staged writes with character training |
+| [LanguageAssets](app/src/kbd/ime/LanguageAssets.java) | Loads and caches the optional mixed models for Android |
 | [CharacterModel](engine/src/kbd/chars/CharacterModel.java) | Counts, smooths and quantizes letter transitions and scores spellings |
 | [TouchDecoder](engine/src/kbd/chars/TouchDecoder.java) | Searches nearby letter alternatives with spatial penalties |
 | [CharacterBenchmark](engine/cli/kbd/cli/CharacterBenchmark.java) | Measures held-out letter probabilities and seeded synthetic touch errors |

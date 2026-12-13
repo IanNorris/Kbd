@@ -24,6 +24,7 @@ Use **Refine Shift and inner keys** to practise at your saved height and gap. Ei
 - In **Try keyboard** or another app, start on the dot. Tap for a period, flick down for a comma, or flick up for an apostrophe. Release to insert. Hold for the punctuation picker. Guided calibration accepts the dot picker for the question mark and disables flicks.
 - Hold Backspace to delete whole words with accelerating haptic feedback. Tap **Redo** in the suggestion row to restore them.
 - Tap a suggestion to complete a word. Backspace immediately afterwards restores what you typed. The keyboard inserts a pending space before the next word.
+- A spelling correction appears in the middle with the original text on the left. A single adjacent transposition such as `acconut` → `account` can be corrected on Space. Backspace immediately restores the exact original. Disable **Auto-correct on Space** in settings to keep tap-to-accept suggestions.
 - Hold **?123** for emoji. Double-tap Shift for caps lock.
 - Turn on **Show touch boundaries** to see where taps change from one key to another.
 
@@ -49,11 +50,11 @@ Only the APK build needs the Android SDK. The first build downloads three checks
 
 ## Offline character prediction
 
-The [character model experiment](design/characters.md) trains small English, technical and pooled models from local ZIM archives. Run `./replay-characters.sh MODEL.kch FILE.kbd` on Linux to compare spatial recognition with letter sequencing on the same taps. These models are experimental and the Android keyboard does not load them.
+The [character model experiment](design/characters.md) trains small English, technical and pooled models from local ZIM archives. Run `./replay-characters.sh MODEL.kch FILE.kbd` on Linux to compare spatial recognition with letter sequencing on the same taps. For Android, run `./train-characters.sh /path/to/zim private/characters` once in the training shell. The build packages only `mixed.kch` and `mixed.kwd` from that directory. Set `KBD_LANGUAGE_DIR` to select another complete model directory. Without the default pack, a build uses the built-in vocabulary and spelling rules. The live editor adds dictionary checks and undo to the character decoder. Guided calibration keeps measuring raw taps.
 
 ## Scope
 
-This is a portrait-first test build. It uses one English wide-Space preset, a small English and technical vocabulary, a limited spelling table and a variable-order Markov predictor. The validation phrases compare recognition on the same taps. They cannot establish whether visibly moving key labels changes typing behaviour. Test different layouts in separate live rounds.
+This is a portrait-first test build. It uses one English wide-Space preset, a variable-order word predictor, a spelling table and optional local letter probabilities and word frequencies. The validation phrases compare recognition on the same taps. They cannot establish whether visibly moving key labels changes typing behaviour. Test different layouts in separate live rounds.
 
 The [design](DESIGN.md) describes the broader product. Full layout editing, swipe-to-select deletion, custom language packs, personal corpus imports, long snippets, automatic missing-space reconstruction, encrypted backup and a Linux input method remain future work. Inline Android autofill is implemented and needs device testing with Proton Pass.
 

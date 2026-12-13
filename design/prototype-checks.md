@@ -50,6 +50,9 @@ For each evaluation block report both counts and rates. Divide missed spaces by 
 
 ## Suggestions
 
+- In **Try keyboard**, type `acconut` and check the literal spelling on the left and `account` in the centre. Tap Space and then Backspace. Expect the original spelling to return and stay unchanged on the next Space. Repeat with a fresh field and tap the centre suggestion instead of Space.
+- Verify `form`, `from`, `ACCONUT`, `acct_id` and email addresses remain unchanged. Turn off **Auto-correct on Space** and verify suggestions still work. Switch it back on and compare the same words in a different editor.
+
 | Situation | Expected result |
 | --- | --- |
 | Following “I'm”, the first two words of “on my way” are familiar but the third varies | Offer only the confident prefix in the center. Side slots stay single words. Measure confidence for the whole phrase. |

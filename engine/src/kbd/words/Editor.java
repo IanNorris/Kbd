@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import kbd.spatial.SpatialModel;
 
 /** Per-editor prediction, correction and deletion state. */
 public final class Editor {
@@ -16,6 +17,8 @@ public final class Editor {
     private final boolean literal;
     private final boolean learn;
     private final Set<String> dismissedCorrections = new HashSet<>();
+    private final TouchWord touches = new TouchWord();
+    private boolean autoCorrect = true;
     private String expectedTail;
     private int ownedLength;
     private boolean pendingSpace;
@@ -33,6 +36,8 @@ public final class Editor {
         this.learn = learn && !literal;
     }
 
+    public void setAutoCorrect(boolean enabled) { autoCorrect = enabled; }
+
     public String[] suggestions(String beforeCursor) {
         if (literal) {
             return emptySuggestions();
@@ -42,11 +47,18 @@ public final class Editor {
         if (!WordText.ordinaryPrefix(beforeCursor, prefix)) {
             return emptySuggestions();
         }
+        boolean dismissed = dismissedCorrections.contains(WordText.fold(prefix));
+        if (!matches(beforeCursor)) touches.clear();
+        Spelling proposal = dismissed ? Spelling.NONE : predictor.correction(prefix, learn, touches);
         return predictor.suggestions(appId, learn,
-                beforeCursor.substring(0, beforeCursor.length() - prefix.length()), prefix, true);
+                beforeCursor.substring(0, beforeCursor.length() - prefix.length()), prefix, proposal, dismissed);
     }
 
     public Edit type(String beforeCursor, String text) {
+        return type(beforeCursor, text, null, Float.NaN, Float.NaN);
+    }
+
+    public Edit type(String beforeCursor, String text, SpatialModel map, float x, float y) {
         align(beforeCursor);
         if (text.isEmpty()) {
             return Edit.NONE;
@@ -57,11 +69,14 @@ public final class Editor {
         if (literal) {
             return apply(beforeCursor, new Edit(0, text), true);
         }
+        if (SPACE.equals(text) && !previousOffer) {
+            Edit edit = endWord(beforeCursor);
+            touches.clear();
+            return edit;
+        }
+        touches.append(text, map, x, y);
         if (previousOffer && Character.isLetterOrDigit(text.codePointAt(0))) {
             return apply(beforeCursor, new Edit(0, SPACE + text), true);
-        }
-        if (SPACE.equals(text) && !previousOffer) {
-            return endWord(beforeCursor);
         }
         return apply(beforeCursor, new Edit(0, text), true);
     }
@@ -80,6 +95,11 @@ public final class Editor {
         String prior = beforeCursor.substring(0, beforeCursor.length() - prefix.length());
         String separator = previousOffer || needsSeparator(prior, prefix) ? SPACE : "";
         clearEditActions();
+        if (!prefix.isEmpty() && WordText.fold(choice).equals(
+                predictor.correction(prefix, learn, touches).word)) {
+            correctedPrefix = WordText.fold(prefix);
+        }
+        touches.clear();
         confirmLesson();
         stage(beforeCursor, prefix.length(), choice);
         Edit edit = new Edit(prefix.length(), separator + choice);
@@ -90,11 +110,12 @@ public final class Editor {
     }
 
     public Edit backspace(String beforeCursor) {
+        touches.clear();
         align(beforeCursor);
         lesson = null;
         if (reverseLanguageEdit != null) {
             Edit reverse = reverseLanguageEdit;
-            if (correctedPrefix != null && learn) {
+            if (correctedPrefix != null) {
                 dismissedCorrections.add(correctedPrefix);
             }
             clearEditActions();
@@ -113,6 +134,7 @@ public final class Editor {
     }
 
     public Edit deleteWord(String beforeCursor) {
+        touches.clear();
         align(beforeCursor);
         pendingSpace = false;
         reverseLanguageEdit = null;
@@ -132,6 +154,7 @@ public final class Editor {
     }
 
     public Edit redo(String beforeCursor) {
+        touches.clear();
         align(beforeCursor);
         if (!canRedo()) {
             return Edit.NONE;
@@ -151,6 +174,7 @@ public final class Editor {
 
     /** Forgets state whose cursor position may have changed outside this editor. */
     public void reset() {
+        touches.clear();
         clearEditActions();
         expectedTail = null;
         ownedLength = 0;
@@ -160,13 +184,17 @@ public final class Editor {
     private Edit endWord(String beforeCursor) {
         String prefix = WordText.prefix(beforeCursor);
         String folded = WordText.fold(prefix);
-        String correction = WordText.ordinaryPrefix(beforeCursor, prefix) && !dismissedCorrections.contains(folded)
-                ? predictor.correction(prefix, learn) : "";
-        if (correction.isEmpty()) {
+        // A capital inside a sentence often signals a name missing from the lexicon.
+        boolean possibleName = !prefix.isEmpty() && Character.isUpperCase(prefix.codePointAt(0))
+                && !WordText.sentenceStart(beforeCursor.substring(0, beforeCursor.length() - prefix.length()));
+        boolean eligible = autoCorrect && !possibleName && WordText.ordinaryPrefix(beforeCursor, prefix)
+                && !dismissedCorrections.contains(folded);
+        Spelling proposal = eligible ? predictor.correction(prefix, learn, touches) : Spelling.NONE;
+        if (!proposal.automatic) {
             stage(beforeCursor, prefix.length(), prefix);
             return apply(beforeCursor, new Edit(0, SPACE), true);
         }
-        correction = WordText.matchCase(correction, prefix, false);
+        String correction = WordText.matchCase(proposal.word, prefix, false);
         correctedPrefix = folded;
         stage(beforeCursor, prefix.length(), correction);
         Edit edit = new Edit(prefix.length(), correction + SPACE);

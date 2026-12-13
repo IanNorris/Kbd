@@ -30,6 +30,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     private AutofillStrip autofill;
     private InlineSuggestionsResponse pendingAutofill;
     private final RepairTracker repairs = new RepairTracker();
+    private SpatialModel visibleMap;
     private SpatialModel nextMap;
     private int layoutIndex;
     private boolean dirty;
@@ -39,6 +40,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         profile = new Profile(this);
         String data = getSharedPreferences(LANGUAGE, MODE_PRIVATE).getString(MODEL, "");
         predictor = data.isEmpty() ? new Predictor() : Predictor.decode(data);
+        LanguageAssets.install(this, predictor, this::render);
     }
 
     @Override public View onCreateInputView() {
@@ -66,6 +68,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         Ui ui = new Ui(this);
         if (practice != null) {
             ui.sizeBoard(board, gap, practice.row(), practice.gap());
+            visibleMap = null;
             board.setModel(null);
             board.setDiagnostic(false);
             render();
@@ -73,10 +76,13 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         }
         layoutIndex = profile.current();
         nextMap = profile.model();
+        // Repair learning mutates nextMap. Active taps use the same fixed map as the board.
+        visibleMap = profile.model();
         repairs.reset();
         ui.sizeBoard(board, gap, profile.row(), profile.gap());
-        board.setModel(profile.model());
+        board.setModel(visibleMap);
         board.setDiagnostic(profile.diagnostic());
+        if (typing != null) typing.setAutoCorrect(profile.autoCorrect());
         render();
     }
 
@@ -93,6 +99,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         if (board != null) board.reset();
         typing = practice == null && info != null
             ? new Typing(getCurrentInputConnection(), info, predictor, profile.incognito(), false) : null;
+        if (typing != null) typing.setAutoCorrect(profile.autoCorrect());
         render();
     }
 
@@ -192,7 +199,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         } else if (repairs.tap(nextMap, key, x, y, android.os.SystemClock.uptimeMillis())) {
             profile.rememberRepairs(layoutIndex, nextMap);
         }
-        typing.key(key);
+        typing.key(key, visibleMap, x, y);
         changed();
     }
 

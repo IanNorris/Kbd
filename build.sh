@@ -7,7 +7,21 @@ work=$(mktemp -d "$PWD/build/tmp/apk.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/classes" "$work/dex" dist
 "$tools/aapt2" compile --dir app/res -o "$work/res.zip"
-"$tools/aapt2" link -o "$work/app.apk" -I "$platform" --manifest app/AndroidManifest.xml "$work/res.zip"
+language_dir=${KBD_LANGUAGE_DIR:-private/characters}
+assets=()
+if [[ -f "$language_dir/mixed.kch" && -f "$language_dir/mixed.kwd" ]]; then
+    # The training directory can also contain private diagnostics. Bundle only these two files.
+    mkdir "$work/assets"
+    cp "$language_dir/mixed.kch" "$language_dir/mixed.kwd" "$work/assets/"
+    assets=(-A "$work/assets")
+    echo "Including mixed character model and word frequencies"
+elif [[ -n "${KBD_LANGUAGE_DIR:-}" ]]; then
+    echo "Expected mixed.kch and mixed.kwd in $language_dir" >&2
+    exit 1
+else
+    echo "No complete language pack. Using built-in words only." >&2
+fi
+"$tools/aapt2" link "${assets[@]}" -o "$work/app.apk" -I "$platform" --manifest app/AndroidManifest.xml "$work/res.zip"
 deps=build/deps
 libs="$deps/autofill.jar:$deps/preconditions.jar:$deps/annotation-1.2.0.jar"
 find app/src engine/src -name '*.java' | sort > "$work/sources"

@@ -8,6 +8,7 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import java.util.ArrayDeque;
 import java.util.Locale;
+import kbd.spatial.SpatialModel;
 import kbd.words.Edit;
 import kbd.words.Editor;
 import kbd.words.Predictor;
@@ -54,6 +55,10 @@ public final class Typing {
     }
 
     public void key(String key) {
+        key(key, null, Float.NaN, Float.NaN);
+    }
+
+    public void key(String key, SpatialModel map, float x, float y) {
         if (connection == null || key == null || key.isEmpty()) {
             return;
         }
@@ -64,11 +69,15 @@ public final class Typing {
         lastShift = 0;
         switch (key) {
             case BACKSPACE: backspace(); break;
-            case SPACE: type(" "); break;
+            case SPACE: type(" ", map, x, y); break;
             case ENTER: enter(); break;
             case REDO: redo(); break;
-            default: type(keyText(key)); break;
+            default: type(keyText(key), map, x, y); break;
         }
+    }
+
+    public void setAutoCorrect(boolean enabled) {
+        editor.setAutoCorrect(enabled);
     }
 
     public void moveCursor(int steps) {
@@ -187,6 +196,10 @@ public final class Typing {
     }
 
     private void type(String text) {
+        type(text, null, Float.NaN, Float.NaN);
+    }
+
+    private void type(String text, SpatialModel map, float x, float y) {
         if (rawKeys) {
             sendRawText(text);
             return;
@@ -200,7 +213,8 @@ public final class Typing {
             directCommit(text);
             return;
         }
-        apply(before, editor.type(before, text));
+        boolean physicalTap = !literal && map != null && Float.isFinite(x) && Float.isFinite(y);
+        apply(before, physicalTap ? editor.type(before, text, map, x, y) : editor.type(before, text));
     }
 
     private void backspace() {

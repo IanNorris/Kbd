@@ -131,6 +131,8 @@ public final class Setup extends Activity {
         ui.add(body, ui.button("Try keyboard", false, () -> new LiveTyping(this).start()), 8);
         addVersions(body);
         ui.add(body, setting("Show touch boundaries", profile.diagnostic(), profile::setDiagnostic), 10);
+        ui.add(body, setting("Auto-correct on Space", profile.autoCorrect(), profile::setAutoCorrect), 0);
+        ui.add(body, ui.label("For corrections, the middle shows the suggestion and the left keeps your spelling. Backspace undoes a correction.", 14, Ui.MUTED), 2);
         ui.add(body, setting("Incognito · pause word learning", profile.incognito(), profile::setIncognito), 0);
         ui.add(body, ui.label("Android keyboard", 20, Ui.TEXT), 18);
         ui.add(body, ui.label("Select Kbd for guided practice and testing. You can preview the keys before enabling Kbd.", 14, Ui.MUTED), 6);

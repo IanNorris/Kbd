@@ -2,14 +2,11 @@ package kbd.cli;
 
 import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.OutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.Locale;
 import kbd.chars.CharacterModel;
 
@@ -43,7 +40,7 @@ public final class TrainCharacters {
                 output.printf(Locale.ROOT, "%s: %d word tokens%n", source, trainer.tokenCount() - before);
             }
             if (trainer.tokenCount() == 0) throw new IOException("No word tokens found in the input");
-            save(destination, trainer.build());
+            TrainingFiles.save(destination, trainer.build()::write);
             output.printf(Locale.ROOT, "Wrote %s from %d word tokens%n", destination, trainer.tokenCount());
             return 0;
         } catch (IOException | IllegalArgumentException | SecurityException failure) {
@@ -61,23 +58,5 @@ public final class TrainCharacters {
 
     static void observe(String line, CharacterModel.Trainer trainer) {
         EnglishTokens.each(line, trainer::addWord);
-    }
-
-    private static void save(Path destination, CharacterModel model) throws IOException {
-        Path parent = destination.getParent();
-        if (parent == null) throw new IOException("Output must be a file");
-        Path staging = Files.createTempFile(parent, ".kbd-characters-", ".part");
-        try {
-            try (OutputStream stream = Files.newOutputStream(staging)) {
-                model.write(stream);
-            }
-            try {
-                Files.move(staging, destination, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException unsupported) {
-                Files.move(staging, destination, StandardCopyOption.REPLACE_EXISTING);
-            }
-        } finally {
-            Files.deleteIfExists(staging);
-        }
     }
 }

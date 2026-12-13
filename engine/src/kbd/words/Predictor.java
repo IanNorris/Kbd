@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.nio.charset.StandardCharsets;
+import kbd.chars.TouchDecoder;
 
 /** A bounded variable-order language model shared by editing sessions. */
 public final class Predictor {
@@ -35,7 +36,15 @@ public final class Predictor {
     private final LanguageModel shared = new LanguageModel(MAX_SHARED_ENTRIES);
     private final Map<String, LanguageModel> apps = new LinkedHashMap<>(MAX_APPS, 0.75f, true);
 
+    private TouchDecoder decoder;
+    private WordLexicon lexicon = WordLexicon.empty();
+
     public Predictor() {}
+
+    public synchronized void setLanguageTools(TouchDecoder decoder, WordLexicon words) {
+        this.decoder = decoder;
+        lexicon = words == null ? WordLexicon.empty() : words;
+    }
 
     synchronized void learn(String appId, List<String> context, String word) {
         if (!WordText.learnable(word)) {
@@ -47,23 +56,16 @@ public final class Predictor {
         }
     }
 
-    synchronized String correction(String prefix, boolean personal) {
-        String folded = WordText.fold(prefix);
-        String offer = LanguageSeed.CORRECTIONS.get(folded);
-        if (offer == null) {
-            return "";
+    synchronized Spelling correction(String prefix, boolean personal, TouchWord touches) {
+        Spelling proposal = Spelling.choose(prefix, STOCK, lexicon, touches, decoder);
+        if (proposal != Spelling.NONE && personal && knownPersonal(WordText.fold(prefix))) {
+            return Spelling.NONE;
         }
-        if (prefix.length() > 1 && Character.isUpperCase(prefix.codePointAt(1))) {
-            return "";
-        }
-        if (STOCK.containsKey(folded) || (personal && knownPersonal(folded))) {
-            return "";
-        }
-        return offer;
+        return proposal;
     }
 
     synchronized String[] suggestions(String appId, boolean personal, String previous, String prefix,
-                                      boolean showPhrase) {
+                                      Spelling correction, boolean dismissed) {
         String[] slots = {"", "", ""};
         List<String> context = WordText.context(previous);
         Map<String, Candidate> candidates = new HashMap<>();
@@ -81,14 +83,19 @@ public final class Predictor {
         ranked.sort(Comparator.comparingInt((Candidate candidate) -> candidate.score).reversed()
                 .thenComparing(candidate -> candidate.word));
         Candidate exact = candidates.get(folded);
-        String corrected = correction(prefix, personal);
-        String center = exact != null ? exactOffer(prefix, folded) : firstOffer(ranked, corrected, prefix);
+        boolean verbatim = dismissed || exact != null
+                || (correction == Spelling.NONE && lexicon.frequency(folded) > 0);
+        String center = verbatim ? exactOffer(prefix, folded) : firstOffer(ranked, correction.word, prefix);
         if (center.isEmpty()) {
             return slots;
         }
         boolean capital = WordText.sentenceStart(previous);
         slots[CENTER] = WordText.matchCase(center, prefix, capital);
         int side = LEFT;
+        if (!verbatim && correction != Spelling.NONE) {
+            slots[LEFT] = prefix;
+            side = RIGHT;
+        }
         for (Candidate candidate : ranked) {
             if (WordText.fold(candidate.word).equals(WordText.fold(center))) {
                 continue;
@@ -99,7 +106,7 @@ public final class Predictor {
             }
             side = RIGHT;
         }
-        if (personal && showPhrase && prefix.isEmpty() && !context.isEmpty()) {
+        if (personal && prefix.isEmpty() && !context.isEmpty()) {
             slots[CENTER] = phrase(context, slots[CENTER], app);
         }
         return slots;
