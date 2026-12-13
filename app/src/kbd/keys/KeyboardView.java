@@ -14,6 +14,10 @@ public final class KeyboardView extends FrameLayout {
     public interface Listener {
         // Tap coordinates are in layout units. Synthetic literals carry NaN for both axes.
         void key(String key, float x, float y);
+        default void letterTap(String key, float x, float y, long tapTimeMs) {
+            key(key, x, y);
+        }
+        default void interruptPace() {}
         void moveCursor(int steps);
         void deleteWord();
         void finishDelete();
@@ -112,6 +116,7 @@ public final class KeyboardView extends FrameLayout {
     @Override
     public void onVisibilityAggregated(boolean visible) {
         super.onVisibilityAggregated(visible);
+        if (this.visible != visible) interruptPace();
         this.visible = visible;
         updateKeySounds();
     }
@@ -250,7 +255,7 @@ public final class KeyboardView extends FrameLayout {
         return KeyboardLayout.resolveLetterKey(drawnKey, model, x, y);
     }
 
-    void tap(KeyPress press) {
+    void tap(KeyPress press, long tapTimeMs) {
         sound(press);
         if (KeyboardLayout.MODE.equals(press.code)) {
             if (training) sendKey(press.code, press.x, press.y);
@@ -273,7 +278,11 @@ public final class KeyboardView extends FrameLayout {
         if (KeyboardLayout.BACKSPACE.equals(press.code)) backspaceHaptic();
         else gestureHaptic(HapticFeedbackConstants.KEYBOARD_TAP);
         performClick();
-        sendKey(press.code, press.x, press.y);
+        if (!training && letterKey(press)) {
+            if (listener != null) listener.letterTap(press.code, press.x, press.y, tapTimeMs);
+        } else {
+            sendKey(press.code, press.x, press.y);
+        }
     }
 
     void gestureHaptic(int feedback) {
@@ -289,9 +298,12 @@ public final class KeyboardView extends FrameLayout {
         // Keep pitches attached to the visible keys as personalized touch boundaries shift.
         KeyboardLayout.Key key = press.physical == null
             ? KeyboardLayout.named(keys(), press.code) : press.physical;
-        boolean letter = mode == KeyboardLayout.Mode.LETTERS && press.code.length() == 1
+        keySounds.play(key == null ? KeyNotes.NONE : key.note, letterKey(press));
+    }
+
+    private boolean letterKey(KeyPress press) {
+        return mode == KeyboardLayout.Mode.LETTERS && press.code.length() == 1
             && Character.isLetter(press.code.charAt(0));
-        keySounds.play(key == null ? KeyNotes.NONE : key.note, letter);
     }
 
     public void soundCompletion(int count) {
@@ -350,6 +362,10 @@ public final class KeyboardView extends FrameLayout {
 
     private void sendKey(String key, float x, float y) {
         if (listener != null) listener.key(key, x, y);
+    }
+
+    void interruptPace() {
+        if (listener != null) listener.interruptPace();
     }
 
     void moveCursor(int steps) {

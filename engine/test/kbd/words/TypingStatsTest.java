@@ -43,7 +43,7 @@ public final class TypingStatsTest {
             assert stats.export().equals("kbd-typing-stats-1\n"
                     + "words=2\ncorrections=1\noverrides=1\nsuggestions=0\ntappedRepairs=0\nsuggestionUndos=0\n"
                     + "backspaces=0\nkeptSpellings=0\ncentreTaps=0\n"
-                    + "correctionRate=50.0%\noverrideRate=100.0%\n");
+                    + "correctionRate=50.0%\npaceProtected=0\noverrideRate=100.0%\n");
         } finally {
             Locale.setDefault(previous);
         }

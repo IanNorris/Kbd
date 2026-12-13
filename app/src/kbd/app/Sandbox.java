@@ -62,6 +62,7 @@ final class Sandbox implements KeyboardView.Listener {
         typing = new Typing(scratchpad.onCreateInputConnection(info), info,
             predictor, profile.incognito(), false);
         typing.setAutoCorrect(profile.autoCorrect());
+        typing.setAdaptivePace(profile.adaptivePace() && !profile.incognito());
         previousStart = scratchpad.getSelectionStart();
         previousEnd = scratchpad.getSelectionEnd();
         scratchpad.selectionChanged = this::selectionChanged;
@@ -147,6 +148,15 @@ final class Sandbox implements KeyboardView.Listener {
     @Override public void key(String key, float x, float y) {
         typing.key(key, visibleMap, x, y);
         render();
+    }
+
+    @Override public void letterTap(String key, float x, float y, long tapTimeMs) {
+        typing.key(key, visibleMap, x, y, tapTimeMs);
+        render();
+    }
+
+    @Override public void interruptPace() {
+        if (typing != null) typing.interruptPace();
     }
 
     @Override public void moveCursor(int steps) {

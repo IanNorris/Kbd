@@ -130,3 +130,9 @@ Use synthetic exports with a sender, another person, an assistant, tool output, 
 - After accepting a suggestion, hold the centre slot and type `im.31`, Space, `im`, Space. Expect one separator before the code, no gap after the dot and a contraction for the second word. Check early exit by tapping **Literal** and by moving the cursor.
 - In two fresh normal editors, type `teh`, Space and immediately Backspace. In a third editor check that `teh` stays in the centre and `the` moves left. Space keeps the original. Clear feedback before typing another letter and check that normal correction returns in a new editor.
 - In Google Keep try a synthetic note body and title, then an unrelated field with suggestions suppressed. Confirm suggestions appear for Keep prose and that no new vocabulary, feedback or address history is saved. Check a password field separately.
+
+## Adaptive correction in 0.2.11
+
+- On a disposable profile enable **Auto-correct on Space** and **Adapt to typing speed**. Type at least 12 ordinary words of three or more letters in a learning-enabled app. Include some completions with three physical letters. Hide the keyboard and open **Typing speed** to verify the learned gap.
+- In **Free typing test** type `tset` normally, slowly and slowly again. Use Space after the first two, then tap the centre suggestion for the last one. Expect `test tset test` and one entry under **Kept for slower typing**. Pause for several seconds before Space on a normal attempt and expect normal correction. Verify the test did not update the baseline.
+- Disable adaptation and repeat. Re-enable it and confirm the estimate survived. Reset typing speed and check for 0 of 12 while saved spellings and calibration remain. Verify a training backup restores the estimate independently of the settings switch.

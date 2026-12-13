@@ -10,6 +10,7 @@ import kbd.spatial.SpatialModel;
 /** Per-editor prediction, correction and deletion state. */
 public final class Editor {
     public static final int CONTEXT_LIMIT = 512;
+    public static final long UNTIMED = -1L;
     private static final int SUGGESTION_SLOTS = 3;
     private static final int LEFT_SLOT = 0;
     private static final int CENTRE_SLOT = 1;
@@ -26,6 +27,8 @@ public final class Editor {
     private final Set<String> dismissedCorrections = new HashSet<>();
     private final TouchWord touches = new TouchWord();
     private final BoundaryTouches boundaryTouches = new BoundaryTouches();
+    private final WordPace pace = new WordPace();
+    private boolean adaptivePace = true;
     private boolean autoCorrect = true;
     private boolean addressMode;
     private AddressBook addressBook;
@@ -64,6 +67,20 @@ public final class Editor {
 
     public void setAutoCorrect(boolean enabled) { autoCorrect = enabled; }
 
+    public void setAdaptivePace(boolean enabled) {
+        if (adaptivePace != enabled) interruptPace();
+        adaptivePace = enabled;
+    }
+
+    public void interruptPace() {
+        pace.clearWord();
+        pace.discardPending();
+    }
+
+    private boolean usesPace() {
+        return adaptivePace && personal && !addressMode && !literalWord;
+    }
+
     public boolean literalWord() { return literalWord; }
 
     /** Types the current or next token verbatim until a separator or a context change. */
@@ -74,7 +91,7 @@ public final class Editor {
         shiftedSegment = -1;
         // Stop offering an undo for the previous word and retain its pending separator.
         clearUndo();
-        clearPendingRejection();
+        clearPendingFeedback();
     }
 
     public void setAddressMode(boolean enabled) {
@@ -93,6 +110,7 @@ public final class Editor {
         if (literal || literalWord || generatedSpace) return;
         int boundary = JoinedToken.shiftPosition(beforeCursor);
         if (boundary < 0) return;
+        interruptPace();
         shiftedSegment = boundary;
         pendingSpace = false;
         lesson = null;
@@ -177,6 +195,12 @@ public final class Editor {
     /** The host can report a separator already present to the right of the cursor. */
     public Edit type(String beforeCursor, String text, SpatialModel map, float x, float y,
                      boolean whitespaceAfter) {
+        return type(beforeCursor, text, map, x, y, whitespaceAfter, UNTIMED);
+    }
+
+    /** Only physical letters carry a monotonic event time. A separator never contributes a gap. */
+    public Edit type(String beforeCursor, String text, SpatialModel map, float x, float y,
+                     boolean whitespaceAfter, long tapTimeMs) {
         align(beforeCursor);
         if (text.isEmpty()) {
             return Edit.NONE;
@@ -202,6 +226,7 @@ public final class Editor {
         } else if (!addressMode) {
             boundaryTouches.append(text, map, x, y);
         }
+        if (usesPace()) pace.tap(text, tapTimeMs);
         touches.append(text, map, x, y);
         if (isSpacingPunctuation(text)) {
             return typePunctuation(beforeCursor, text, previousGeneratedSpace, whitespaceAfter);
@@ -282,6 +307,8 @@ public final class Editor {
         String prior = beforeCursor.substring(0, beforeCursor.length() - prefix.length());
         String separator = previousOffer || needsSeparator(prior, prefix) ? SPACE : "";
         clearEditActions();
+        // Count only the prefix the user typed, regardless of how many words a tap inserts.
+        int median = boundary == null ? wordMedian(beforeCursor, prefix) : WordPace.UNKNOWN;
         boolean acceptedRepair = !prefix.isEmpty() && offers.repair.offers(choice);
         if (acceptedRepair) {
             correctedPrefix = WordText.fold(prefix);
@@ -299,7 +326,7 @@ public final class Editor {
         reverseLanguageEdit = new Edit(edit.insert.length(), prefix, Edit.Event.SUGGESTION_UNDO);
         reverseOwnedLength = ownedLength;
         pendingSpace = true;
-        return apply(beforeCursor, edit, true);
+        return commitWord(beforeCursor, edit, median);
     }
 
     private static String visibleRepair(Suggestions offers, String original) {
@@ -373,7 +400,7 @@ public final class Editor {
         pendingSpace = false;
         generatedSpace = false;
         clearUndo();
-        clearPendingRejection();
+        clearPendingFeedback();
         lesson = null;
         if (!deletingWords) {
             deleted.setLength(0);
@@ -409,9 +436,10 @@ public final class Editor {
 
     /** The host confirms the exact edit after both halves of its replacement succeed. */
     public void confirmEdit(Edit edit) {
+        if (learn && usesPace()) pace.confirm(edit, predictor.pace());
         if (pendingRejectionEdit != edit || pendingRejection == null) return;
         Rejection rejected = pendingRejection;
-        clearPendingRejection();
+        clearPendingFeedback();
         predictor.reject(rejected.original, rejected.correction);
     }
 
@@ -426,6 +454,13 @@ public final class Editor {
         lesson = null;
     }
 
+    private int wordMedian(String beforeCursor, String prefix) {
+        if (!usesPace() || prefix.length() > ownedLength || !WordText.ordinaryPrefix(beforeCursor, prefix)) {
+            return WordPace.UNKNOWN;
+        }
+        return pace.median(prefix);
+    }
+
     private Edit endWord(String beforeCursor) {
         if (joinedToken(beforeCursor) != null) return apply(beforeCursor, new Edit(0, SPACE), true);
         String prefix = WordText.prefix(beforeCursor);
@@ -438,10 +473,14 @@ public final class Editor {
         // Space respects the visible winner when the centre suggests a tap-only repair.
         Spelling proposal = eligible && !prefix.isEmpty() && boundaryOffer(beforeCursor) == null
                 ? offers(beforeCursor).repair : Spelling.NONE;
+        int median = wordMedian(beforeCursor, prefix);
         if (!proposal.automatic || (possibleName && !proposal.word.startsWith("I'"))) {
             stage(beforeCursor, prefix.length(), prefix);
             Edit.Event event = ordinary && WordText.learnable(prefix) ? Edit.Event.WORD_COMMIT : Edit.Event.NONE;
-            return apply(beforeCursor, new Edit(0, SPACE, event), true);
+            return commitWord(beforeCursor, new Edit(0, SPACE, event), median);
+        }
+        if (median != WordPace.UNKNOWN && predictor.pace().deliberate(median)) {
+            return commitWord(beforeCursor, new Edit(0, SPACE, Edit.Event.PACE_PROTECTED), median);
         }
         String correction = WordText.matchCase(proposal.word, prefix, false);
         correctedPrefix = folded;
@@ -454,7 +493,13 @@ public final class Editor {
         reverseLanguageEdit = new Edit(edit.insert.length(), prefix,
                 changed ? Edit.Event.AUTO_OVERRIDE : Edit.Event.BACKSPACE);
         reverseOwnedLength = ownedLength;
-        return apply(beforeCursor, edit, true);
+        return commitWord(beforeCursor, edit, median);
+    }
+
+    private Edit commitWord(String beforeCursor, Edit edit, int median) {
+        if (learn) pace.stage(edit, median);
+        // A slower word might still be a typo. Exclude it from future training contexts.
+        return apply(beforeCursor, edit, edit.event != Edit.Event.PACE_PROTECTED);
     }
 
     private Rejection rejection(String beforeCursor, String original, String correction) {
@@ -539,7 +584,7 @@ public final class Editor {
         pendingSpace = false;
         generatedSpace = false;
         clearUndo();
-        clearPendingRejection();
+        clearPendingFeedback();
         deletingWords = false;
         deleted.setLength(0);
     }
@@ -550,12 +595,14 @@ public final class Editor {
         undoRejection = null;
     }
 
-    private void clearPendingRejection() {
+    private void clearPendingFeedback() {
+        pace.discardPending();
         pendingRejectionEdit = null;
         pendingRejection = null;
     }
 
     private void clearTouches() {
+        pace.clearWord();
         touches.clear();
         boundaryTouches.clear();
     }

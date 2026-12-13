@@ -132,3 +132,13 @@ The 0.2.5 local pack produced these centre suggestions for the same 50 hand-sele
 | Centre of N, a control where the letter should stay | 0/50 | 0 |
 
 These checks include familiar phrases and some valid joined spellings. They measure behaviour on these examples only. Use diagnostic replays to assess real tap distributions and unwanted suggestions before changing automatic correction.
+
+## Typing pace in 0.2.11
+
+Kbd applies a final check to changes that Space would otherwise make automatically. It leaves suggestion order, explicit taps, undo, saved spellings and the existing tap-only repairs alone. If pace protects a word, the editor records a `PACE_PROTECTED` commit. It skips vocabulary training on the possible typo and starts a fresh learning context. Slowing down alone does not count as rejecting a correction.
+
+Android supplies the release time for each physical letter, matching the order in which two overlapping thumbs commit keys. The editor requires an uninterrupted prefix typed in the active field in ordinary English casing. It ignores gaps outside 30–900 ms and requires at least two valid gaps. The lower median prevents a single hesitation from deciding a three-letter word. Neither a wait before the first key nor the delay before committing a word counts. A tapped completion contributes only timing from its physical prefix. The editor discards timing when a cursor move, correction gesture or panel change breaks the sequence.
+
+The first 12 eligible commits build an estimate. The early updates move quickly, then converge more slowly. Once ready, the running estimate changes by one eighth of the difference from the latest word, with that difference limited to half the estimate in either direction. A word gets protection when its median gap is both at least 1.65 times the usual gap and at least 75 ms longer. For a 120 ms baseline the cutoff is 198 ms. These are initial tuning choices. Compare outcomes on a physical device before tuning further.
+
+The predictor stores only the capped count and aggregate gap. The shared model updates after the host confirms an edit. **Try keyboard**, the free typing test and the dedicated diagnostic test can read an existing baseline without modifying it. The diagnostic test still records its own touch timeline with explicit consent.

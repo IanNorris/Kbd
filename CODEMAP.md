@@ -7,6 +7,7 @@ The engine under `engine/src` has no Android imports. The input method and setup
 | File | Responsibility |
 | --- | --- |
 | [Setup](app/src/kbd/app/Setup.java) | Launcher, settings, Android keyboard picker, history navigation and document picker |
+| [PaceDialog](app/src/kbd/app/PaceDialog.java) | Shows warm-up progress or the usual gap between letters. Resets the timing estimate in the current profile. |
 | [DictionaryPage](app/src/kbd/app/DictionaryPage.java) | Search, save, edit and forget vocabulary, or clear spelling feedback. [Profile](app/src/kbd/app/Profile.java) guards updates against concurrent IME saves and restores. |
 | [Ui](app/src/kbd/app/Ui.java) | Shared controls, density conversions and keyboard sizing |
 | [Anchors](app/src/kbd/app/Anchors.java) | Blank-screen prompts and bottom-relative tap measurements |
@@ -43,6 +44,10 @@ The engine under `engine/src` has no Android imports. The input method and setup
 - The [spatial map](design/spatial-map.md) covers geometry, sequence alignment, learning, evaluation and the replay format. [Replay](engine/cli/kbd/cli/Replay.java) runs the evaluation on Linux.
 - [BoundaryTouches](engine/src/kbd/words/BoundaryTouches.java) checks taps against the active map. [BoundaryRanking](engine/src/kbd/words/BoundaryRanking.java) scores missed Space and Shift candidates for [tap-only recovery](design/word-prediction.md#missed-space-and-shift-in-025).
 - The [word engine map](design/words-map.md) covers prediction, tokenisation, undo and the Android input connection.
+
+## Adaptive correction
+
+[KeyboardTouches](app/src/kbd/keys/KeyboardTouches.java) forwards physical release times through [KeyboardView](app/src/kbd/keys/KeyboardView.java) and [Typing](app/src/kbd/ime/Typing.java). [WordPace](engine/src/kbd/words/WordPace.java) measures an uninterrupted prefix. [TypingPace](engine/src/kbd/words/TypingPace.java) holds the shared estimate. [Editor](engine/src/kbd/words/Editor.java) checks it on Space and confirms each observation only after a successful edit. See the [word engine map](design/words-map.md).
 
 ## Profile backups
 

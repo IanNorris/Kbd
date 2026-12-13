@@ -33,6 +33,7 @@ final class FreeTypingTest {
         Profile profile = new Profile(activity);
         boolean autoCorrect = profile.autoCorrect();
         boolean incognito = profile.incognito();
+        boolean adaptive = profile.adaptivePace();
         EditText editor = live.editor();
         editor.setHint("Type anything");
         TypingSession session = new TypingSession(editor);
@@ -40,7 +41,7 @@ final class FreeTypingTest {
             == Configuration.ORIENTATION_LANDSCAPE;
         LinearLayout page = page(landscape);
         LinearLayout overview = landscape ? ui.stack() : page;
-        addLiveControls(overview, landscape, () -> review(session.stats(), autoCorrect, incognito));
+        addLiveControls(overview, landscape, () -> review(session.stats(), autoCorrect, incognito, adaptive));
         TextView status = ui.label("", 14, Ui.MUTED);
         ui.add(overview, status, 8);
         Score score = new Score(landscape);
@@ -100,7 +101,7 @@ final class FreeTypingTest {
         return button;
     }
 
-    private void review(TypingStats stats, boolean autoCorrect, boolean incognito) {
+    private void review(TypingStats stats, boolean autoCorrect, boolean incognito, boolean adaptive) {
         LinearLayout body = page(false);
         LinearLayout actions = ui.line();
         addAction(actions, "Back", false, activity::home);
@@ -116,7 +117,7 @@ final class FreeTypingTest {
         ui.add(body, score.panel, 12);
         ui.add(body, ui.button("Export counts", true, () -> activity.exportReplay(EXPORT_FILENAME,
             stats.export() + "appVersion=" + activity.appVersion() + "\nautoCorrect=" + autoCorrect
-                + "\nincognito=" + incognito + "\n")), 12);
+                + "\nadaptivePace=" + adaptive + "\nincognito=" + incognito + "\n")), 12);
         String history = incognito ? "Incognito excludes saved language history."
             : "Saved language history can influence suggestions.";
         ui.add(body, ui.label("The export contains counts and test settings. Typed text is discarded on finish. "
@@ -130,6 +131,8 @@ final class FreeTypingTest {
             "Words changed automatically with Space. The correction rate is the share of committed words.");
         definition(body, "Overrides", stats.overrides(),
             "Automatic changes immediately undone with Backspace. The override rate is the share of corrections.");
+        definition(body, "Kept for slower typing", stats.paceProtected(),
+            "Words left unchanged on Space because you typed them more slowly than usual.");
         definition(body, "Suggestion taps", stats.suggestions(),
             "Words committed by tapping the suggestion strip, including taps that keep the current spelling.");
         definition(body, "Tapped corrections", stats.tappedRepairs(),

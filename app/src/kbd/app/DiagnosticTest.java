@@ -62,7 +62,8 @@ final class DiagnosticTest {
         Profile profile = new Profile(activity);
         recording.event("settings", activity.appVersion(), Integer.toString(profile.current()),
             Integer.toString(profile.row()), Integer.toString(profile.gap()),
-            Boolean.toString(profile.autoCorrect()), Boolean.toString(profile.incognito()));
+            Boolean.toString(profile.autoCorrect()), Boolean.toString(profile.incognito()),
+            Boolean.toString(profile.adaptivePace()));
         recording.event("map", profile.model().encode());
         if (!prompt.isEmpty()) recording.event("prompt", prompt);
         TypingSession session = new TypingSession(field, recording);

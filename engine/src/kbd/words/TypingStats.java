@@ -10,6 +10,7 @@ public final class TypingStats {
 
     private int words;
     private int corrections;
+    private int paceProtected;
     private int overrides;
     private int suggestions;
     private int tappedRepairs;
@@ -23,6 +24,10 @@ public final class TypingStats {
         switch (edit.event) {
             case WORD_COMMIT:
                 words++;
+                break;
+            case PACE_PROTECTED:
+                words++;
+                paceProtected++;
                 break;
             case AUTO_CORRECTION:
                 words++;
@@ -53,6 +58,7 @@ public final class TypingStats {
     }
 
     public int words() { return words; }
+    public int paceProtected() { return paceProtected; }
     public int corrections() { return corrections; }
     public int overrides() { return overrides; }
     public int tappedRepairs() { return tappedRepairs; }
@@ -77,6 +83,7 @@ public final class TypingStats {
                 + "keptSpellings=" + keptSpellings + '\n'
                 + "centreTaps=" + centreTaps + '\n'
                 + "correctionRate=" + correctionRate() + '\n'
+                + "paceProtected=" + paceProtected + '\n'
                 + "overrideRate=" + overrideRate() + '\n';
     }
 

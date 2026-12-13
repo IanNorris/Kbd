@@ -87,6 +87,10 @@ public final class Typing {
     }
 
     public void key(String key, SpatialModel map, float x, float y) {
+        key(key, map, x, y, Editor.UNTIMED);
+    }
+
+    public void key(String key, SpatialModel map, float x, float y, long tapTimeMs) {
         if (connection == null || key == null || key.isEmpty()) {
             return;
         }
@@ -97,15 +101,23 @@ public final class Typing {
         lastShift = 0;
         switch (key) {
             case BACKSPACE: backspace(); break;
-            case SPACE: type(" ", map, x, y); break;
+            case SPACE: type(" ", map, x, y, Editor.UNTIMED); break;
             case ENTER: enter(); break;
             case REDO: redo(); break;
-            default: type(keyText(key), map, x, y); break;
+            default: type(keyText(key), map, x, y, tapTimeMs); break;
         }
     }
 
     public void setAutoCorrect(boolean enabled) {
         editor.setAutoCorrect(enabled);
+    }
+
+    public void setAdaptivePace(boolean enabled) {
+        editor.setAdaptivePace(enabled);
+    }
+
+    public void interruptPace() {
+        editor.interruptPace();
     }
 
     boolean canToggleLiteral() {
@@ -276,10 +288,10 @@ public final class Typing {
     }
 
     private void type(String text) {
-        type(text, null, Float.NaN, Float.NaN);
+        type(text, null, Float.NaN, Float.NaN, Editor.UNTIMED);
     }
 
-    private void type(String text, SpatialModel map, float x, float y) {
+    private void type(String text, SpatialModel map, float x, float y, long tapTimeMs) {
         if (rawKeys) {
             sendRawText(text);
             return;
@@ -297,7 +309,7 @@ public final class Typing {
         boolean protectedWord = literalWord();
         boolean separator = !protectedWord && !literal && !address
             && Editor.isSpacingPunctuation(text) && whitespaceAfterCursor();
-        apply(before, editor.type(before, text, map, x, y, separator), !protectedWord);
+        apply(before, editor.type(before, text, map, x, y, separator, tapTimeMs), !protectedWord);
     }
 
     private boolean whitespaceAfterCursor() {

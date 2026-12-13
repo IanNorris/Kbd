@@ -80,6 +80,7 @@ final class KeyboardTouches {
         finishDelete(deleting);
         picker = null;
         pickerPointer = -1;
+        view.interruptPace();
         view.invalidate();
     }
 
@@ -138,7 +139,8 @@ final class KeyboardTouches {
             choose(event, index, press);
             return;
         }
-        if (press != null) resolve(press);
+        // Releases reach the editor in the same order as the resulting letters.
+        if (press != null) resolve(press, event.getEventTime());
     }
 
     private void update(MotionEvent event, int index, KeyPress press) {
@@ -177,15 +179,15 @@ final class KeyboardTouches {
         }
     }
 
-    private void resolve(KeyPress press) {
+    private void resolve(KeyPress press, long tapTimeMs) {
         if (press.deleting) {
             finishDelete(press);
         } else if (!press.used && !press.cursor) {
-            releaseTap(press);
+            releaseTap(press, tapTimeMs);
         }
     }
 
-    private void releaseTap(KeyPress press) {
+    private void releaseTap(KeyPress press, long tapTimeMs) {
         if (press.periodFlick() != null) {
             view.flick(press);
             return;
@@ -195,9 +197,9 @@ final class KeyboardTouches {
         KeyPress shift = shifts.takeFor(press);
         if (shift != null) {
             stopTimer(shift);
-            view.tap(shift);
+            view.tap(shift, tapTimeMs);
         }
-        view.tap(press);
+        view.tap(press, tapTimeMs);
     }
 
     private void startTimer(KeyPress press) {

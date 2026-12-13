@@ -190,6 +190,8 @@ public final class Setup extends Activity {
         addKeySoundSettings(body);
         ui.add(body, setting("Auto-correct on Space", profile.autoCorrect(), profile::setAutoCorrect), 0);
         ui.add(body, ui.label("For corrections, the middle shows the suggestion and the left keeps your spelling. Backspace undoes a correction.", 14, Ui.MUTED), 2);
+        ui.add(body, setting("Adapt to typing speed", profile.adaptivePace(), profile::setAdaptivePace), 0);
+        ui.add(body, ui.button("Typing speed", false, () -> new PaceDialog(this, profile).show()), 2);
         ui.add(body, ui.button("Personal dictionary", false, () -> new DictionaryPage(this, profile).show()), 8);
         ui.add(body, setting("Incognito · pause local training", profile.incognito(), profile::setIncognito), 0);
         ui.add(body, setting("Remember domains and email addresses", profile.rememberAddresses(),

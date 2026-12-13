@@ -14,6 +14,7 @@ import kbd.app.Ui;
 import kbd.keys.KeyboardView;
 import kbd.keys.MelodySession;
 import kbd.words.AddressBook;
+import kbd.words.Editor;
 import kbd.words.Predictor;
 import kbd.spatial.SpatialModel;
 import kbd.spatial.RepairTracker;
@@ -109,7 +110,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         board.setModel(visibleMap);
         board.setDiagnostic(profile.diagnostic());
         board.setCommaLeftOfSpace(profile.commaLeftOfSpace());
-        if (typing != null) typing.setAutoCorrect(profile.autoCorrect());
+        updateTypingSettings();
         render();
     }
 
@@ -144,7 +145,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         updateKeySounds();
         refreshAddressBook();
         if (board != null) board.setEmojiLearning(typing != null && typing.allowsPersonalHistory());
-        if (typing != null) typing.setAutoCorrect(profile.autoCorrect());
+        updateTypingSettings();
         if (test != null && isInputViewShown()) test.connected(true);
         render();
     }
@@ -153,6 +154,12 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         if (board == null) return;
         if (typing == null || typing.sensitive()) board.disableKeySounds();
         else board.setKeySounds(profile.soundSettings());
+    }
+
+    private void updateTypingSettings() {
+        if (typing == null) return;
+        typing.setAutoCorrect(profile.autoCorrect());
+        typing.setAdaptivePace(profile.adaptivePace() && !profile.incognito());
     }
 
     private void refreshAddressBook() {
@@ -182,6 +189,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
 
     @Override public void onStartInputView(EditorInfo info, boolean restarting) {
         voice.cancel();
+        interruptPace();
         super.onStartInputView(info, restarting);
         if (addresses == null || profile.incognito() || !profile.rememberAddresses()
                 || !profile.addressHistory().equals(loadedAddresses)) refreshAddressBook();
@@ -191,6 +199,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
 
     @Override public void onFinishInputView(boolean finishingInput) {
         voice.cancel();
+        interruptPace();
         connectSession(false);
         if (board != null) {
             board.disableKeySounds();
@@ -348,6 +357,14 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     }
 
     @Override public void key(String key, float x, float y) {
+        handleKey(key, x, y, Editor.UNTIMED);
+    }
+
+    @Override public void letterTap(String key, float x, float y, long tapTimeMs) {
+        handleKey(key, x, y, tapTimeMs);
+    }
+
+    private void handleKey(String key, float x, float y, long tapTimeMs) {
         voice.cancel();
         if (practice != null) {
             if (practiceConnected && practice.active()) practice.tap(key, x, y);
@@ -362,8 +379,12 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         DiagnosticRecording live = recording();
         if (live != null) live.event("key", key, Float.toString(x), Float.toString(y),
             Boolean.toString(typing.shifted()));
-        typing.key(key, visibleMap, x, y);
+        typing.key(key, visibleMap, x, y, tapTimeMs);
         changed();
+    }
+
+    @Override public void interruptPace() {
+        if (typing != null) typing.interruptPace();
     }
 
     @Override public void moveCursor(int steps) {

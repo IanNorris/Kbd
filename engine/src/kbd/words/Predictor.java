@@ -15,10 +15,13 @@ import kbd.chars.TouchDecoder;
 
 /** A bounded variable-order language model shared by editing sessions. */
 public final class Predictor {
+    public static final int PACE_WARMUP_WORDS = TypingPace.WARMUP_WORDS;
+
     private static final String FORMAT = "kbd-words-1";
     // These tags are outside the base64 alphabet used by legacy app fields.
     private static final String SAVED_RECORD = "!word";
     private static final String REJECTION_RECORD = "!reject";
+    private static final String PACE_RECORD = "!pace";
     private static final int MAX_SHARED_ENTRIES = 3072;
     private static final int MAX_APP_ENTRIES = 768;
     private static final int MAX_APPS = 16;
@@ -58,6 +61,7 @@ public final class Predictor {
     private final Map<String, LanguageModel> apps = new LinkedHashMap<>(MAX_APPS, 0.75f, true);
     private final PersonalDictionary dictionary = new PersonalDictionary();
     private final CorrectionRejections rejections = new CorrectionRejections();
+    private final TypingPace pace = new TypingPace();
 
     private TouchDecoder decoder;
     private WordLexicon lexicon = WordLexicon.empty();
@@ -118,6 +122,24 @@ public final class Predictor {
 
     public synchronized void clearRejections() {
         rejections.clear();
+    }
+
+    TypingPace pace() {
+        return pace;
+    }
+
+    /** Returns the typical gap between letters in milliseconds, or zero during warm-up. */
+    public synchronized int typicalGapMs() {
+        return pace.typicalGapMs();
+    }
+
+    /** Returns the number of eligible words measured, up to the warm-up total. */
+    public synchronized int paceSamples() {
+        return pace.samples();
+    }
+
+    public synchronized void resetPace() {
+        pace.reset();
     }
 
     synchronized void reject(String original, String correction) {
@@ -331,6 +353,7 @@ public final class Predictor {
         for (String word : dictionary.words()) appendRecord(output, SAVED_RECORD, "", word, 1);
         rejections.forEach((original, correction, count) ->
                 appendRecord(output, REJECTION_RECORD, base64(original), correction, count));
+        pace.appendRecord(output, PACE_RECORD);
         return output.toString();
     }
 
@@ -530,10 +553,12 @@ public final class Predictor {
 
     private void decodeLine(String line) {
         String[] parts = line.split("\t", -1);
-        if (parts.length != 4) {
-            return;
-        }
         try {
+            if (PACE_RECORD.equals(parts[0])) {
+                if (parts.length == 3) pace.restore(parts[1], parts[2]);
+                return;
+            }
+            if (parts.length != 4) return;
             String word = unbase64(parts[2]);
             int count = Integer.parseInt(parts[3]);
             if (SAVED_RECORD.equals(parts[0])) {

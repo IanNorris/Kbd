@@ -123,7 +123,7 @@ public final class DiagnosticTrace {
                 return description.append("Spatial map captured").toString();
             case "settings":
                 return describeEvent(description, event, "Settings",
-                        "version", "layout", "row dp", "gap dp", "autocorrect", "incognito");
+                        "version", "layout", "row dp", "gap dp", "autocorrect", "incognito", "adapt to typing speed");
             case "down":
                 return describePointer(description, event, "Touch down");
             case "up":

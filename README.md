@@ -26,6 +26,7 @@ Open **Free typing test**, check that Kbd is connected and type whatever you lik
 
 - The correction rate counts automatic Space changes divided by word commits. A commit is a word ended with Space or a suggestion tap, including an exact spelling or a phrase. A final word left in progress or ended only with punctuation is outside this measure.
 - The override rate counts automatic changes immediately undone with Backspace divided by all automatic changes. A dash means there is no denominator yet.
+- **Kept for slower typing** counts Space commits where pace prevented an otherwise automatic correction. These count towards total words and appear in the export as `paceProtected`.
 - Tapped spelling fixes, explicit choices to keep the original, centre taps, suggestion undos and ordinary Backspaces are listed separately. Later edits cannot reliably identify an incorrect change. With no target sentence, the test measures behaviour and cannot determine typing accuracy.
 
 ### Diagnostic test
@@ -68,6 +69,16 @@ Use **Refine Shift and inner keys** to practise at your saved height and gap. Ei
 - Tap **?123** for symbols. Use **2/2** beside Space for more symbols including `<`, `>`, `|` and `~`. Tap **1/2** to go back. The bottom left key takes you from either page to emoji, then **ABC** for letters. Hold the mode key or tap the gear on the symbols page for settings. Double-tap Shift for caps lock.
 - Turn on **Show touch boundaries** to see where taps change from one key to another.
 
+### Adaptive correction
+
+**Adapt to typing speed** starts on. Type normally in an app that allows learning. After 12 eligible words, Kbd uses your usual time between letters to decide whether Space should apply an automatic correction. Unusually slow typing keeps your spelling. The centre suggestion remains available to tap. Faster typing leaves the existing correction rules in place.
+
+Open **Typing speed** to see progress or the usual gap in milliseconds. You can reset this estimate separately from vocabulary and touch calibration. Switching adaptation off pauses updates and stops using the estimate. **Auto-correct on Space** still controls whether Space can change words at all.
+
+- Kbd counts ordinary words and prefixes with at least three manually tapped letters, committed with Space or a suggestion. The wait before Space or a suggestion never counts. Generated letters, two-letter words, identifiers with mixed case and interrupted words provide no timing sample.
+- The profile saves a running estimate and a count capped at 12. Incognito, literal typing, passwords, address fields and fields that disallow learning do not train the estimate.
+- To check the effect once trained, open **Try keyboard**. Type `tset` and Space at normal speed and then slowly. Expect `test` and `tset`, assuming you haven't saved that spelling or rejected that correction. Both attempts leave the baseline unchanged. See the [timing rules](design/word-prediction.md#typing-pace-in-0211).
+
 ### Personal dictionary and literal typing
 
 In **Personal dictionary**, choose **Add a word** to save a spelling like `iOS`, `D’Arcy` or `GetWithIt`. Enter one word of up to 32 characters using letters and internal apostrophes. Saved completions keep their casing. Space leaves an exact spelling alone. Search across saved and learned words. Tap a saved word to edit or forget it, or a learned word to forget it. Forgetting removes its personal history across apps, including phrases and correction feedback for that word. The stock dictionary can still suggest common words.
@@ -107,7 +118,7 @@ You can pause for hours, switch apps or hide the keyboard and pick up on the nex
 
 ### Backup and restore
 
-In **Backup and restore**, choose settings, training or both. Training includes layout history, touch refinements, saved and learned words, correction feedback, phrases, app-specific predictions, address history and emoji favourites. **Export backup** uses Android’s file picker. Password protection starts enabled. Save the password somewhere safe. Kbd cannot recover it. Anyone with an unencrypted file can read it.
+In **Backup and restore**, choose settings, training or both. Training includes layout history, touch refinements, saved and learned words, typing speed, correction feedback, phrases, app-specific predictions, address history and emoji favourites. **Export backup** uses Android’s file picker. Password protection starts enabled. Save the password somewhere safe. Kbd cannot recover it. Anyone with an unencrypted file can read it.
 
 Choose **Open backup** and enter the password if prompted. Review the sections and saved layout count, then select **Replace** to overwrite just those sections. Export a copy first if you want to keep your current data. Replacing training removes the validation replays for the old layouts. Export any replays you want separately. Backups exclude replays, diagnostic recordings and typing tests. See the [format and restore checks](design/backup.md).
 

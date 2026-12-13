@@ -19,10 +19,11 @@ final class BackupData {
     static final String CLASSIC_SELECTION = "classic-selection";
     static final String TONE_VOLUME = "tone-volume", SOFT_PIANO = "soft-piano";
     static final String REMEMBER_ADDRESSES = "remember-addresses", AUTO = "auto-correct";
+    static final String ADAPTIVE_PACE = "adaptive-pace";
     static final String INCOGNITO = "incognito", DIAGNOSTIC = "diagnostic";
     private static final String[] DEFAULT_OFF = {COMMA_LEFT_OF_SPACE, KEY_HAPTICS, KEY_SOUNDS, INCOGNITO, DIAGNOSTIC};
-    private static final String[] DEFAULT_ON = {MELODY, CLASSICS, SOFT_PIANO, REMEMBER_ADDRESSES, AUTO};
-    private static final String[] SETTINGS_WITH_RESTORE_DEFAULTS = {CLASSIC_SELECTION, TONE_VOLUME, SOFT_PIANO};
+    private static final String[] DEFAULT_ON = {MELODY, CLASSICS, SOFT_PIANO, REMEMBER_ADDRESSES, AUTO, ADAPTIVE_PACE};
+    private static final String[] SETTINGS_WITH_RESTORE_DEFAULTS = {CLASSIC_SELECTION, TONE_VOLUME, SOFT_PIANO, ADAPTIVE_PACE};
     private static final int MAX_LAYOUTS = 1000;
     private static final int MAX_MAP_LENGTH = 16_384;
     private static final int MAX_EMOJI_LENGTH = 32_768;

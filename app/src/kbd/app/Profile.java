@@ -110,6 +110,7 @@ public final class Profile {
     public String addressHistory() { return store.getString(ADDRESS_HISTORY, ""); }
     public void saveAddressHistory(String data) { store.edit().putString(ADDRESS_HISTORY, data).apply(); }
     public boolean autoCorrect() { return store.getBoolean(AUTO, true); }
+    public boolean adaptivePace() { return store.getBoolean(ADAPTIVE_PACE, true); }
     public boolean incognito() { return store.getBoolean(INCOGNITO, false); }
 
     public void setDiagnostic(boolean enabled) { store.edit().putBoolean(DIAGNOSTIC, enabled).apply(); }
@@ -117,6 +118,7 @@ public final class Profile {
         store.edit().putBoolean(COMMA_LEFT_OF_SPACE, enabled).apply();
     }
     public void setAutoCorrect(boolean enabled) { store.edit().putBoolean(AUTO, enabled).apply(); }
+    void setAdaptivePace(boolean enabled) { store.edit().putBoolean(ADAPTIVE_PACE, enabled).apply(); }
     public void setIncognito(boolean enabled) { store.edit().putBoolean(INCOGNITO, enabled).apply(); }
 
     public SpatialModel model() {
