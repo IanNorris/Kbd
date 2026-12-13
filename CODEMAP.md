@@ -12,6 +12,8 @@ The engine under `engine/src` has no Android imports. The input method and setup
 | [BoardPage](app/src/kbd/app/BoardPage.java) | Shared scrollable panel above a bottom-aligned keyboard |
 | [Geometry](app/src/kbd/app/Geometry.java) | Preview and manual height and gap adjustment |
 | [Guided](app/src/kbd/app/Guided.java) | Focused Android exercise field, prompt progress and validation |
+| [FreeTypingTest](app/src/kbd/app/FreeTypingTest.java) | Shows live rates, reviews counts and exports the test summary |
+| [TypingSession](app/src/kbd/app/TypingSession.java) | Matches the active test field to Kbd and forwards successful edits to the counters |
 | [PracticeSession](app/src/kbd/app/PracticeSession.java) | Matches the current exercise field to the input service and forwards only active practice taps |
 | [LiveTyping](app/src/kbd/app/LiveTyping.java) | Scratchpad using the actual selected Android keyboard |
 | [ValidationSummary](app/src/kbd/app/ValidationSummary.java) | Compares the two maps on the same taps, with directional errors for Shift, D, F and Space |
@@ -20,7 +22,7 @@ The engine under `engine/src` has no Android imports. The input method and setup
 | [ReplayShare](app/src/kbd/app/ReplayShare.java) | Opens Android's chooser for the selected layout’s replay |
 | [ReplayShareStore](app/src/kbd/app/ReplayShareStore.java) | Stages a bounded set of replay attachments in the private cache |
 | [ReplayProvider](app/src/kbd/app/ReplayProvider.java) | Provides temporary read access to a selected attachment |
-| [ReplayExport](app/src/kbd/app/ReplayExport.java) | Writes the selected replay using Android's document provider |
+| [ReplayExport](app/src/kbd/app/ReplayExport.java) | Writes the selected replay or test summary using Android’s document provider |
 | [Sandbox](app/src/kbd/app/Sandbox.java) | Optional in-app preview using an in-memory predictor |
 
 ## Input method and portable modules

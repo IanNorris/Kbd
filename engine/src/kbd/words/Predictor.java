@@ -2,7 +2,6 @@ package kbd.words;
 
 import java.util.ArrayList;
 import java.util.Base64;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -25,8 +24,16 @@ public final class Predictor {
     private static final int MIN_PHRASE_OBSERVATIONS = 3;
     private static final int MAX_PHRASE_WORDS = 3;
     private static final int[] CONTEXT_WEIGHTS = {14, 48, 140, 390};
-    private static final int PERSONAL_BONUS = 12;
-    private static final int APP_BONUS = 9;
+    // An app observation is also in shared history. Give it a smaller second vote.
+    private static final int[] PERSONAL_WEIGHTS = {4, 12, 36, 72};
+    private static final int[] APP_WEIGHTS = {2, 6, 18, 36};
+    private static final int OPENING_WEIGHT = 20;
+    // Only repeated transitions should outrank strong seed examples on their own.
+    private static final int REPEAT_BONUS = 42;
+    private static final int SPECIFIC_PREFIX_LENGTH = 2;
+    private static final int SPECIFIC_PREFIX_MULTIPLIER = 2;
+    // The side slots can afford a more personal guess once a user has begun a word.
+    private static final int SIDE_FREQUENCY_WEIGHT = 10;
     private static final int LEFT = 0;
     private static final int CENTER = 1;
     private static final int RIGHT = 2;
@@ -88,18 +95,19 @@ public final class Predictor {
         List<String> context = WordText.context(previous);
         Map<String, Candidate> candidates = new HashMap<>();
         String folded = WordText.fold(prefix);
-        addScores(candidates, GENERAL, context, folded, 0);
-        addScores(candidates, TECHNICAL, context, folded, 0);
+        addScores(candidates, GENERAL, context, folded, CONTEXT_WEIGHTS, false);
+        addScores(candidates, TECHNICAL, context, folded, CONTEXT_WEIGHTS, false);
         NextWords next = new NextWords(markov.next(context));
         if (next.hasEvidence()) candidates.values().forEach(candidate -> candidate.score /= SEED_DISCOUNT);
         LanguageModel app = personal ? apps.get(appId) : null;
         if (personal) {
-            addScores(candidates, shared, context, folded, PERSONAL_BONUS);
+            addScores(candidates, shared, context, folded, PERSONAL_WEIGHTS, true);
             if (app != null) {
-                addScores(candidates, app, context, folded, APP_BONUS);
+                addScores(candidates, app, context, folded, APP_WEIGHTS, true);
             }
         }
         addCompletions(candidates, folded);
+        MessagingTerms.complete(folded, (word, score) -> completion(candidates, word).score += score);
         next.score(folded, (word, score) -> {
             String display = LOWERCASE_STOCK.contains(word) ? word : STOCK.getOrDefault(word, word);
             completion(candidates, display).score += score;
@@ -130,13 +138,10 @@ public final class Predictor {
         Suggestions offers = new Suggestions(correction);
         String[] slots = offers.slots;
         String folded = WordText.fold(prefix);
-        List<Candidate> ranked = new ArrayList<>(candidates.values());
-        ranked.sort(Comparator.comparingInt((Candidate candidate) -> candidate.score).reversed()
-                .thenComparing(candidate -> candidate.word));
         Candidate exact = candidates.get(folded);
         boolean verbatim = dismissed || correction.literalFirst
                 || (correction == Spelling.NONE && (exact != null || lexicon.frequency(folded) > 0));
-        String center = verbatim ? exactOffer(prefix, folded) : firstOffer(ranked, correction.word, prefix);
+        String center = verbatim ? exactOffer(prefix, folded) : firstOffer(candidates, correction.word, prefix);
         if (center.isEmpty()) {
             return offers;
         }
@@ -151,17 +156,23 @@ public final class Predictor {
             }
             side = RIGHT;
         }
-        for (Candidate candidate : ranked) {
-            String key = WordText.fold(candidate.word);
-            if (key.equals(WordText.fold(center)) || key.equals(WordText.fold(slots[LEFT]))) {
-                continue;
+        // Find just the two remaining slots instead of sorting thousands of learned words.
+        String centreKey = WordText.fold(center);
+        String leftKey = WordText.fold(slots[LEFT]);
+        Candidate best = null;
+        Candidate second = null;
+        for (Map.Entry<String, Candidate> entry : candidates.entrySet()) {
+            if (entry.getKey().equals(centreKey) || entry.getKey().equals(leftKey)) continue;
+            Candidate candidate = entry.getValue();
+            if (candidate.aheadOf(best, true)) {
+                second = best;
+                best = candidate;
+            } else if (candidate.aheadOf(second, true)) {
+                second = candidate;
             }
-            slots[side] = WordText.matchCase(candidate.word, prefix, capital);
-            if (side == RIGHT) {
-                break;
-            }
-            side = RIGHT;
         }
+        if (best != null) slots[side] = WordText.matchCase(best.word, prefix, capital);
+        if (side == LEFT && second != null) slots[RIGHT] = WordText.matchCase(second.word, prefix, capital);
         if (personal && prefix.isEmpty() && !context.isEmpty()) {
             slots[CENTER] = phrase(context, slots[CENTER], app);
         }
@@ -253,11 +264,15 @@ public final class Predictor {
         return best >= MIN_PHRASE_OBSERVATIONS && best * 4 >= total * 3 ? word : "";
     }
 
-    private static String firstOffer(List<Candidate> ranked, String correction, String prefix) {
+    private static String firstOffer(Map<String, Candidate> candidates, String correction, String prefix) {
         if (!correction.isEmpty()) {
             return correction;
         }
-        return ranked.isEmpty() ? prefix : ranked.get(0).word;
+        Candidate best = null;
+        for (Candidate candidate : candidates.values()) {
+            if (candidate.aheadOf(best, false)) best = candidate;
+        }
+        return best == null ? prefix : best.word;
     }
 
     private static String exactOffer(String prefix, String folded) {
@@ -281,19 +296,35 @@ public final class Predictor {
     }
 
     private static void addScores(Map<String, Candidate> candidates, LanguageModel model, List<String> context,
-                                  String prefix, int bonus) {
+                                  String prefix, int[] weights, boolean personal) {
         for (int order = 0; order <= context.size(); order++) {
-            int weight = CONTEXT_WEIGHTS[order];
-            for (Map.Entry<String, Integer> entry : model.terms(WordText.contextKey(context, order)).entrySet()) {
-                String word = entry.getKey();
-                String folded = WordText.fold(word);
-                if (folded.startsWith(prefix)) {
-                    Candidate candidate = prefix.isEmpty() || bonus == 0
-                            ? candidates.computeIfAbsent(folded, ignored -> new Candidate(word))
-                            : completion(candidates, word);
-                    int countWeight = Integer.SIZE - Integer.numberOfLeadingZeros(entry.getValue());
-                    candidate.score += countWeight * weight + bonus;
-                }
+            int weight = weights[order];
+            if (personal && order == 0 && prefix.length() >= SPECIFIC_PREFIX_LENGTH) weight *= SPECIFIC_PREFIX_MULTIPLIER;
+            addTerms(candidates, model.terms(WordText.contextKey(context, order)), prefix, weight, personal, order > 0);
+        }
+        if (personal && context.isEmpty()) {
+            addTerms(candidates, model.terms(LanguageModel.OPENING), prefix, OPENING_WEIGHT, true, false);
+        }
+    }
+
+    private static void addTerms(Map<String, Candidate> candidates, Map<String, Integer> terms,
+                                 String prefix, int weight, boolean personal, boolean continuation) {
+        for (Map.Entry<String, Integer> entry : terms.entrySet()) {
+            String word = entry.getKey();
+            String folded = WordText.fold(word);
+            if (!folded.startsWith(prefix)) continue;
+            // An isolated initial is weak evidence that the next one-letter prefix is complete.
+            if (personal && folded.length() == 1 && !STOCK.containsKey(folded)) continue;
+            Candidate candidate = prefix.isEmpty() || !personal
+                    ? candidates.computeIfAbsent(folded, ignored -> new Candidate(word))
+                    : completion(candidates, word);
+            int countWeight = Integer.SIZE - Integer.numberOfLeadingZeros(entry.getValue());
+            candidate.score += countWeight * weight;
+            if (personal && !continuation && !prefix.isEmpty()) {
+                candidate.sideBonus += countWeight * SIDE_FREQUENCY_WEIGHT;
+            }
+            if (personal && continuation && entry.getValue() >= MIN_PHRASE_OBSERVATIONS) {
+                candidate.score += REPEAT_BONUS;
             }
         }
     }
@@ -365,6 +396,7 @@ public final class Predictor {
     }
 
     private static boolean validContext(String context) {
+        if (LanguageModel.OPENING.equals(context)) return true;
         List<String> words = WordText.context(context);
         return context.equals(String.join(" ", words));
     }
@@ -372,6 +404,14 @@ public final class Predictor {
     private static final class Candidate {
         final String word;
         int score;
+        int sideBonus;
+
+        boolean aheadOf(Candidate other, boolean side) {
+            if (other == null) return true;
+            int difference = score - other.score;
+            if (side) difference += sideBonus - other.sideBonus;
+            return difference > 0 || (difference == 0 && word.compareTo(other.word) < 0);
+        }
 
         Candidate(String word) {
             this.word = word;

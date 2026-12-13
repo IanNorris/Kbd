@@ -74,3 +74,11 @@ Track characters saved by accepted suggestions, immediate undo rate, mistaken au
 The [local article sample](technical-sources.json) lists 16 distinct technical pages with roughly 3,750 words of paragraph text. Treat it as a feasibility sample. Resolve redirects and skip disambiguation pages. Compare the general model with and without topic boosts on unfamiliar technical and everyday text. Include “CPU cache”, “terminal emulator”, “airport terminal”, “system call” and the distinct forms “tty” and “TTY”. Keep project-specific shorthand in the personal layer.
 
 Use synthetic exports with a sender, another person, an assistant, tool output, duplicate messages and a quoted reply. Only selected, user-authored passages should contribute. Reimporting the same export should not inflate counts. Removing the import should remove its contribution while retaining independent typing history.
+
+## Free typing test
+
+1. Turn on **Auto-correct on Space**, open **Free typing test** and select Kbd. Check the connected indicator. Both rates start with a dash. If personal vocabulary already protects the test spelling, use Incognito.
+2. Type `teh` and Space. Check for the corrected spelling and one automatic change in one commit. Immediately tap Backspace. Check that the original returns and the override rate reaches 100%. Recommit with Space. The dismissed change should stay dismissed, with one correction in two commits.
+3. Reset. Type `dont`, tap the middle correction and press Backspace. Finish. Expect one tapped correction, one centre tap, one suggestion undo and zero automatic corrections. Start a new test and tap the original on the left instead. Expect one kept spelling. Tapping Space immediately after a suggestion should leave the commit count unchanged.
+4. Type any text. Use a comma flick, Shift, Enter, cursor movement, held delete and Redo. These actions should not register overrides. Switch to a different app and back. Verify that its edits did not affect the test. Try another keyboard in the test and check that the status indicates disconnection.
+5. Finish and export counts. Check the file starts with `kbd-typing-stats-1`. It should contain only aggregates, version and switches. Cancel a second export and check that the review remains. Open a new test and check the field and scores are clear.

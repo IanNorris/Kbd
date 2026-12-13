@@ -1,6 +1,7 @@
 package kbd.words;
 
 import java.text.BreakIterator;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -11,11 +12,13 @@ import kbd.spatial.SpatialModel;
 public final class Editor {
     public static final int CONTEXT_LIMIT = 512;
     private static final int SUGGESTION_SLOTS = 3;
+    private static final int CENTRE_SLOT = 1;
     private static final String SPACE = " ";
     private final Predictor predictor;
     private final String appId;
     private final boolean literal;
     private final boolean learn;
+    private final boolean personal;
     private final Set<String> dismissedCorrections = new HashSet<>();
     private final TouchWord touches = new TouchWord();
     private boolean autoCorrect = true;
@@ -30,6 +33,16 @@ public final class Editor {
     private boolean deletingWords;
 
     public Editor(Predictor predictor, String appId, boolean literal, boolean learn) {
+        this(predictor, appId, literal, learn, learn);
+    }
+
+    /** A measurement session can use existing vocabulary without teaching the keyboard its test cases. */
+    public static Editor withPersonalHistory(Predictor predictor, String appId) {
+        return new Editor(predictor, appId, false, false, true);
+    }
+
+    private Editor(Predictor predictor, String appId, boolean literal, boolean learn, boolean personal) {
+        this.personal = personal && !literal;
         this.predictor = predictor;
         this.appId = appId;
         this.literal = literal;
@@ -53,7 +66,7 @@ public final class Editor {
         }
         boolean dismissed = dismissedCorrections.contains(WordText.fold(prefix));
         if (!matches(beforeCursor)) touches.clear();
-        return predictor.suggestions(appId, learn,
+        return predictor.suggestions(appId, personal,
                 beforeCursor.substring(0, beforeCursor.length() - prefix.length()), prefix, touches, dismissed);
     }
 
@@ -99,14 +112,19 @@ public final class Editor {
         String prior = beforeCursor.substring(0, beforeCursor.length() - prefix.length());
         String separator = previousOffer || needsSeparator(prior, prefix) ? SPACE : "";
         clearEditActions();
-        if (!prefix.isEmpty() && offers.repair.offers(choice)) {
+        boolean acceptedRepair = !prefix.isEmpty() && offers.repair.offers(choice);
+        if (acceptedRepair) {
             correctedPrefix = WordText.fold(prefix);
         }
         touches.clear();
         confirmLesson();
         stage(beforeCursor, prefix.length(), choice);
-        Edit edit = new Edit(prefix.length(), separator + choice);
-        reverseLanguageEdit = new Edit(edit.insert.length(), prefix);
+        // An exact tap still commits the word. Count keeping its spelling only if a repair was visible.
+        boolean keptSpelling = prefix.equals(choice) && Arrays.stream(offers.slots)
+                .anyMatch(slot -> !slot.equals(choice) && offers.repair.offers(slot));
+        Edit.Event event = acceptedRepair ? Edit.Event.TAPPED_REPAIR : Edit.Event.SUGGESTION;
+        Edit edit = new Edit(prefix.length(), separator + choice, event, keptSpelling, index == CENTRE_SLOT);
+        reverseLanguageEdit = new Edit(edit.insert.length(), prefix, Edit.Event.SUGGESTION_UNDO);
         reverseOwnedLength = ownedLength;
         pendingSpace = true;
         return apply(beforeCursor, edit, true);
@@ -133,7 +151,7 @@ public final class Editor {
         BreakIterator graphemes = BreakIterator.getCharacterInstance(Locale.ROOT);
         graphemes.setText(beforeCursor);
         int start = graphemes.preceding(beforeCursor.length());
-        return delete(beforeCursor, Math.max(0, start));
+        return delete(beforeCursor, Math.max(0, start), Edit.Event.BACKSPACE);
     }
 
     public Edit deleteWord(String beforeCursor) {
@@ -148,7 +166,7 @@ public final class Editor {
             deletingWords = true;
         }
         int wordEnd = scanBackward(beforeCursor, beforeCursor.length(), false);
-        return delete(beforeCursor, scanBackward(beforeCursor, wordEnd, true));
+        return delete(beforeCursor, scanBackward(beforeCursor, wordEnd, true), Edit.Event.NONE);
     }
 
     /** Ends a held Backspace gesture, keeping its deletion available for Redo. */
@@ -190,28 +208,33 @@ public final class Editor {
         // A capital inside a sentence often signals a name missing from the lexicon.
         boolean possibleName = !prefix.isEmpty() && Character.isUpperCase(prefix.codePointAt(0))
                 && !WordText.sentenceStart(beforeCursor.substring(0, beforeCursor.length() - prefix.length()));
-        boolean eligible = autoCorrect && WordText.ordinaryPrefix(beforeCursor, prefix)
-                && !dismissedCorrections.contains(folded);
-        Spelling proposal = eligible ? predictor.correction(prefix, learn, touches) : Spelling.NONE;
+        boolean ordinary = WordText.ordinaryPrefix(beforeCursor, prefix);
+        boolean eligible = autoCorrect && ordinary && !dismissedCorrections.contains(folded);
+        Spelling proposal = eligible ? predictor.correction(prefix, personal, touches) : Spelling.NONE;
         if (!proposal.automatic || (possibleName && !proposal.word.startsWith("I'"))) {
             stage(beforeCursor, prefix.length(), prefix);
-            return apply(beforeCursor, new Edit(0, SPACE), true);
+            Edit.Event event = ordinary && WordText.learnable(prefix) ? Edit.Event.WORD_COMMIT : Edit.Event.NONE;
+            return apply(beforeCursor, new Edit(0, SPACE, event), true);
         }
         String correction = WordText.matchCase(proposal.word, prefix, false);
         correctedPrefix = folded;
         stage(beforeCursor, prefix.length(), correction);
-        Edit edit = new Edit(prefix.length(), correction + SPACE);
-        reverseLanguageEdit = new Edit(edit.insert.length(), prefix);
+        // Preserve the edit's undo behavior even if case matching leaves the spelling unchanged.
+        boolean changed = !correction.equals(prefix);
+        Edit edit = new Edit(prefix.length(), correction + SPACE,
+                changed ? Edit.Event.AUTO_CORRECTION : Edit.Event.WORD_COMMIT);
+        reverseLanguageEdit = new Edit(edit.insert.length(), prefix,
+                changed ? Edit.Event.AUTO_OVERRIDE : Edit.Event.BACKSPACE);
         reverseOwnedLength = ownedLength;
         return apply(beforeCursor, edit, true);
     }
 
-    private Edit delete(String beforeCursor, int start) {
+    private Edit delete(String beforeCursor, int start, Edit.Event event) {
         if (start == beforeCursor.length()) {
             return Edit.NONE;
         }
         deleted.insert(0, beforeCursor.substring(start));
-        return apply(beforeCursor, new Edit(beforeCursor.length() - start, ""), false);
+        return apply(beforeCursor, new Edit(beforeCursor.length() - start, "", event), false);
     }
 
     private void stage(String beforeCursor, int prefixLength, String text) {

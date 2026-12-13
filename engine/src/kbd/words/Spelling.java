@@ -50,12 +50,14 @@ final class Spelling {
             NumberRowRepair.Result repair = NumberRowRepair.find(prefix, lexicon);
             return repair == null ? NONE : new Spelling(repair.word, repair.automatic);
         }
+        String source = WordText.fold(prefix);
+        // Short forms are intentional even if the corpus recognizes a similar spelling.
+        if (MessagingTerms.contains(source)) return NONE;
         String contraction = Contractions.offer(prefix);
         if (!contraction.isEmpty()) {
             boolean ambiguous = Contractions.ambiguous(prefix);
             return new Spelling(contraction, !ambiguous, ambiguous);
         }
-        String source = WordText.fold(prefix);
         if (stock.containsKey(source)) return NONE;
         String commonError = LanguageSeed.CORRECTIONS.get(source);
         if (commonError != null) return new Spelling(commonError, true);

@@ -33,7 +33,8 @@ public final class PersonalBenchmarkTest {
                 assert PersonalBenchmark.run(inputs, out, errors) == 0;
                 String report = data.toString("UTF-8");
                 assert report.contains("Stock all by 3, center 0/6 (0.0%), any 0/6 (0.0%)") : report;
-                assert report.contains("Personalized all by 0, center 1/6 (16.7%), any 1/6 (16.7%)") : report;
+                // The repeated opening now appears alongside the contextual next-word prediction.
+                assert report.contains("Personalized all by 0, center 1/6 (16.7%), any 2/6 (33.3%)") : report;
                 assert report.contains("Personalized 4+ by 3, center 2/6 (33.3%), any 2/6 (33.3%)") : report;
                 assert !report.contains("zernap") && !report.contains("blenvox") && !report.contains("xarnix");
                 assert !report.contains("marker");

@@ -48,9 +48,9 @@ public final class Setup extends Activity {
         if (pendingExport != null) out.putString(PENDING_EXPORT, pendingExport);
     }
 
-    private void exportReplay(String filename, String replay) {
-        // Keep the reviewed round intact if Android recreates the activity during the picker.
-        pendingExport = replay;
+    void exportReplay(String filename, String contents) {
+        // Keep the selected export if Android recreates the activity during the picker.
+        pendingExport = contents;
         Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT).setType(ReplayProvider.MIME_TYPE)
             .addCategory(Intent.CATEGORY_OPENABLE)
             .putExtra(Intent.EXTRA_TITLE, filename);
@@ -88,10 +88,10 @@ public final class Setup extends Activity {
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         if (request != SAVE_REPLAY) return;
-        String replay = pendingExport;
+        String contents = pendingExport;
         pendingExport = null;
-        if (result == RESULT_OK && data != null && data.getData() != null && replay != null) {
-            new ReplayExport(this).write(data.getData(), replay);
+        if (result == RESULT_OK && data != null && data.getData() != null && contents != null) {
+            new ReplayExport(this).write(data.getData(), contents);
         }
     }
 
@@ -129,6 +129,7 @@ public final class Setup extends Activity {
         ui.add(body, ui.button("Practise at current height", false,
             () -> new Guided(this, profile.row(), profile.gap()).start()), 8);
         ui.add(body, ui.button("Try keyboard", false, () -> new LiveTyping(this).start()), 8);
+        ui.add(body, ui.button("Free typing test", true, () -> new FreeTypingTest(this).start()), 8);
         addVersions(body);
         ui.add(body, setting("Show touch boundaries", profile.diagnostic(), profile::setDiagnostic), 10);
         ui.add(body, setting("Auto-correct on Space", profile.autoCorrect(), profile::setAutoCorrect), 0);

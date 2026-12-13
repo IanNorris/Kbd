@@ -8,6 +8,7 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import java.util.ArrayDeque;
 import java.util.Locale;
+import kbd.app.TypingSession;
 import kbd.spatial.SpatialModel;
 import kbd.words.Edit;
 import kbd.words.Editor;
@@ -28,6 +29,7 @@ public final class Typing {
     private final InputConnection connection;
     private final EditorInfo info;
     private final Editor editor;
+    private final TypingSession test;
     private final boolean sensitive;
     private final boolean rawKeys;
     private final boolean literal;
@@ -40,6 +42,11 @@ public final class Typing {
     private int selectionEnd;
 
     public Typing(InputConnection connection, EditorInfo info, Predictor predictor, boolean incognito, boolean literal) {
+        this(connection, info, predictor, incognito, literal, null);
+    }
+
+    Typing(InputConnection connection, EditorInfo info, Predictor predictor, boolean incognito,
+           boolean literal, TypingSession test) {
         this.connection = connection;
         this.info = info;
         int inputType = info == null ? InputType.TYPE_NULL : info.inputType;
@@ -47,9 +54,13 @@ public final class Typing {
         sensitive = rawKeys || password(inputType);
         this.literal = literal || sensitive || fieldPrefersLiteral(inputType);
         int options = info == null ? 0 : info.imeOptions;
-        boolean learn = !incognito && !sensitive && (options & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) == 0;
+        this.test = this.literal ? null : test;
+        boolean learn = test == null && !incognito && !sensitive
+                && (options & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) == 0;
         touchLearning = learn && !this.literal;
-        editor = new Editor(predictor, info == null ? null : info.packageName, this.literal, learn);
+        String appId = info == null ? null : info.packageName;
+        editor = this.test != null && !incognito ? Editor.withPersonalHistory(predictor, appId)
+                : new Editor(predictor, appId, this.literal, learn);
         selectionStart = info == null ? UNKNOWN_POSITION : info.initialSelStart;
         selectionEnd = info == null ? UNKNOWN_POSITION : info.initialSelEnd;
     }
@@ -286,6 +297,8 @@ public final class Typing {
                 return;
             }
             expectSelection(edit.remove, edit.insert.length());
+            // Android can reject either half of a replacement. Only completed edits count.
+            if (test != null) test.record(edit);
         } finally {
             connection.endBatchEdit();
         }

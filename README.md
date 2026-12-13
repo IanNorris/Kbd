@@ -14,6 +14,14 @@ Install `dist/Kbd.apk` on Android 11 or later. For an update, install over the e
 
 Practice and validation both use the system keyboard. Enable Kbd in Android and select it in the keyboard picker when prompted. Only the active Kbd exercise can receive calibration taps. Other apps continue to use the saved profile while you try a new height. The gap control adds space above Android's navigation area.
 
+### Free typing test
+
+Open **Free typing test**, check that Kbd is connected and type whatever you like. **Reset** clears the field and starts fresh. **Finish** discards the text and shows the session totals. **Export counts** saves a small `kbd-typing-stats.kbd` file with aggregate counts, rates, version and settings. The test pauses touch and word learning. Saved vocabulary can still influence suggestions unless Incognito is on.
+
+- The correction rate counts automatic Space changes divided by word commits. A commit is a word ended with Space or a suggestion tap, including an exact spelling or a phrase. A final word left in progress or ended only with punctuation is outside this measure.
+- The override rate counts automatic changes immediately undone with Backspace divided by all automatic changes. A dash means there is no denominator yet.
+- Tapped spelling fixes, explicit choices to keep the original, centre taps, suggestion undos and ordinary Backspaces are listed separately. Later edits cannot reliably identify an incorrect change. With no target sentence, the test measures behaviour and cannot determine typing accuracy.
+
 ### Refine an existing layout
 
 Use **Refine Shift and inner keys** to practise at your saved height and gap. Eight phrases add samples to a copy of the current map. Four separate validation phrases compare the previous and refined maps on the same taps. The last is “What time is it Mr. Wolf?” Hold the dot and choose **?** to finish it. Counts in parentheses show how often a key was requested. Check both directions of the D and F confusion before saving. **Keep current layout** discards the proposed changes.
@@ -27,6 +35,7 @@ Use **Refine Shift and inner keys** to practise at your saved height and gap. Ei
 - Tap a suggestion to complete a word. Backspace immediately afterwards restores what you typed. The keyboard inserts a pending space before the next word.
 - The suggestion row searches the whole installed dictionary for words beginning with your letters. Try `probab` or `whipp`. Personal and contextual predictions also influence the order.
 - The optional word Markov model uses the preceding one or two words to rank both next words and partial completions. Try typing `on the other ` or `operating `. The predictions also use your own vocabulary and app history when learning is enabled.
+- Common messaging abbreviations such as `lol`, `brb`, `idk` and `iirc` keep their spelling on Space. Matching abbreviations can appear after two letters. Repeated usage can raise their rank.
 - A strong spelling correction appears in the middle with your original on the left. Examples include `im` → `I'm`, `acconut` → `account`, `alreasy` → `already` and `whupp3e` → `whipped`. Ambiguous contractions keep the original in the middle, so typing `well` offers `we'll` on the left.
 - When there is no clear touch prediction, Kbd checks for one missing or extra letter, including doubles. Try `keybord`, `keyboarrd` or `helllo`. With the language pack it can also recover two nearby key misses such as `lpcsl` → `local`. When two spellings look plausible, the second can appear on the right.
 - Kbd restores missing apostrophes in suggested repairs. Try `Ijst` and tap **Isn't** in the centre. Space leaves this uncertain spelling alone.

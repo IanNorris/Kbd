@@ -7,6 +7,7 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InlineSuggestionsRequest;
 import android.view.inputmethod.InlineSuggestionsResponse;
 import kbd.app.PracticeSession;
+import kbd.app.TypingSession;
 import kbd.app.Profile;
 import kbd.app.Ui;
 import kbd.keys.KeyboardView;
@@ -23,6 +24,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     private Predictor predictor;
     private Typing typing;
     private PracticeSession practice;
+    private TypingSession test;
     private boolean practiceConnected;
     private KeyboardView board;
     private View gap;
@@ -88,9 +90,11 @@ public final class KeyboardService extends InputMethodService implements Keyboar
 
     @Override public void onStartInput(EditorInfo info, boolean restarting) {
         super.onStartInput(info, restarting);
+        if (test != null) test.connected(false);
+        test = TypingSession.match(this, info);
         PracticeSession nextPractice = info == null ? null : PracticeSession.match(this, info);
         if (nextPractice != practice) {
-            connectPractice(false);
+            connectSession(false);
             practice = nextPractice;
         }
         pendingAutofill = null;
@@ -98,8 +102,9 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         if (autofill != null) autofill.clear();
         if (board != null) board.reset();
         typing = practice == null && info != null
-            ? new Typing(getCurrentInputConnection(), info, predictor, profile.incognito(), false) : null;
+            ? new Typing(getCurrentInputConnection(), info, predictor, profile.incognito(), false, test) : null;
         if (typing != null) typing.setAutoCorrect(profile.autoCorrect());
+        if (test != null && isInputViewShown()) test.connected(true);
         render();
     }
 
@@ -114,18 +119,19 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     @Override public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
         if (board != null) loadLayout();
-        connectPractice(true);
+        connectSession(true);
     }
 
     @Override public void onFinishInputView(boolean finishingInput) {
-        connectPractice(false);
+        connectSession(false);
         if (board != null && practice != null) board.reset();
         super.onFinishInputView(finishingInput);
     }
 
     @Override public void onFinishInput() {
-        connectPractice(false);
+        connectSession(false);
         practice = null;
+        test = null;
         pendingAutofill = null;
         repairs.reset();
         if (autofill != null) autofill.clear();
@@ -138,11 +144,11 @@ public final class KeyboardService extends InputMethodService implements Keyboar
 
     @Override public void onWindowShown() {
         super.onWindowShown();
-        if (isInputViewShown()) connectPractice(true);
+        if (isInputViewShown()) connectSession(true);
     }
 
     @Override public void onWindowHidden() {
-        connectPractice(false);
+        connectSession(false);
         if (board != null && practice != null) board.reset();
         persist();
         super.onWindowHidden();
@@ -156,7 +162,8 @@ public final class KeyboardService extends InputMethodService implements Keyboar
 
     @Override public boolean onEvaluateFullscreenMode() { return false; }
 
-    private void connectPractice(boolean connected) {
+    private void connectSession(boolean connected) {
+        if (test != null) test.connected(connected);
         if (practice == null) return;
         boolean next = connected && practice.active();
         if (practiceConnected == next) return;
@@ -184,7 +191,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     }
 
     private void changed() {
-        if (!typing.sensitive() && !profile.incognito()) dirty = true;
+        if (test == null && !typing.sensitive() && !profile.incognito()) dirty = true;
         render();
     }
 

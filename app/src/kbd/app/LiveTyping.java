@@ -40,8 +40,7 @@ final class LiveTyping {
         hideKeyboardWhenRemoved(page);
 
         activity.show(page);
-        editor.requestFocus();
-        editor.post(() -> showKeyboard(editor));
+        focus(editor);
     }
 
     private LinearLayout controls() {
@@ -51,7 +50,7 @@ final class LiveTyping {
         return controls;
     }
 
-    private EditText editor() {
+    EditText editor() {
         EditText editor = new EditText(activity);
         editor.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
             | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
@@ -74,13 +73,18 @@ final class LiveTyping {
         return editor;
     }
 
+    void focus(EditText editor) {
+        editor.requestFocus();
+        editor.post(() -> showKeyboard(editor));
+    }
+
     private void showKeyboard(EditText editor) {
         if (!editor.isAttachedToWindow() || !editor.hasFocus()) return;
         WindowInsetsController controller = editor.getWindowInsetsController();
         if (controller != null) controller.show(WindowInsets.Type.ime());
     }
 
-    private void hideKeyboardWhenRemoved(View page) {
+    void hideKeyboardWhenRemoved(View page) {
         page.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(View view) {}
 

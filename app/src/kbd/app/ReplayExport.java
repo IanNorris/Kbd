@@ -18,11 +18,11 @@ final class ReplayExport {
                 if (out == null) throw new IOException("Provider unavailable");
                 out.write(data.getBytes(StandardCharsets.UTF_8));
             } catch (IOException | SecurityException | IllegalArgumentException unavailable) {
-                report("Could not write the replay. Try a local folder.");
+                report("Could not save the export. Try a local folder.");
                 return;
             }
-            report("Replay saved");
-        }, "save-replay").start();
+            report("Export saved");
+        }, "save-export").start();
     }
 
     private void report(String message) {
