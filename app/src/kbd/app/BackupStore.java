@@ -23,6 +23,15 @@ final class BackupStore {
 
     void restore(Map<String, Object> data) throws IOException {
         Map<String, Object> restored = validate(data);
+        Profile.LANGUAGE_WRITE.lock();
+        try {
+            replace(restored);
+        } finally {
+            Profile.LANGUAGE_WRITE.unlock();
+        }
+    }
+
+    private void replace(Map<String, Object> restored) throws IOException {
         Map<String, ?> original = profile.store.getAll();
         SharedPreferences.Editor change = profile.store.edit();
         if (restored.containsKey(COUNT) && original.containsKey(COUNT)) {

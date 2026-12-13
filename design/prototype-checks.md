@@ -122,3 +122,10 @@ Use synthetic exports with a sender, another person, an assistant, tool output, 
 - With system sounds audible, select only Toccata. Type through the opening, pause for a minute and resume. The next note should continue the phrase. Hide and reopen the keyboard and repeat in another app. Select a second tune and check the transition at the end of the first.
 - Type a few fast letters, then tap a longer completion. The word should arrive immediately while the extra notes play. Resume typing and check that pending notes give way. Hide the keyboard to stop playback. Repeat in silent mode and a password field to check muting.
 - Run the [backup and restore checks](backup.md#verification) with synthetic data. Test an incorrect password and cancel a restore from the final review before replacing anything.
+
+## Personal dictionary and literal typing in 0.2.9
+
+- Save a made-up mixed-case word. Check the prefix in **Try keyboard**, edit the saved spelling, search for it, then forget it. Verify that the next session sees each change. Check Incognito separately.
+- After accepting a suggestion, hold the centre slot and type `im.31`, Space, `im`, Space. Expect one separator before the code, no gap after the dot and a contraction for the second word. Check early exit by tapping **Literal** and by moving the cursor.
+- In two fresh normal editors, type `teh`, Space and immediately Backspace. In a third editor check that `teh` stays in the centre and `the` moves left. Space keeps the original. Clear feedback before typing another letter and check that normal correction returns in a new editor.
+- In Google Keep try a synthetic note body and title, then an unrelated field with suggestions suppressed. Confirm suggestions appear for Keep prose and that no new vocabulary, feedback or address history is saved. Check a password field separately.

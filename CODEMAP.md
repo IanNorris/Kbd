@@ -7,6 +7,7 @@ The engine under `engine/src` has no Android imports. The input method and setup
 | File | Responsibility |
 | --- | --- |
 | [Setup](app/src/kbd/app/Setup.java) | Launcher, settings, Android keyboard picker, history navigation and document picker |
+| [DictionaryPage](app/src/kbd/app/DictionaryPage.java) | Search, save, edit and forget vocabulary, or clear spelling feedback. [Profile](app/src/kbd/app/Profile.java) guards updates against concurrent IME saves and restores. |
 | [Ui](app/src/kbd/app/Ui.java) | Shared controls, density conversions and keyboard sizing |
 | [Anchors](app/src/kbd/app/Anchors.java) | Blank-screen prompts and bottom-relative tap measurements |
 | [BoardPage](app/src/kbd/app/BoardPage.java) | Shared scrollable panel above a bottom-aligned keyboard |
@@ -32,7 +33,8 @@ The engine under `engine/src` has no Android imports. The input method and setup
 
 ## Input method and portable modules
 
-- [KeyboardService](app/src/kbd/ime/KeyboardService.java) coordinates Android input sessions, the active map, deferred repairs, word history and autofill. [SuggestionRow](app/src/kbd/ime/SuggestionRow.java) displays three single-line slots and Redo.
+- [KeyboardService](app/src/kbd/ime/KeyboardService.java) coordinates Android input sessions, the active map, deferred repairs, word history and autofill. [SuggestionRow](app/src/kbd/ime/SuggestionRow.java) displays three single-line slots and Redo, and handles the centre hold for literal typing.
+- [KeepNotes](app/src/kbd/ime/KeepNotes.java) identifies Keep prose fields that suppress suggestions. [Typing](app/src/kbd/ime/Typing.java) enables read-only predictions there. [KeepNotesTest](app/android-test/kbd/ime/KeepNotesTest.java) checks the package, flags and protected field exclusions.
 - [VoiceInput](app/src/kbd/ime/VoiceInput.java) owns one on-device recognition session. [MicrophonePermission](app/src/kbd/app/MicrophonePermission.java) requests microphone access from a foreground activity. [MicrophoneButton](app/src/kbd/ime/MicrophoneButton.java) shows the available action inside the right suggestion slot.
 - [VoiceSettings](app/src/kbd/app/VoiceSettings.java) reports on-device recognition availability and microphone permission, and links to Android voice settings.
 - [VoiceInputTest](app/voice-test/kbd/ime/VoiceInputTest.java) exercises permission, cancellation, timeout and stale callbacks with isolated Android test doubles. Only the JVM voice test compiles these doubles.

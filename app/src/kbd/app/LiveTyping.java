@@ -34,6 +34,7 @@ final class LiveTyping {
             15, Ui.MUTED), EDITOR_MARGIN_DP);
 
         EditText editor = editor();
+        editor.setPrivateImeOptions(TypingSession.SCRATCHPAD);
         LinearLayout.LayoutParams space = new LinearLayout.LayoutParams(MATCH_PARENT, 0, 1);
         space.topMargin = ui.dp(EDITOR_MARGIN_DP);
         page.addView(editor, space);

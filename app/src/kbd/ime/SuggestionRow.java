@@ -17,8 +17,10 @@ public final class SuggestionRow extends LinearLayout {
     private final TextView[] slots = new TextView[COUNT];
     private final MicrophoneButton microphone;
     private MicrophoneButton.State voice = MicrophoneButton.State.READY;
+    private boolean canToggleLiteral;
+    private boolean literal;
 
-    public SuggestionRow(Context context, IntConsumer accept) {
+    public SuggestionRow(Context context, IntConsumer accept, Runnable toggleLiteral) {
         super(context);
         Ui ui = new Ui(context);
         setBackgroundColor(Ui.PAPER);
@@ -30,7 +32,17 @@ public final class SuggestionRow extends LinearLayout {
             text.setGravity(Gravity.CENTER);
             text.setSingleLine(true);
             text.setEllipsize(TextUtils.TruncateAt.END);
-            text.setOnClickListener(v -> accept.accept(slot));
+            text.setOnClickListener(v -> {
+                if (slot == CENTER && literal) toggleLiteral.run();
+                else if (text.length() != 0) accept.accept(slot);
+            });
+            if (slot == CENTER) {
+                text.setOnLongClickListener(v -> {
+                    if (!canToggleLiteral) return false;
+                    toggleLiteral.run();
+                    return true;
+                });
+            }
             slots[slot] = text;
             if (slot == RIGHT) {
                 // Keep the outer thirds equal so showing the mic never moves the center slot.
@@ -74,11 +86,32 @@ public final class SuggestionRow extends LinearLayout {
         }
     }
 
-    public void render(String[] items, boolean redo) {
+    public String[] render(Typing typing) {
+        literal = typing.literalWord();
+        canToggleLiteral = typing.canToggleLiteral() && voice == MicrophoneButton.State.READY;
+        String[] items = literal ? new String[] {"", "Literal", ""} : typing.suggestions();
+        renderSlots(items, typing.canRedo());
+        return items;
+    }
+
+    void inactive(String[] items) {
+        literal = false;
+        canToggleLiteral = false;
+        renderSlots(items, false);
+    }
+
+    private void renderSlots(String[] items, boolean redo) {
+        TextView centre = slots[CENTER];
+        centre.setTextColor(literal ? Ui.MINT : Ui.BLUE);
+        centre.setBackgroundColor(literal ? Ui.PANEL : Ui.PAPER);
+        centre.setContentDescription(literal ? "Literal word. Tap to resume suggestions" : null);
+        centre.setLongClickable(canToggleLiteral);
         for (int index = 0; index < COUNT; index++) {
             String value = slotText(items, redo, index);
             slots[index].setText(value);
-            slots[index].setEnabled(voice == MicrophoneButton.State.READY && !value.isEmpty());
+            // A fresh field can have no predictions yet. A hold must still work there.
+            slots[index].setEnabled(voice == MicrophoneButton.State.READY
+                && (!value.isEmpty() || (index == CENTER && canToggleLiteral)));
         }
     }
 

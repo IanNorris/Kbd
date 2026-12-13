@@ -2,9 +2,12 @@ package kbd.app;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Predicate;
 import kbd.keys.ClassicMelodies;
 import kbd.spatial.SpatialModel;
 import kbd.spatial.ReplayFile;
+import kbd.words.Predictor;
 import static kbd.app.BackupData.*;
 
 /** Each revision keeps the touch map that belongs to that particular geometry. */
@@ -12,6 +15,7 @@ public final class Profile {
     public static final int DEFAULT_ROW = BackupData.DEFAULT_ROW, MIN_ROW = BackupData.MIN_ROW,
         MAX_ROW = BackupData.MAX_ROW, MAX_GAP = BackupData.MAX_GAP;
     static final String RESTORED = "restore-generation";
+    static final ReentrantLock LANGUAGE_WRITE = new ReentrantLock();
     final SharedPreferences store;
     private final Context context;
 
@@ -23,9 +27,39 @@ public final class Profile {
     // Older installations used separate stores. The first write or restore supersedes them.
     public String language() { return history("language", MODEL); }
     public String emoji() { return history("emoji", EMOJI); }
-    public void saveLanguage(String encoded) { store.edit().putString(MODEL, encoded).apply(); }
     public void saveEmoji(String encoded) { store.edit().putString(EMOJI, encoded).apply(); }
     public long generation() { return store.getLong(RESTORED, 0); }
+
+    public boolean saveLanguage(String encoded, long expectedGeneration) {
+        // A backup can be flushing to disk. Let the IME continue while it finishes.
+        if (!LANGUAGE_WRITE.tryLock()) return false;
+        try {
+            if (expectedGeneration != generation()) return false;
+            store.edit().putString(MODEL, encoded).apply();
+            return true;
+        } finally {
+            LANGUAGE_WRITE.unlock();
+        }
+    }
+
+    Predictor editDictionary(Predicate<Predictor> edit) {
+        while (true) {
+            long expectedGeneration = generation();
+            String source = language();
+            Predictor latest = Predictor.decode(source);
+            if (!edit.test(latest)) return null;
+            String encoded = latest.encode();
+            LANGUAGE_WRITE.lock();
+            try {
+                // The IME could have saved more observations while the model was being edited.
+                if (expectedGeneration != generation() || !source.equals(language())) continue;
+                store.edit().putString(MODEL, encoded).putLong(RESTORED, expectedGeneration + 1).apply();
+                return latest;
+            } finally {
+                LANGUAGE_WRITE.unlock();
+            }
+        }
+    }
 
     private String history(String legacy, String key) {
         String value = store.getString(key, null);

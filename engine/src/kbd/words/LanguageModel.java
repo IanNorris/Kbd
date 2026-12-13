@@ -1,6 +1,7 @@
 package kbd.words;
 
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -50,6 +51,33 @@ final class LanguageModel {
 
     Map<String, Map<String, Integer>> entries() {
         return transitions;
+    }
+
+    boolean forget(String folded) {
+        boolean changed = false;
+        Iterator<Map.Entry<String, Map<String, Integer>>> entries = transitions.entrySet().iterator();
+        while (entries.hasNext()) {
+            Map.Entry<String, Map<String, Integer>> entry = entries.next();
+            String context = entry.getKey();
+            Map<String, Integer> terms = entry.getValue();
+            int before = terms.size();
+            // Removing the continuation alone would leave private vocabulary in its context keys.
+            if (containsWord(context, folded)) terms.clear();
+            else terms.keySet().removeIf(term -> WordText.fold(term).equals(folded));
+            int removed = before - terms.size();
+            if (removed == 0) continue;
+            changed = true;
+            if (!context.isEmpty()) contextualSize -= removed;
+            if (terms.isEmpty()) entries.remove();
+        }
+        return changed;
+    }
+
+    private static boolean containsWord(String context, String folded) {
+        for (String word : context.split(" ")) {
+            if (WordText.fold(word).equals(folded)) return true;
+        }
+        return false;
     }
 
     private void evictContextTerm() {

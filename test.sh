@@ -28,4 +28,11 @@ javac --release 8 -encoding UTF-8 -d "$work/voice" @"$work/voice-sources"
 echo "Testing kbd.ime.VoiceInputTest"
 java -ea -cp "$work/voice" kbd.ime.VoiceInputTest
 
+# Android flag values are inlined by javac. No framework runtime or emulator is needed.
+if [[ -f "$platform" ]]; then
+  javac --release 8 -cp "$platform" -d "$work" app/src/kbd/ime/KeepNotes.java app/android-test/kbd/ime/KeepNotesTest.java
+  echo "Testing kbd.ime.KeepNotesTest"
+  java -ea -cp "$work" kbd.ime.KeepNotesTest
+fi
+
 python3 scripts/test-key-sounds.py

@@ -9,6 +9,7 @@ public final class DiagnosticRecordingTest {
         punctuationHesitation();
         twoThumbsAndPauses();
         visibleSelectionAndUndo();
+        literalMode();
         stopAtLimit();
     }
 
@@ -68,6 +69,14 @@ public final class DiagnosticRecordingTest {
         assert recording.trace().field(3, 0).equals("SUGGESTION_UNDO");
         assert recording.trace().field(3, 2).equals("dont");
         assert recording.trace().field(4, 0).equals("↻ Redo");
+    }
+
+    private static void literalMode() {
+        DiagnosticRecording recording = new DiagnosticRecording(() -> 0, () -> {});
+        recording.event("literal", "true");
+        DiagnosticTrace trace = DiagnosticTrace.decode(recording.trace().export());
+        assert trace.describe(0).contains("Literal word");
+        assert trace.field(0, 0).equals("true");
     }
 
     private static void stopAtLimit() {

@@ -67,7 +67,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         Ui ui = new Ui(this);
         InputView root = new InputView(this, getWindow().getWindow().getWindowManager());
         root.setBackgroundColor(Ui.INK);
-        strip = new SuggestionRow(this, this::accept);
+        strip = new SuggestionRow(this, this::accept, this::toggleLiteral);
         strip.setVoiceAction(this::toggleVoice);
         autofill = new AutofillStrip(this, strip);
         if (pendingAutofill != null) {
@@ -116,7 +116,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     @Override public void onStartInput(EditorInfo info, boolean restarting) {
         voice.cancel();
         if (generation != profile.generation()) {
-            // An old editor must never flush its cached vocabulary over a restore.
+            // A restore or a dictionary edit supersedes this editor's cached vocabulary.
             typing = null;
             loadHistory();
         }
@@ -139,7 +139,8 @@ public final class KeyboardService extends InputMethodService implements Keyboar
             board.reset();
         }
         typing = practice == null && info != null
-            ? new Typing(getCurrentInputConnection(), info, predictor, profile.incognito(), false, test) : null;
+            ? new Typing(getCurrentInputConnection(), info, predictor, profile.incognito(), false, test,
+                TypingSession.scratchpad(this, info)) : null;
         updateKeySounds();
         refreshAddressBook();
         if (board != null) board.setEmojiLearning(typing != null && typing.allowsPersonalHistory());
@@ -281,8 +282,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     private void persist() {
         saveAddresses();
         if (!dirty || generation != profile.generation()) return;
-        profile.saveLanguage(predictor.encode());
-        dirty = false;
+        if (profile.saveLanguage(predictor.encode(), generation)) dirty = false;
     }
 
     @Override public boolean onEvaluateFullscreenMode() { return false; }
@@ -312,15 +312,20 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         strip.voiceState(canDictate(), voice.active(), voice.finishing());
         if (practice != null || typing == null) {
             board.setShifted(false);
-            strip.render(practice == null ? EMPTY_STRIP : PRACTICE_STRIP, false);
+            strip.inactive(practice == null ? EMPTY_STRIP : PRACTICE_STRIP);
             return;
         }
         board.setShifted(typing.shifted());
-        String[] offers = typing.suggestions();
-        boolean redo = typing.canRedo();
-        strip.render(offers, redo);
+        String[] offers = strip.render(typing);
         DiagnosticRecording live = recording();
-        if (live != null) live.slots(offers, redo);
+        if (live != null) live.slots(offers, typing.canRedo());
+    }
+
+    private void toggleLiteral() {
+        if (typing == null || voice.active()) return;
+        repairs.reset();
+        typing.toggleLiteral();
+        render();
     }
 
     private void accept(int index) {
@@ -339,7 +344,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     }
 
     private void changed() {
-        if (test == null && !typing.sensitive() && !profile.incognito()) dirty = true;
+        if (typing.allowsPersonalHistory() && !profile.incognito()) dirty = true;
         render();
     }
 

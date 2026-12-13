@@ -11,6 +11,7 @@ import kbd.words.TypingStats;
 
 /** The Setup activity and Kbd IME share a process. The editor token scopes counts to one field. */
 public final class TypingSession {
+    static final String SCRATCHPAD = "kbd.scratchpad";
     private static WeakReference<TypingSession> current = new WeakReference<>(null);
     private final String token = "kbd.typing-test." + UUID.randomUUID();
     private final TypingStats stats = new TypingStats();
@@ -52,6 +53,11 @@ public final class TypingSession {
         editor = null;
         update = null;
         connected = false;
+    }
+
+    public static boolean scratchpad(Context context, EditorInfo info) {
+        return info != null && context.getPackageName().equals(info.packageName)
+            && SCRATCHPAD.equals(info.privateImeOptions);
     }
 
     public static TypingSession match(Context context, EditorInfo info) {

@@ -49,11 +49,11 @@ public final class Typing {
     private int selectionEnd;
 
     public Typing(InputConnection connection, EditorInfo info, Predictor predictor, boolean incognito, boolean literal) {
-        this(connection, info, predictor, incognito, literal, null);
+        this(connection, info, predictor, incognito, literal, null, false);
     }
 
     Typing(InputConnection connection, EditorInfo info, Predictor predictor, boolean incognito,
-           boolean literal, TypingSession test) {
+           boolean literal, TypingSession test, boolean scratchpad) {
         this.connection = connection;
         this.info = info;
         int inputType = info == null ? InputType.TYPE_NULL : info.inputType;
@@ -62,15 +62,20 @@ public final class Typing {
         boolean text = (inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT;
         address = text && addressVariation(inputType);
         prose = text && !sensitive && !literal && !address && test == null;
+        String appId = info == null ? null : info.packageName;
+        boolean keepNote = KeepNotes.needsSuggestions(appId, inputType);
         boolean suppressSuggestions = (inputType & InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0;
-        this.literal = literal || sensitive || !text || (!address && suppressSuggestions);
+        this.literal = literal || sensitive || !text || (!address && suppressSuggestions && !keepNote);
         int options = info == null ? 0 : info.imeOptions;
         this.test = this.literal ? null : test;
-        boolean learn = test == null && !incognito && !sensitive
+        boolean allowHistory = !incognito && !this.literal
                 && (options & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) == 0;
+        boolean learn = allowHistory && test == null && !scratchpad && !keepNote;
         personalHistory = learn && !this.literal;
-        String appId = info == null ? null : info.packageName;
-        editor = this.test != null && !incognito ? Editor.withPersonalHistory(predictor, appId)
+        // Tests can read suggestions from the local profile without training on the exercise.
+        boolean readOnly = ((this.test != null || scratchpad) && !this.literal && !incognito)
+            || (keepNote && allowHistory);
+        editor = readOnly ? Editor.withPersonalHistory(predictor, appId)
                 : new Editor(predictor, appId, this.literal, learn);
         editor.setAddressMode(address);
         selectionStart = info == null ? UNKNOWN_POSITION : info.initialSelStart;
@@ -101,6 +106,22 @@ public final class Typing {
 
     public void setAutoCorrect(boolean enabled) {
         editor.setAutoCorrect(enabled);
+    }
+
+    boolean canToggleLiteral() {
+        return connection != null && !literal && !address && !selected();
+    }
+
+    boolean literalWord() { return editor.literalWord(); }
+
+    public void toggleLiteral() {
+        if (!canToggleLiteral()) return;
+        if (addresses != null) addresses.reset();
+        editor.setLiteralWord(!literalWord());
+        shiftOverride = null;
+        lastShift = 0;
+        DiagnosticRecording recording = test == null ? null : test.recording();
+        if (recording != null) recording.event("literal", Boolean.toString(literalWord()));
     }
 
     void setAddressBook(AddressBook book) {
@@ -175,7 +196,7 @@ public final class Typing {
         if (shiftOverride != null) {
             return shiftOverride;
         }
-        if (info == null || connection == null || literal || address) {
+        if (info == null || connection == null || literal || address || literalWord()) {
             return false;
         }
         int caps = info.inputType & CAPS_FLAGS;
@@ -183,7 +204,7 @@ public final class Typing {
     }
 
     public String[] suggestions() {
-        if (literal || selected()) {
+        if (literal || selected() || literalWord()) {
             return emptySuggestions();
         }
         String before = textBeforeCursor();
@@ -215,7 +236,7 @@ public final class Typing {
     }
 
     boolean canDictate() {
-        return connection != null && prose && test == null && !selected();
+        return connection != null && prose && test == null && !selected() && !literalWord();
     }
 
     void dictate(String transcript) {
@@ -232,7 +253,7 @@ public final class Typing {
     }
 
     public boolean canLearnTouches() {
-        return connection != null && personalHistory && !selected();
+        return connection != null && personalHistory && !selected() && !literalWord();
     }
 
     public boolean willUndoCompletion() {
@@ -273,8 +294,10 @@ public final class Typing {
             return;
         }
         // Avoid a second InputConnection round trip on ordinary letter taps.
-        boolean separator = !literal && !address && Editor.isSpacingPunctuation(text) && whitespaceAfterCursor();
-        apply(before, editor.type(before, text, map, x, y, separator));
+        boolean protectedWord = literalWord();
+        boolean separator = !protectedWord && !literal && !address
+            && Editor.isSpacingPunctuation(text) && whitespaceAfterCursor();
+        apply(before, editor.type(before, text, map, x, y, separator), !protectedWord);
     }
 
     private boolean whitespaceAfterCursor() {
@@ -340,6 +363,10 @@ public final class Typing {
     }
 
     private boolean apply(String before, Edit edit) {
+        return apply(before, edit, !literalWord());
+    }
+
+    private boolean apply(String before, Edit edit, boolean recordAddress) {
         if (edit.remove == 0 && edit.insert.isEmpty()) {
             return false;
         }
@@ -358,8 +385,9 @@ public final class Typing {
             }
             expectSelection(edit.remove, edit.insert.length());
             // Android can reject either half of a replacement. Only completed edits count.
+            editor.confirmEdit(edit);
             if (test != null) test.record(before, edit);
-            if (addresses != null) addresses.record(before, edit);
+            if (recordAddress && addresses != null) addresses.record(before, edit);
             return true;
         } finally {
             connection.endBatchEdit();
@@ -403,7 +431,7 @@ public final class Typing {
             lastShift = 0;
         } else {
             shiftOverride = !shifted();
-            if (shiftOverride && !literal && !selected()) {
+            if (shiftOverride && !literal && !literalWord() && !selected()) {
                 String before = textBeforeCursor();
                 if (before != null) editor.shiftBoundary(before);
             }

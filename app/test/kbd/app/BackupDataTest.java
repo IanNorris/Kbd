@@ -35,6 +35,10 @@ public final class BackupDataTest {
         validate(decoded);
         assert select(decoded, true, false).equals(settings);
         assert select(decoded, false, true).equals(training);
+        Predictor restored = Predictor.decode((String) decoded.get(MODEL));
+        assert restored.savedWords().contains("GetWithIt");
+        assert restored.rejectionCount() == 1;
+        assert restored.learnedWords().contains("hello");
         Map<String, Object> legacy = new HashMap<>(both);
         legacy.remove(CLASSIC_SELECTION);
         Map<String, Object> migrated = validate(legacy);
@@ -101,6 +105,11 @@ public final class BackupDataTest {
         editor.type("hello", " ");
         editor.type("hello ", "w");
         assert !model.encode().equals(new Predictor().encode());
+        assert model.addWord("GetWithIt");
+        Editor feedback = new Editor(model, "chat", false, true);
+        feedback.type("", "dont");
+        feedback.confirmEdit(feedback.accept("dont", 0));
+        assert model.rejectionCount() == 1;
         source.put(MODEL, model.encode());
         return source;
     }

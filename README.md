@@ -68,6 +68,16 @@ Use **Refine Shift and inner keys** to practise at your saved height and gap. Ei
 - Tap **?123** for symbols. Use **2/2** beside Space for more symbols including `<`, `>`, `|` and `~`. Tap **1/2** to go back. The bottom left key takes you from either page to emoji, then **ABC** for letters. Hold the mode key or tap the gear on the symbols page for settings. Double-tap Shift for caps lock.
 - Turn on **Show touch boundaries** to see where taps change from one key to another.
 
+### Personal dictionary and literal typing
+
+In **Personal dictionary**, choose **Add a word** to save a spelling like `iOS`, `D’Arcy` or `GetWithIt`. Enter one word of up to 32 characters using letters and internal apostrophes. Saved completions keep their casing. Space leaves an exact spelling alone. Search across saved and learned words. Tap a saved word to edit or forget it, or a learned word to forget it. Forgetting removes its personal history across apps, including phrases and correction feedback for that word. The stock dictionary can still suggest common words.
+
+Hold the centre suggestion, even when blank, to enter **Literal** mode. Kbd leaves the current or next word alone, including punctuation. Space or Enter ends the mode. Tap **Literal** to exit early. For example, try typing `im.31`, then Space and `im` followed by Space. The code stays intact, and ordinary corrections resume for the second word. Kbd skips training on the literal word. A diagnostic recording still shows everything you type.
+
+Reject the same spelling change twice and Kbd keeps your spelling in the centre, with the proposed repair available on the side. An immediate undo of a spelling change or a tap to keep your spelling counts. Ordinary deletions and undoing a completion do not count. **Clear correction feedback** resets these preferences independently of your vocabulary.
+
+**Try keyboard** can show your saved words without learning from that field. Incognito turns off personal suggestions and learning. For Google Keep prose fields that request no suggestions, Kbd offers completions with learning disabled. This exception applies only to ordinary text fields with prose flags.
+
 ### Emoji
 
 Tap **Search emoji** at the bottom and use the small keyboard to search offline by English name or keyword. Try `uk`, `tears joy` or `thumbs up`. Only the chosen emoji reaches the app. **Browse** returns to the grid. Tap **ABC** in the bottom left from either view to return to letters. It occupies the same spot as **?123** and the smiley, so three taps in that corner cycle back to letters. The Favourites row shows up to 12 of your most used emoji, ranked again when you reopen the panel. Kbd hides this history and skips counting in Incognito, tests, previews and fields that disable personal learning.
@@ -95,7 +105,7 @@ All styles follow Android’s system sound volume. Silent mode, vibrate mode, pa
 
 ### Backup and restore
 
-In **Backup and restore**, choose settings, training or both. Training includes layout history, touch refinements, learned words and phrases, app-specific predictions, address history and emoji favourites. **Export backup** uses Android’s file picker. Password protection starts enabled. Save the password somewhere safe. Kbd cannot recover it. Anyone with an unencrypted file can read it.
+In **Backup and restore**, choose settings, training or both. Training includes layout history, touch refinements, saved and learned words, correction feedback, phrases, app-specific predictions, address history and emoji favourites. **Export backup** uses Android’s file picker. Password protection starts enabled. Save the password somewhere safe. Kbd cannot recover it. Anyone with an unencrypted file can read it.
 
 Choose **Open backup** and enter the password if prompted. Review the sections and saved layout count, then select **Replace** to overwrite just those sections. Export a copy first if you want to keep your current data. Replacing training removes the validation replays for the old layouts. Export any replays you want separately. Backups exclude replays, diagnostic recordings and typing tests. See the [format and restore checks](design/backup.md).
 
@@ -123,7 +133,7 @@ Use a JDK 17 environment, Android SDK platform 35 and build tools 35.0.0. Set `A
 ./replay.sh /path/to/kbd-validation-1.kbd
 ```
 
-Only the APK build needs the Android SDK. The first build downloads three checksum-pinned AndroidX packages from Google Maven into `build/deps`. Further builds reuse the cache. Build and test scratch space stays under `build/`. The APK is aligned and signed locally. Keep both files in `.local/` private and backed up together. Their signing identity is required to install updates without uninstalling. Another checkout creates its own identity by default.
+The APK build needs the Android SDK. When platform 35 is available, the test script also checks the Google Keep field flags using its constants. The first build downloads three checksum-pinned AndroidX packages from Google Maven into `build/deps`. Further builds reuse the cache. Build and test scratch space stays under `build/`. The APK is aligned and signed locally. Keep both files in `.local/` private and backed up together. Their signing identity is required to install updates without uninstalling. Another checkout creates its own identity by default.
 
 ## Offline character prediction
 

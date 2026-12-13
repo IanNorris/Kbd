@@ -148,6 +148,8 @@ public final class DiagnosticTrace {
                 return describeEvent(description, event, "Suggestions", "left", "center", "right");
             case "choose":
                 return describeEvent(description, event, "Suggestion chosen", "index");
+            case "literal":
+                return describeEvent(description, event, "Literal word", "enabled");
             case "move":
                 return describeEvent(description, event, "Cursor move", "steps");
             case "deleteWord":

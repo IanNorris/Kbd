@@ -9,7 +9,7 @@ The first test participant uses a Pixel 8 Pro, watches the middle suggestion and
 1. **Use context to rank corrections.** The first [word Markov model and fallback search](design/word-prediction.md) shipped in 0.1.8. Next, compare conversational training sources on unseen conversations. Track centre-slot accuracy by the third character, wrong changes to valid words and latency on a phone.
 2. **Recover Space and Shift.** The [0.2.5 trial](design/word-prediction.md#missed-space-and-shift-in-025) requires a centre tap and supports one-step undo. Test with real thumbs using the diagnostic area. Check missed repairs, unwanted suggestions and undos before considering automatic changes.
 3. **Protect accumulated learning.** The [manual backup and restore](design/backup.md) in 0.2.6 covers settings, layout history, learned maps and language with optional password protection. Test a transfer between physical devices before large personal imports. Scheduled backups remain future work.
-4. **Make learning easier to control.** Add a personal dictionary editor, temporary literal typing and feedback from rejected corrections. Measure typing pace relative to the individual. Then trial opt-in imports and recurring multiline suggestions.
+4. **Make learning easier to control.** The [0.2.9 controls](README.md#personal-dictionary-and-literal-typing) cover saved and learned words, one-word literal typing and feedback from rejected corrections. Measure typing pace relative to the individual. Then trial opt-in imports and recurring multiline suggestions.
 5. **Finish the v1 interaction checklist.** Prioritise swipe selection from Backspace, adjustable key widths and spacing, configurable holds and haptics, and Proton Pass device checks. Compare warped labels with the fixed grid in separate typing rounds.
 
 ## Agreed typing behavior
@@ -140,19 +140,19 @@ Rank possible interpretations of recent touches using both spatial and language 
 | `call atom` | `call Tom` | Preserve `split the atom` |
 | `can` | `can` | A longer completion alone should not displace a precise match |
 
-Explore a temporary literal mode for unusual text. Suspend automatic language corrections. Repeated entries could become suggestions, subject to privacy choices. Keep this distinct from incognito mode.
+Literal mode protects one whitespace-delimited token from corrections, generated punctuation gaps and training. The user can explicitly save a reusable spelling in the personal dictionary. Incognito applies across words and fields.
 
 ## Learning and recovery
 
 - Work offline without internet permission. Never learn from password or sensitive fields, or in incognito mode.
 - Keep word and transition counts and statistical touch distributions locally. Limit raw touch and text retention to what is needed for recent corrections. Treat retained personal phrases as private text.
 - Support separate resets of touch learning, vocabulary and correction preferences.
-- **Planned manual transfer.** Let users choose settings, training data or both. Offer password-based encryption and warn that an unprotected file can reveal personal words and phrases. Preview the contents by category before applying an import. Validate the format, version and any password before replacing anything. Leave unselected categories untouched. Exclude diagnostics and raw typing sessions.
+- **[Manual transfer](design/backup.md).** Let users choose settings, training data or both. Offer password-based encryption and warn that an unprotected file can reveal personal words and phrases. Preview the contents by category before applying an import. Validate the format, version and any password before replacing anything. Leave unselected categories untouched. Exclude diagnostics and raw typing sessions.
 - Offer regular encrypted backups to a file the user can copy or upload independently. Include personalization, learned phrases, dictionaries, layout and preferences. Proposed restore test: restore onto a fresh install and verify the same predictions and touch behavior. Check a failed restore leaves current learning intact.
 
 ## Decisions for the next prototype
 
 - Tune flick sensitivity and test the emoji shortcut. Define a keyboard launch for layout changes and choose the notification threshold.
 - Confirm the divergence rule, exact-match precedence and whether sensitive long phrases need explicit approval before being suggested.
-- Choose initial language variant, literal mode lifetime and learning policy.
+- Choose the initial language variant and measure how quickly the predictor should adapt to repeated corrections.
 - Set boundaries for automatic changes to committed words and define backup scheduling and recovery.

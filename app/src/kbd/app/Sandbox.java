@@ -39,7 +39,7 @@ final class Sandbox implements KeyboardView.Listener {
         ui = new Ui(activity);
         profile = new Profile(activity);
         keyboard = new KeyboardView(activity);
-        strip = new SuggestionRow(activity, this::accept);
+        strip = new SuggestionRow(activity, this::accept, this::toggleLiteral);
         gap = new View(activity);
         scratchpad = new Scratchpad(activity);
     }
@@ -121,7 +121,12 @@ final class Sandbox implements KeyboardView.Listener {
 
     private void render() {
         keyboard.setShifted(typing.shifted());
-        strip.render(typing.suggestions(), typing.canRedo());
+        strip.render(typing);
+    }
+
+    private void toggleLiteral() {
+        typing.toggleLiteral();
+        render();
     }
 
     private void selectionChanged() {

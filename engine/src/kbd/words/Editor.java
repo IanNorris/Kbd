@@ -1,7 +1,6 @@
 package kbd.words;
 
 import java.text.BreakIterator;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -35,9 +34,13 @@ public final class Editor {
     private int ownedLength;
     private boolean pendingSpace;
     private boolean generatedSpace;
+    private boolean literalWord;
     private Edit reverseLanguageEdit;
     private int reverseOwnedLength;
     private String correctedPrefix;
+    private Rejection undoRejection;
+    private Rejection pendingRejection;
+    private Edit pendingRejectionEdit;
     private Lesson lesson;
     private final StringBuilder deleted = new StringBuilder();
     private boolean deletingWords;
@@ -61,6 +64,19 @@ public final class Editor {
 
     public void setAutoCorrect(boolean enabled) { autoCorrect = enabled; }
 
+    public boolean literalWord() { return literalWord; }
+
+    /** Types the current or next token verbatim until a separator or a context change. */
+    public void setLiteralWord(boolean enabled) {
+        if (literal || addressMode || literalWord == enabled) return;
+        literalWord = enabled;
+        clearTouches();
+        shiftedSegment = -1;
+        // Stop offering an undo for the previous word and retain its pending separator.
+        clearUndo();
+        clearPendingRejection();
+    }
+
     public void setAddressMode(boolean enabled) {
         if (addressMode != enabled) {
             addressMode = enabled;
@@ -74,7 +90,7 @@ public final class Editor {
     public void shiftBoundary(String beforeCursor) {
         align(beforeCursor);
         boundaryTouches.clear();
-        if (literal || generatedSpace) return;
+        if (literal || literalWord || generatedSpace) return;
         int boundary = JoinedToken.shiftPosition(beforeCursor);
         if (boundary < 0) return;
         shiftedSegment = boundary;
@@ -85,6 +101,7 @@ public final class Editor {
     }
 
     public String[] suggestions(String beforeCursor) {
+        if (literalWord) align(beforeCursor);
         if (!matches(beforeCursor)) boundaryTouches.clear();
         JoinedToken joined = joinedToken(beforeCursor);
         if (joined != null) return joined.options(predictor, appId, personal, addressBook).slots;
@@ -96,7 +113,13 @@ public final class Editor {
     }
 
     private JoinedToken joinedToken(String beforeCursor) {
-        if (literal) return null;
+        if (literal || literalWord) return null;
+        if (personal && !addressMode) {
+            String prefix = WordText.prefix(beforeCursor);
+            if (WordText.ordinaryPrefix(beforeCursor, prefix)
+                    && JoinedToken.start(beforeCursor) == beforeCursor.length() - prefix.length()
+                    && predictor.hasSavedPrefix(prefix)) return null;
+        }
         int boundary = matches(beforeCursor) ? shiftedSegment : -1;
         JoinedToken joined = JoinedToken.find(beforeCursor, addressMode, boundary, addressBook);
         // A familiar mixed-case name can occur in ordinary prose. Manual Shift still joins it.
@@ -104,7 +127,7 @@ public final class Editor {
     }
 
     private Suggestions offers(String beforeCursor) {
-        if (literal) {
+        if (literal || literalWord) {
             return new Suggestions(Spelling.NONE);
         }
         boolean atOffer = pendingSpace && matches(beforeCursor);
@@ -119,7 +142,7 @@ public final class Editor {
     }
 
     private BoundaryOffer boundaryOffer(String beforeCursor) {
-        if (literal || addressMode || pendingSpace || !matches(beforeCursor)) return null;
+        if (literal || literalWord || addressMode || pendingSpace || !matches(beforeCursor)) return null;
         String source = boundaryTouches.source();
         if (source.isEmpty()) return null;
         int period = source.indexOf(PERIOD);
@@ -165,6 +188,9 @@ public final class Editor {
         if (literal) {
             return apply(beforeCursor, new Edit(0, text), true);
         }
+        if (literalWord) {
+            return typeLiteralWord(beforeCursor, text, previousOffer, previousGeneratedSpace);
+        }
         if (SPACE.equals(text)) {
             if (!previousOffer) {
                 // An existing generated space now belongs to the user.
@@ -187,6 +213,20 @@ public final class Editor {
             return apply(beforeCursor, new Edit(0, SPACE + text), true);
         }
         return apply(beforeCursor, new Edit(0, text), true);
+    }
+
+    private Edit typeLiteralWord(String beforeCursor, String text, boolean previousOffer,
+                                 boolean previousGeneratedSpace) {
+        if (text.codePoints().anyMatch(Editor::whitespace)) literalWord = false;
+        if (previousGeneratedSpace && SPACE.equals(text)) return Edit.NONE;
+        int remove = previousGeneratedSpace && Punctuation.startsNewline(text) ? SPACE.length() : 0;
+        String gap = previousOffer && !whitespace(text.codePointAt(0)) ? SPACE : "";
+        // Keep the protected text outside the owned suffix used for subsequent lessons.
+        return apply(beforeCursor, new Edit(remove, gap + text), false);
+    }
+
+    private static boolean whitespace(int codePoint) {
+        return Character.isWhitespace(codePoint) || Character.isSpaceChar(codePoint);
     }
 
     public static boolean isSpacingPunctuation(String text) {
@@ -227,7 +267,7 @@ public final class Editor {
 
     public Edit accept(String beforeCursor, int index) {
         align(beforeCursor);
-        if (index < 0 || index >= SUGGESTION_SLOTS || literal) {
+        if (index < 0 || index >= SUGGESTION_SLOTS || literal || literalWord) {
             return Edit.NONE;
         }
         JoinedToken joined = joinedToken(beforeCursor);
@@ -245,19 +285,29 @@ public final class Editor {
         boolean acceptedRepair = !prefix.isEmpty() && offers.repair.offers(choice);
         if (acceptedRepair) {
             correctedPrefix = WordText.fold(prefix);
+            undoRejection = rejection(beforeCursor, prefix, choice);
         }
         clearTouches();
         confirmLesson();
         stage(beforeCursor, prefix.length(), choice);
         // An exact tap still commits the word. Count keeping its spelling only if a repair was visible.
-        boolean keptSpelling = prefix.equals(choice) && Arrays.stream(offers.slots)
-                .anyMatch(slot -> !slot.equals(choice) && offers.repair.offers(slot));
+        String declinedRepair = prefix.equals(choice) ? visibleRepair(offers, choice) : "";
+        boolean keptSpelling = !declinedRepair.isEmpty();
         Edit.Event event = acceptedRepair ? Edit.Event.TAPPED_REPAIR : Edit.Event.SUGGESTION;
         Edit edit = new Edit(prefix.length(), separator + choice, event, keptSpelling, index == CENTRE_SLOT);
+        rememberRejection(edit, rejection(beforeCursor, prefix, declinedRepair));
         reverseLanguageEdit = new Edit(edit.insert.length(), prefix, Edit.Event.SUGGESTION_UNDO);
         reverseOwnedLength = ownedLength;
         pendingSpace = true;
         return apply(beforeCursor, edit, true);
+    }
+
+    private static String visibleRepair(Suggestions offers, String original) {
+        for (int slot : SUGGESTION_RANK) {
+            String choice = offers.slots[slot];
+            if (!choice.equals(original) && offers.repair.offers(choice)) return choice;
+        }
+        return "";
     }
 
     private Edit acceptBoundary(String beforeCursor, int index, BoundaryOffer offer) {
@@ -297,10 +347,12 @@ public final class Editor {
         lesson = null;
         if (reverseLanguageEdit != null) {
             Edit reverse = reverseLanguageEdit;
+            Rejection rejected = undoRejection;
             if (correctedPrefix != null) {
                 dismissedCorrections.add(correctedPrefix);
             }
             clearEditActions();
+            rememberRejection(reverse, rejected);
             Edit edit = apply(beforeCursor, reverse, true);
             ownedLength = reverseOwnedLength;
             return edit;
@@ -320,8 +372,8 @@ public final class Editor {
         align(beforeCursor);
         pendingSpace = false;
         generatedSpace = false;
-        reverseLanguageEdit = null;
-        correctedPrefix = null;
+        clearUndo();
+        clearPendingRejection();
         lesson = null;
         if (!deletingWords) {
             deleted.setLength(0);
@@ -355,6 +407,14 @@ public final class Editor {
         return reverseLanguageEdit != null;
     }
 
+    /** The host confirms the exact edit after both halves of its replacement succeed. */
+    public void confirmEdit(Edit edit) {
+        if (pendingRejectionEdit != edit || pendingRejection == null) return;
+        Rejection rejected = pendingRejection;
+        clearPendingRejection();
+        predictor.reject(rejected.original, rejected.correction);
+    }
+
     /** Forgets state whose cursor position may have changed outside this editor. */
     public void reset() {
         clearTouches();
@@ -362,6 +422,7 @@ public final class Editor {
         expectedTail = null;
         ownedLength = 0;
         shiftedSegment = -1;
+        literalWord = false;
         lesson = null;
     }
 
@@ -387,12 +448,25 @@ public final class Editor {
         stage(beforeCursor, prefix.length(), correction);
         // Preserve the edit's undo behavior even if case matching leaves the spelling unchanged.
         boolean changed = !correction.equals(prefix);
+        if (changed) undoRejection = rejection(beforeCursor, prefix, correction);
         Edit edit = new Edit(prefix.length(), correction + SPACE,
                 changed ? Edit.Event.AUTO_CORRECTION : Edit.Event.WORD_COMMIT);
         reverseLanguageEdit = new Edit(edit.insert.length(), prefix,
                 changed ? Edit.Event.AUTO_OVERRIDE : Edit.Event.BACKSPACE);
         reverseOwnedLength = ownedLength;
         return apply(beforeCursor, edit, true);
+    }
+
+    private Rejection rejection(String beforeCursor, String original, String correction) {
+        if (!learn || !personal || addressMode || literalWord || original.isEmpty() || correction.isEmpty()
+                || original.length() > ownedLength || !WordText.ordinaryPrefix(beforeCursor, original)) return null;
+        return new Rejection(original, correction);
+    }
+
+    private void rememberRejection(Edit edit, Rejection rejection) {
+        if (rejection == null) return;
+        pendingRejectionEdit = edit;
+        pendingRejection = rejection;
     }
 
     private Edit delete(String beforeCursor, int start, Edit.Event event) {
@@ -464,10 +538,21 @@ public final class Editor {
     private void clearEditActions() {
         pendingSpace = false;
         generatedSpace = false;
-        reverseLanguageEdit = null;
-        correctedPrefix = null;
+        clearUndo();
+        clearPendingRejection();
         deletingWords = false;
         deleted.setLength(0);
+    }
+
+    private void clearUndo() {
+        reverseLanguageEdit = null;
+        correctedPrefix = null;
+        undoRejection = null;
+    }
+
+    private void clearPendingRejection() {
+        pendingRejectionEdit = null;
+        pendingRejection = null;
     }
 
     private void clearTouches() {
@@ -493,6 +578,16 @@ public final class Editor {
             position -= Character.charCount(codePoint);
         }
         return position;
+    }
+
+    private static final class Rejection {
+        final String original;
+        final String correction;
+
+        Rejection(String original, String correction) {
+            this.original = original;
+            this.correction = correction;
+        }
     }
 
     private static final class Lesson {
