@@ -28,6 +28,9 @@ public final class Predictor {
     private static final int LEFT = 0;
     private static final int CENTER = 1;
     private static final int RIGHT = 2;
+    private static final int COMPLETION_LIMIT = 3;
+    // Let a strong continuation or personal usage outrank raw corpus frequency.
+    private static final int CORPUS_WEIGHT = 5;
     private static final Map<String, String> STOCK = new LinkedHashMap<>();
     private static final Set<String> LOWERCASE_STOCK = new HashSet<>();
     private static final LanguageModel GENERAL = seed(LanguageSeed.GENERAL_WORDS, LanguageSeed.GENERAL_SENTENCES);
@@ -59,7 +62,7 @@ public final class Predictor {
     synchronized Spelling correction(String prefix, boolean personal, TouchWord touches) {
         Spelling proposal = Spelling.choose(prefix, STOCK, lexicon, touches, decoder);
         if (proposal != Spelling.NONE && personal && knownPersonal(WordText.fold(prefix))) {
-            return Spelling.NONE;
+            return proposal.forLearnedWord();
         }
         return proposal;
     }
@@ -79,12 +82,13 @@ public final class Predictor {
                 addScores(candidates, app, context, folded, APP_BONUS);
             }
         }
+        addCompletions(candidates, folded);
         List<Candidate> ranked = new ArrayList<>(candidates.values());
         ranked.sort(Comparator.comparingInt((Candidate candidate) -> candidate.score).reversed()
                 .thenComparing(candidate -> candidate.word));
         Candidate exact = candidates.get(folded);
-        boolean verbatim = dismissed || exact != null
-                || (correction == Spelling.NONE && lexicon.frequency(folded) > 0);
+        boolean verbatim = dismissed || correction.literalFirst
+                || (correction == Spelling.NONE && (exact != null || lexicon.frequency(folded) > 0));
         String center = verbatim ? exactOffer(prefix, folded) : firstOffer(ranked, correction.word, prefix);
         if (center.isEmpty()) {
             return slots;
@@ -92,8 +96,8 @@ public final class Predictor {
         boolean capital = WordText.sentenceStart(previous);
         slots[CENTER] = WordText.matchCase(center, prefix, capital);
         int side = LEFT;
-        if (!verbatim && correction != Spelling.NONE) {
-            slots[LEFT] = prefix;
+        if (correction != Spelling.NONE) {
+            slots[LEFT] = correction.literalFirst ? WordText.matchCase(correction.word, prefix, false) : prefix;
             side = RIGHT;
         }
         for (Candidate candidate : ranked) {
@@ -211,6 +215,15 @@ public final class Predictor {
     private static String exactOffer(String prefix, String folded) {
         String stock = STOCK.get(folded);
         return stock != null && prefix.equals(folded) && !LOWERCASE_STOCK.contains(folded) ? stock : prefix;
+    }
+
+    private void addCompletions(Map<String, Candidate> candidates, String prefix) {
+        if (prefix.isEmpty()) return;
+        for (String word : DictionaryCompletions.best(lexicon, prefix, COMPLETION_LIMIT)) {
+            Candidate candidate = candidates.computeIfAbsent(word, Candidate::new);
+            int frequency = lexicon.frequency(word);
+            candidate.score += CORPUS_WEIGHT * (Integer.SIZE - Integer.numberOfLeadingZeros(frequency));
+        }
     }
 
     private static void addScores(Map<String, Candidate> candidates, LanguageModel model, List<String> context,

@@ -50,6 +50,9 @@ For each evaluation block report both counts and rates. Divide missed spaces by 
 
 ## Suggestions
 
+- Check the middle slot for `im` → `I'm`, `alreasy` → `already` and `whupp3e` → `whipped`. Verify both tap acceptance and Space with immediate undo. Repeat with automatic correction disabled. For `well`, verify that `we'll` is a side suggestion and Space preserves `well`.
+- Check that `alread` and `whipp` offer dictionary completions. Confirm that `IM`, `passw0rd` and multi-digit identifiers stay unchanged on Space.
+
 - In **Try keyboard**, type `acconut` and check the literal spelling on the left and `account` in the centre. Tap Space and then Backspace. Expect the original spelling to return and stay unchanged on the next Space. Repeat with a fresh field and tap the centre suggestion instead of Space.
 - Verify `form`, `from`, `ACCONUT`, `acct_id` and email addresses remain unchanged. Turn off **Auto-correct on Space** and verify suggestions still work. Switch it back on and compare the same words in a different editor.
 

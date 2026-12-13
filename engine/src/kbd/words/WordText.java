@@ -40,6 +40,16 @@ final class WordText {
         return word.length() <= MAXIMUM_WORD_LENGTH && WORD.matcher(word).matches();
     }
 
+    static boolean ordinaryAsciiCase(String text) {
+        if (text == null || text.isEmpty() || text.length() > WordLexicon.MAX_WORD_LENGTH) return false;
+        for (int index = 0; index < text.length(); index++) {
+            char letter = text.charAt(index);
+            if (index == 0 && letter >= 'A' && letter <= 'Z') continue;
+            if (letter < 'a' || letter > 'z') return false;
+        }
+        return true;
+    }
+
     static boolean ordinaryPrefix(String text, String prefix) {
         int start = text.length() - prefix.length();
         if (prefix.isEmpty() || start == 0) {

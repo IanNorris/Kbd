@@ -96,7 +96,7 @@ public final class Editor {
         String separator = previousOffer || needsSeparator(prior, prefix) ? SPACE : "";
         clearEditActions();
         if (!prefix.isEmpty() && WordText.fold(choice).equals(
-                predictor.correction(prefix, learn, touches).word)) {
+                WordText.fold(predictor.correction(prefix, learn, touches).word))) {
             correctedPrefix = WordText.fold(prefix);
         }
         touches.clear();
@@ -187,10 +187,10 @@ public final class Editor {
         // A capital inside a sentence often signals a name missing from the lexicon.
         boolean possibleName = !prefix.isEmpty() && Character.isUpperCase(prefix.codePointAt(0))
                 && !WordText.sentenceStart(beforeCursor.substring(0, beforeCursor.length() - prefix.length()));
-        boolean eligible = autoCorrect && !possibleName && WordText.ordinaryPrefix(beforeCursor, prefix)
+        boolean eligible = autoCorrect && WordText.ordinaryPrefix(beforeCursor, prefix)
                 && !dismissedCorrections.contains(folded);
         Spelling proposal = eligible ? predictor.correction(prefix, learn, touches) : Spelling.NONE;
-        if (!proposal.automatic) {
+        if (!proposal.automatic || (possibleName && !proposal.word.startsWith("I'"))) {
             stage(beforeCursor, prefix.length(), prefix);
             return apply(beforeCursor, new Edit(0, SPACE), true);
         }

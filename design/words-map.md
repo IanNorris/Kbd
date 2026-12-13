@@ -11,13 +11,23 @@
 | [WordText.java](../engine/src/kbd/words/WordText.java) | Identifies word boundaries, case and learnable tokens. |
 | [TouchWord.java](../engine/src/kbd/words/TouchWord.java) | Keeps only the active word’s physical taps, checks alignment with the editor and caches the decoder result. |
 | [WordLexicon.java](../engine/src/kbd/words/WordLexicon.java) | Packs and validates the corpus dictionary and looks up exact word counts. |
+| [DictionaryCompletions.java](../engine/src/kbd/words/DictionaryCompletions.java) | Selects frequent completions within the sorted range of matching dictionary entries. |
+| [Contractions.java](../engine/src/kbd/words/Contractions.java) | Restores apostrophes and identifies ambiguous forms that require a tap. |
+| [KeyNeighbors.java](../engine/src/kbd/words/KeyNeighbors.java) | Derives adjacent letters from the stock key layout. |
+| [NumberRowRepair.java](../engine/src/kbd/words/NumberRowRepair.java) | Checks accidental number-row taps against a bounded subset of the dictionary. |
+| [CorrectionFlowTest.java](../engine/test/kbd/words/CorrectionFlowTest.java) | Exercises suggestion slots, physical taps, acceptance, Space, undo and fallback settings with synthetic or packaged language assets. |
 | [Spelling.java](../engine/src/kbd/words/Spelling.java) | Ranks known swaps ahead of uncertain touch alternatives and decides which proposals can be automatic. |
 | [WordsTest.java](../engine/test/kbd/words/WordsTest.java) | Exercises the portable engine on the JVM with synthetic editing and learning sequences. |
 
-The editor checks familiar spelling errors, adjacent transpositions and touch-based alternatives. A known original spelling wins, except for the explicit misspelling table. Learned words are protected during personal prediction. When a correction is offered, the original stays available on the left.
+The editor adds up to three frequent prefix matches to the contextual and personalised predictions. The dictionary uses binary search to bound the prefix range. Exact words retain the middle slot unless a curated spelling rule applies. An unambiguous contraction such as `im` gets a central offer even if a previous version learned the unpunctuated form. Previously learned forms require a tap. Ambiguous contractions such as `well` keep their literal spelling in the middle with the contraction on the left.
 
-**Auto-correct on Space** defaults to on. New automatic corrections require at least five letters and a target with at least 20 corpus uses or a built-in word. Swap corrections also require exactly one dictionary alternative. For suggestions, swaps need at least four letters and a target with five occurrences or built-in status. Capitalised mid-sentence words stay suggestion-only. Mixed case, all caps and identifiers bypass these spelling changes. The existing explicit typo table can still correct short errors such as `teh`. Disabling the setting leaves suggestions available.
+**Auto-correct on Space** defaults to on. Turning it off keeps suggestions available. Mixed case and all caps bypass automatic correction. Mid-sentence capitals usually need a tap, with an exception for first-person contractions such as `Im`.
 
-Immediate Backspace restores the original spelling and suppresses that correction for the current editor session. A candidate at the exact typed spelling stays in the center. A learned phrase may occupy the center at a word boundary when each continuation has enough consistent observations.
+- The curated contraction and typo lists can correct short words.
+- Adjacent swaps and touch-based letter changes require at least five letters and a target with 20 corpus occurrences or a built-in word for automatic correction. A swap requires exactly one dictionary alternative. Four-letter swaps can appear as suggestions.
+- When physical evidence is inconclusive, a single adjacent-letter replacement can recover words like `alreasy`. This fallback skips live dictionary prefixes. An automatic change requires at least 100 occurrences and eight times the runner-up count.
+- An interior number can represent the key directly below it in a token of at least six characters. Require two matching leading letters, at most two other adjacent letter misses and a clear frequency winner. A digit-only repair or a conventional digit substitution that forms a word requires a tap. The automatic rule requires at least 64 occurrences and five times the runner-up count. This heuristic may still misinterpret an unfamiliar identifier in a normal text field.
+
+Immediate Backspace restores the original spelling and suppresses that correction for the current editor session. A learned phrase may occupy the center at a word boundary when each continuation has enough consistent observations.
 
 The engine learns confirmed single words and transitions originating in the current editing session. Incognito and Android's no-personalized-learning flag use stock predictions. URL, email and literal fields use direct typing. This prototype models ordinary word sequences up to three offered words. Approved multiline snippets and correction history across editing sessions remain separate work.

@@ -5,6 +5,7 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -105,13 +106,54 @@ public final class WordLexicon {
         return 0;
     }
 
+    boolean hasPrefix(String asciiPrefix) {
+        if (!validPrefix(asciiPrefix)) return false;
+        int index = lowerBound(asciiPrefix);
+        return index < size() && lengthAt(index) >= asciiPrefix.length()
+                && compareLetters(asciiPrefix, offsets[index], asciiPrefix.length()) == 0;
+    }
+
+    int prefixEnd(String prefix) {
+        // This sentinel sorts after every letter in the ASCII dictionary.
+        return lowerBound(prefix + (char) ('z' + 1));
+    }
+
+    int lowerBound(String key) {
+        int low = 0;
+        int high = size();
+        while (low < high) {
+            int middle = low + (high - low) / 2;
+            if (compare(key, offsets[middle]) > 0) low = middle + 1;
+            else high = middle;
+        }
+        return low;
+    }
+
+    int frequencyAt(int index) {
+        return readFrequency(data, offsets[index]);
+    }
+
+    int lengthAt(int index) {
+        return data[offsets[index]];
+    }
+
+    String wordAt(int index) {
+        int offset = offsets[index];
+        return new String(data, offset + 1, data[offset], StandardCharsets.US_ASCII);
+    }
+
     private int compare(String word, int offset) {
         int length = data[offset];
-        for (int index = 0; index < Math.min(length, word.length()); index++) {
+        int comparison = compareLetters(word, offset, Math.min(length, word.length()));
+        return comparison == 0 ? word.length() - length : comparison;
+    }
+
+    private int compareLetters(String word, int offset, int length) {
+        for (int index = 0; index < length; index++) {
             int difference = word.charAt(index) - data[offset + 1 + index];
             if (difference != 0) return difference;
         }
-        return word.length() - length;
+        return 0;
     }
 
     private static WordLexicon pack(List<Map.Entry<String, Integer>> terms, int bytes) {
@@ -173,7 +215,11 @@ public final class WordLexicon {
     }
 
     private static boolean validWord(String word) {
-        if (word == null || !validLength(word.length())) return false;
+        return word != null && validLength(word.length()) && validPrefix(word);
+    }
+
+    static boolean validPrefix(String word) {
+        if (word == null || word.length() > MAX_WORD_LENGTH) return false;
         for (int index = 0; index < word.length(); index++) {
             if (!asciiLetter(word.charAt(index))) return false;
         }
