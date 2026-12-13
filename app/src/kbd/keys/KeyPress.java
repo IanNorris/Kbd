@@ -84,12 +84,14 @@ final class KeyPress {
             && (KeyboardLayout.BACKSPACE.equals(physical.code)
                 || KeyboardLayout.SPACE.equals(physical.code)
                 || KeyboardLayout.MODE.equals(physical.code)
+                || KeyboardLayout.SYMBOL_PAGE.equals(physical.code)
                 || KeyboardLayout.SETTINGS.equals(physical.code));
     }
 
     private static boolean reserved(String key) {
         return KeyboardLayout.SPACE.equals(key) || KeyboardLayout.SHIFT.equals(key)
             || KeyboardLayout.BACKSPACE.equals(key) || KeyboardLayout.MODE.equals(key)
+            || KeyboardLayout.SYMBOL_PAGE.equals(key)
             || KeyboardLayout.ENTER.equals(key) || KeyboardLayout.SETTINGS.equals(key);
     }
 

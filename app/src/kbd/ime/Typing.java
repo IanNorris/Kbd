@@ -190,16 +190,16 @@ public final class Typing {
         return before == null ? emptySuggestions() : editor.suggestions(before);
     }
 
-    public void accept(int index) {
-        if (literal || selected()) {
-            return;
-        }
+    /** Only the number of additional characters crosses into audio playback. */
+    public int accept(int index) {
+        if (literal || selected()) return 0;
         String before = textBeforeCursor();
-        if (before != null) {
-            apply(before, editor.accept(before, index));
-            shiftOverride = null;
-            lastShift = 0;
-        }
+        if (before == null) return 0;
+        Edit edit = editor.accept(before, index);
+        boolean committed = apply(before, edit);
+        shiftOverride = null;
+        lastShift = 0;
+        return committed ? edit.completionSteps(before) : 0;
     }
 
     public void reset() {
@@ -339,27 +339,28 @@ public final class Typing {
         }
     }
 
-    private void apply(String before, Edit edit) {
+    private boolean apply(String before, Edit edit) {
         if (edit.remove == 0 && edit.insert.isEmpty()) {
-            return;
+            return false;
         }
         connection.beginBatchEdit();
         try {
             if (edit.remove != 0 && !connection.deleteSurroundingText(edit.remove, 0)) {
                 reset();
-                return;
+                return false;
             }
             if (!edit.insert.isEmpty() && !connection.commitText(edit.insert, 1)) {
                 if (edit.remove != 0) {
                     connection.commitText(before.substring(before.length() - edit.remove), 1);
                 }
                 reset();
-                return;
+                return false;
             }
             expectSelection(edit.remove, edit.insert.length());
             // Android can reject either half of a replacement. Only completed edits count.
             if (test != null) test.record(before, edit);
             if (addresses != null) addresses.record(before, edit);
+            return true;
         } finally {
             connection.endBatchEdit();
         }

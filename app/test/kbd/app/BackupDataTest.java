@@ -1,0 +1,101 @@
+package kbd.app;
+
+import java.util.HashMap;
+import java.util.Map;
+import kbd.backup.BackupFile;
+import kbd.spatial.SpatialModel;
+import kbd.words.AddressBook;
+import kbd.words.Editor;
+import kbd.words.Predictor;
+import static kbd.app.BackupData.*;
+
+public final class BackupDataTest {
+    public static void main(String[] args) throws Exception {
+        Map<String, Object> source = example();
+        Map<String, Object> settings = select(source, true, false);
+        Map<String, Object> training = select(source, false, true);
+        validate(settings);
+        validate(training);
+        assert settings.get(INCOGNITO).equals(true);
+        assert settings.get(AUTO).equals(true);
+        assert !settings.containsKey(MODEL) && !settings.containsKey(COUNT);
+        assert !training.containsKey(KEY_HAPTICS) && !training.containsKey(INCOGNITO);
+        assert !training.containsKey("test1") && !training.containsKey("unknown");
+        assert !training.containsKey("restore-generation");
+        assert training.get("adjusted1").equals(source.get("adjusted1"));
+        assert training.get(MODEL).equals(source.get(MODEL));
+        assert training.get(EMOJI).equals(source.get(EMOJI));
+        assert training.get(ADDRESS_HISTORY).equals(source.get(ADDRESS_HISTORY));
+        Map<String, Object> both = select(source, true, true);
+        char[] password = "example-only".toCharArray();
+        Map<String, Object> decoded = BackupFile.decode(BackupFile.encode(both, password), password);
+        validate(decoded);
+        assert select(decoded, true, false).equals(settings);
+        assert select(decoded, false, true).equals(training);
+        for (String history : new String[]{MODEL, EMOJI, ADDRESS_HISTORY}) {
+            Map<String, Object> indented = new HashMap<>(source);
+            indented.put(history, source.get(history) + "    ");
+            assert select(indented, false, true).equals(training);
+            reject(training, history, source.get(history) + "malformed");
+        }
+        reject(training, "test1", "replay");
+        reject(training, "row1", MAX_ROW + 1);
+        reject(training, "gap1", -1);
+        reject(training, "date1", 0L);
+        reject(training, "map1", "bad");
+        reject(training, "comparison1", "bad");
+        reject(training, "adjusted1", "bad");
+        reject(training, CURRENT, 2);
+        reject(training, COUNT, Integer.MAX_VALUE);
+        reject(training, MODEL, "bad");
+        reject(training, ADDRESS_HISTORY, "bad");
+        reject(training, EMOJI, "bad");
+        reject(settings, CLASSICS, "true");
+        reject(settings, KEY_HAPTICS, null);
+        removeRevisions(source, source::remove);
+        assert !source.containsKey("test1") && !source.containsKey("map1");
+        assert source.containsKey(INCOGNITO);
+        validate(select(new HashMap<>(), true, true));
+    }
+
+    private static Map<String, Object> example() {
+        Map<String, Object> source = new HashMap<>();
+        source.put(INCOGNITO, true);
+        source.put(CURRENT, 1);
+        source.put(COUNT, 1);
+        source.put("row1", DEFAULT_ROW);
+        source.put("gap1", 0);
+        source.put("date1", 1L);
+        SpatialModel map = new SpatialModel();
+        source.put("map1", map.encode());
+        map.learn("A", 1, 2.5f);
+        source.put("adjusted1", map.encode());
+        source.put("test1", "replay");
+        source.put("unknown", "do not export");
+        source.put("restore-generation", 2L);
+        AddressBook book = new AddressBook();
+        book.remember("dev@example.test");
+        source.put(ADDRESS_HISTORY, book.encode());
+        source.put(EMOJI, "😀\t3\n");
+        Predictor model = new Predictor();
+        Editor editor = new Editor(model, "chat", false, true);
+        editor.type("", "hello");
+        editor.type("hello", " ");
+        editor.type("hello ", "w");
+        assert !model.encode().equals(new Predictor().encode());
+        source.put(MODEL, model.encode());
+        return source;
+    }
+
+    private static void reject(Map<String, Object> source, String key, Object value) {
+        Map<String, Object> damaged = new HashMap<>(source);
+        if (value == null) damaged.remove(key);
+        else damaged.put(key, value);
+        try {
+            validate(damaged);
+            throw new AssertionError("Accepted damaged " + key);
+        } catch (IllegalArgumentException expected) {
+            // Rejection must happen before any preferences are changed.
+        }
+    }
+}

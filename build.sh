@@ -11,9 +11,11 @@ language_dir=${KBD_LANGUAGE_DIR:-private/characters}
 mkdir "$work/assets"
 cp app/assets/emoji.tsv "$work/assets/"
 python3 scripts/key-sounds.py "$work/assets/key-sounds"
-javac --release 8 -d "$work/score" app/src/kbd/keys/TrailerMelody.java scripts/PrintMelody.java
-java -cp "$work/score" kbd.keys.PrintMelody > "$work/notes.txt"
-python3 scripts/key-sounds.py "$work/assets/trailer" --score "$work/notes.txt" --preview "$work/preview.wav"
+javac --release 8 -d "$work/score" app/src/kbd/keys/{ClassicMelodies,TrailerMelody}.java scripts/PrintMelody.java
+java -cp "$work/score" kbd.keys.PrintMelody > "$work/trailer.txt"
+java -cp "$work/score" kbd.keys.PrintMelody --classics > "$work/classics.txt"
+python3 scripts/key-sounds.py "$work/assets/trailer" --score "$work/trailer.txt" --preview "$work/trailer.wav"
+python3 scripts/key-sounds.py "$work/assets/classics" --score "$work/classics.txt" --preview "$work/classics.wav" --preview-loops 1
 assets=(-A "$work/assets")
 if [[ -f "$language_dir/mixed.kch" && -f "$language_dir/mixed.kwd" ]]; then
     # The training directory can also contain private diagnostics. Copy only the stock assets.
@@ -61,5 +63,6 @@ java -jar "$signer" verify --verbose "$work/Kbd.apk"
 "$tools/zipalign" -c 4 "$work/Kbd.apk"
 "$tools/aapt" dump badging "$work/Kbd.apk" | grep -E '^(package|sdkVersion|targetSdkVersion|launchable-activity|uses-permission)'
 mv "$work/Kbd.apk" dist/Kbd.apk
-mv "$work/preview.wav" dist/Kbd-melody.wav
+mv "$work/trailer.wav" dist/Kbd-melody.wav
+mv "$work/classics.wav" dist/Kbd-classics.wav
 sha256sum "$PWD/dist/Kbd.apk"

@@ -1,7 +1,7 @@
 package kbd.keys;
 
 import android.content.Context;
-import android.content.SharedPreferences;
+import kbd.app.Profile;
 import android.content.res.ColorStateList;
 import android.graphics.Paint;
 import android.graphics.Typeface;
@@ -32,8 +32,6 @@ import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 
 final class EmojiPanel extends LinearLayout {
     private static final String ASSET = "emoji.tsv";
-    private static final String PREFS = "emoji";
-    private static final String USAGE = "usage";
     private static final int MAX_FAVOURITES = 12;
     private static final int INITIAL_RESULTS = 24;
     private static final int STRIP_PAGE_SIZE = 24;
@@ -78,8 +76,8 @@ final class EmojiPanel extends LinearLayout {
 
     EmojiPanel(Context context, Consumer<String> emit, Runnable alphabet, Runnable settings) {
         super(context);
-        session = new EmojiSession(emit, () -> preferences().getString(USAGE, ""),
-            usage -> preferences().edit().putString(USAGE, usage).apply());
+        Profile profile = new Profile(context);
+        session = new EmojiSession(emit, profile::emoji, profile::saveEmoji);
         setOrientation(VERTICAL);
         setLayoutDirection(LAYOUT_DIRECTION_LTR);
         setBackgroundColor(BACKGROUND);
@@ -208,9 +206,6 @@ final class EmojiPanel extends LinearLayout {
         searchListener = listener;
     }
 
-    private SharedPreferences preferences() {
-        return getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-    }
 
     private void loadCatalogue() {
         if (loadingStarted) return;

@@ -6,7 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-final class EmojiUsage {
+public final class EmojiUsage {
     static final int CAPACITY = 128;
     private static final Comparator<Map.Entry<String, Integer>> RANK = Comparator
         .<Map.Entry<String, Integer>, Integer>comparing(Map.Entry::getValue)
@@ -41,6 +41,10 @@ final class EmojiUsage {
             stored.append(glyph).append('\t').append(counts.get(glyph)).append('\n');
         }
         return stored.toString();
+    }
+
+    public static String canonical(String stored) {
+        return decode(stored).encode();
     }
 
     static EmojiUsage decode(String stored) {

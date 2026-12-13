@@ -38,7 +38,7 @@ public final class KeyboardView extends FrameLayout {
     private boolean diagnostic;
     private boolean keyHaptics;
     private boolean keySoundsEnabled;
-    private boolean trailerMelody;
+    private boolean melody, classics;
     private boolean visible;
     private boolean emojiLearning;
 
@@ -93,18 +93,19 @@ public final class KeyboardView extends FrameLayout {
         updateEmojiPreferences();
     }
 
-    public void setKeySounds(boolean enabled, boolean trailerMelody) {
+    public void setKeySounds(boolean enabled, boolean melody, boolean classics) {
         keySoundsEnabled = enabled;
-        this.trailerMelody = trailerMelody;
+        this.melody = melody;
+        this.classics = classics;
         updateKeySounds();
     }
 
     public void disableKeySounds() {
-        setKeySounds(false, trailerMelody);
+        setKeySounds(false, melody, classics);
     }
 
     private void updateKeySounds() {
-        keySounds.setMode(visible && keySoundsEnabled, trailerMelody);
+        keySounds.setMode(visible && keySoundsEnabled, melody, classics);
     }
 
     @Override
@@ -258,6 +259,11 @@ public final class KeyboardView extends FrameLayout {
             }
             return;
         }
+        if (KeyboardLayout.SYMBOL_PAGE.equals(press.code)) {
+            gestureHaptic(HapticFeedbackConstants.KEYBOARD_TAP);
+            showMode(mode.otherSymbolPage());
+            return;
+        }
         if (KeyboardLayout.SETTINGS.equals(press.code)) {
             gestureHaptic(HapticFeedbackConstants.KEYBOARD_TAP);
             openSettings();
@@ -282,7 +288,13 @@ public final class KeyboardView extends FrameLayout {
         // Keep pitches attached to the visible keys as personalized touch boundaries shift.
         KeyboardLayout.Key key = press.physical == null
             ? KeyboardLayout.named(keys(), press.code) : press.physical;
-        keySounds.play(key == null ? KeyNotes.NONE : key.note);
+        boolean letter = mode == KeyboardLayout.Mode.LETTERS && press.code.length() == 1
+            && Character.isLetter(press.code.charAt(0));
+        keySounds.play(key == null ? KeyNotes.NONE : key.note, letter);
+    }
+
+    public void soundCompletion(int count) {
+        if (!training && keySoundsEnabled && count > 0) keySounds.complete(count);
     }
 
     void openSettings() {

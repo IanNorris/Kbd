@@ -6,18 +6,18 @@ final class KeyboardPicker {
     private static final float HEIGHT = 0.94f;
     private static final float WIDTH_PER_CHOICE = 0.94f;
     private static final float SIDE_MARGIN = 0.15f;
-    private static final int DEFAULT_DIGIT_CHOICE = 0;
+    private static final int DEFAULT_CHOICE = 0;
 
     final KeyPress owner;
     final String[] choices;
     final float left;
     final float top;
-    private final boolean digit;
+    private final boolean defaultChoice;
 
     KeyboardPicker(KeyPress owner, KeyboardLayout.Key anchor, String[] choices, boolean shifted) {
         this.owner = owner;
         this.choices = choices.clone();
-        digit = KeyboardLayout.digitHint(anchor.code) != null;
+        defaultChoice = KeyboardLayout.holdHint(anchor.code) != null;
         if (shifted) {
             for (int index = 0; index < choices.length; index++) {
                 this.choices[index] = choices[index].toUpperCase(Locale.ROOT);
@@ -52,19 +52,19 @@ final class KeyboardPicker {
     }
 
     boolean hasDefaultChoice() {
-        return digit;
+        return defaultChoice;
     }
 
     int highlightedChoice() {
-        return digit && !owner.moved ? DEFAULT_DIGIT_CHOICE : index(owner.lastX, owner.lastY);
+        return defaultChoice && !owner.moved ? DEFAULT_CHOICE : index(owner.lastX, owner.lastY);
     }
 
     boolean staysOpen(KeyPress released) {
-        return !digit && stationaryOwner(released);
+        return !defaultChoice && stationaryOwner(released);
     }
 
     String releaseChoice(KeyPress released, float x, float y) {
-        return digit && stationaryOwner(released) ? choices[DEFAULT_DIGIT_CHOICE] : choice(x, y);
+        return defaultChoice && stationaryOwner(released) ? choices[DEFAULT_CHOICE] : choice(x, y);
     }
 
     private boolean stationaryOwner(KeyPress released) {

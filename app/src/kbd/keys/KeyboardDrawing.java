@@ -20,7 +20,7 @@ final class KeyboardDrawing {
     private static final float LABEL_SIZE = 0.52f;
     private static final float ACTION_LABEL_SIZE = 0.39f;
     private static final float GESTURE_HINT_SIZE = 0.27f;
-    private static final float DIGIT_HINT_X = 0.73f;
+    private static final float HOLD_HINT_X = 0.73f;
     private static final float GESTURE_HINT_LEFT = 0.24f;
     private static final float GESTURE_HINT_CENTER = 0.5f;
     private static final float GESTURE_HINT_RIGHT = 0.76f;
@@ -80,9 +80,9 @@ final class KeyboardDrawing {
             hint(canvas, key, "↓,", GESTURE_HINT_CENTER, GESTURE_HINT_BOTTOM);
             hint(canvas, key, "←!", GESTURE_HINT_LEFT, GESTURE_HINT_CENTER);
             hint(canvas, key, "?→", GESTURE_HINT_RIGHT, GESTURE_HINT_CENTER);
-        } else if (mode == KeyboardLayout.Mode.LETTERS && key.row == 0) {
-            String symbol = KeyboardLayout.digitHint(key.code);
-            if (symbol != null) hint(canvas, key, symbol, DIGIT_HINT_X, GESTURE_HINT_TOP);
+        } else if (mode == KeyboardLayout.Mode.LETTERS) {
+            String symbol = KeyboardLayout.holdHint(key.code);
+            if (symbol != null) hint(canvas, key, symbol, HOLD_HINT_X, GESTURE_HINT_TOP);
         }
     }
 
@@ -137,6 +137,7 @@ final class KeyboardDrawing {
             case KeyboardLayout.SHIFT:
             case KeyboardLayout.BACKSPACE:
             case KeyboardLayout.MODE:
+            case KeyboardLayout.SYMBOL_PAGE:
             case KeyboardLayout.SETTINGS:
             case KeyboardLayout.ENTER:
             case KeyboardLayout.SPACE:
@@ -151,6 +152,7 @@ final class KeyboardDrawing {
             case KeyboardLayout.SHIFT: return shifted ? "⬆" : "⇧";
             case KeyboardLayout.BACKSPACE: return "⌫";
             case KeyboardLayout.MODE: return mode == KeyboardLayout.Mode.LETTERS ? code : "☺";
+            case KeyboardLayout.SYMBOL_PAGE: return mode == KeyboardLayout.Mode.SYMBOLS ? "2/2" : "1/2";
             case KeyboardLayout.SETTINGS: return "⚙";
             case KeyboardLayout.SPACE: return "space";
             case KeyboardLayout.ENTER: return "↵";

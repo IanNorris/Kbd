@@ -50,7 +50,7 @@ final class Sandbox implements KeyboardView.Listener {
         keyboard.setDiagnostic(profile.diagnostic());
         keyboard.setCommaLeftOfSpace(profile.commaLeftOfSpace());
         keyboard.setKeyHaptics(profile.keyHaptics());
-        keyboard.setKeySounds(profile.keySounds(), profile.trailerMelody());
+        keyboard.setKeySounds(profile.keySounds(), profile.melody(), profile.classics());
         keyboard.setEmojiLearning(false);
         keyboard.setListener(this);
         LinearLayout page = buildPage();
@@ -135,7 +135,7 @@ final class Sandbox implements KeyboardView.Listener {
 
     private void accept(int index) {
         if (index == 0 && typing.canRedo()) typing.redo();
-        else typing.accept(index);
+        else keyboard.soundCompletion(typing.accept(index));
         render();
     }
 

@@ -1,7 +1,9 @@
 package kbd.keys;
 
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import kbd.spatial.SpatialModel;
 
 public final class KeysTest {
@@ -12,12 +14,14 @@ public final class KeysTest {
         layout();
         commaLayout();
         modeCycle();
+        symbolPages();
         punctuation();
         punctuationOrigins();
         cursor();
         picker();
         commaPicker();
         numberSymbols();
+        letterSymbols();
         digitPickerRelease();
         shiftChords();
         chromaticNotes();
@@ -43,6 +47,9 @@ public final class KeysTest {
         for (KeyboardLayout.Key key : symbols) {
             expect(true, key.note >= KeyNotes.LOWEST && key.note <= KeyNotes.HIGHEST);
         }
+        List<KeyboardLayout.Key> moreSymbols = KeyboardLayout.keys(KeyboardLayout.Mode.MORE_SYMBOLS, false);
+        expectNotes(moreSymbols, "<>|~€¥¢÷×±", 60);
+        expect(46, KeyboardLayout.named(moreSymbols, KeyboardLayout.SYMBOL_PAGE).note);
     }
 
     private static void expectNotes(List<KeyboardLayout.Key> keys, String order, int firstNote) {
@@ -86,7 +93,7 @@ public final class KeysTest {
         expect(".", KeyboardLayout.hit(keys, 8f, 4.5f).code);
         expect("Enter", KeyboardLayout.hit(keys, 9f, 4.5f).code);
         for (KeyboardLayout.Mode mode : new KeyboardLayout.Mode[]{
-                KeyboardLayout.Mode.SYMBOLS, KeyboardLayout.Mode.EMOJI}) {
+                KeyboardLayout.Mode.SYMBOLS, KeyboardLayout.Mode.MORE_SYMBOLS, KeyboardLayout.Mode.EMOJI}) {
             expect(KeyboardLayout.keys(mode, false), KeyboardLayout.keys(mode, true));
         }
 
@@ -103,7 +110,32 @@ public final class KeysTest {
     private static void modeCycle() {
         expect(KeyboardLayout.Mode.SYMBOLS, KeyboardLayout.Mode.LETTERS.next());
         expect(KeyboardLayout.Mode.EMOJI, KeyboardLayout.Mode.SYMBOLS.next());
+        expect(KeyboardLayout.Mode.EMOJI, KeyboardLayout.Mode.MORE_SYMBOLS.next());
         expect(KeyboardLayout.Mode.LETTERS, KeyboardLayout.Mode.EMOJI.next());
+        expect(KeyboardLayout.Mode.MORE_SYMBOLS, KeyboardLayout.Mode.SYMBOLS.otherSymbolPage());
+        expect(KeyboardLayout.Mode.SYMBOLS, KeyboardLayout.Mode.MORE_SYMBOLS.otherSymbolPage());
+    }
+
+    private static void symbolPages() {
+        Set<String> printed = new HashSet<>();
+        for (KeyboardLayout.Mode mode : new KeyboardLayout.Mode[]{
+                KeyboardLayout.Mode.SYMBOLS, KeyboardLayout.Mode.MORE_SYMBOLS}) {
+            expect(KeyboardLayout.MODE, hit(mode, 0.5f, 4.5f));
+            expect(KeyboardLayout.SETTINGS, hit(mode, 1.5f, 4.5f));
+            expect(KeyboardLayout.SPACE, hit(mode, 4.5f, 4.5f));
+            expect(KeyboardLayout.SYMBOL_PAGE, hit(mode, 7.5f, 4.5f));
+            expect(KeyboardLayout.ENTER, hit(mode, 9.5f, 4.5f));
+            expect(KeyboardLayout.BACKSPACE, hit(mode, 9.5f, 3.5f));
+            for (KeyboardLayout.Key key : KeyboardLayout.keys(mode, false)) {
+                printed.add(key.code);
+            }
+        }
+        String punctuation = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~";
+        for (char symbol : punctuation.toCharArray()) {
+            expect(true, printed.contains(String.valueOf(symbol)));
+        }
+        expect("<", hit(KeyboardLayout.Mode.MORE_SYMBOLS, 0.5f, 1.5f));
+        expect(">", hit(KeyboardLayout.Mode.MORE_SYMBOLS, 1.5f, 1.5f));
     }
 
     private static void punctuation() {
@@ -239,7 +271,7 @@ public final class KeysTest {
         String[] symbols = {")", "!", "\"", "£", "$", "%", "^", "&", "*", "("};
         for (int digit = 0; digit < symbols.length; digit++) {
             String code = Integer.toString(digit);
-            expect(symbols[digit], KeyboardLayout.digitHint(code));
+            expect(symbols[digit], KeyboardLayout.holdHint(code));
             expect(null, KeyboardLayout.alternatives(code, true));
             KeyboardLayout.Key key = KeyboardLayout.named(
                 KeyboardLayout.keys(KeyboardLayout.Mode.LETTERS, false), code);
@@ -255,7 +287,7 @@ public final class KeysTest {
             expect(false, picker.staysOpen(owner));
             expect(0, picker.highlightedChoice());
         }
-        expect(null, KeyboardLayout.digitHint("A"));
+        expect(null, KeyboardLayout.holdHint(KeyboardLayout.SPACE));
         expect("£", hit(KeyboardLayout.Mode.SYMBOLS, 0.75f, 3.5f));
         expect(true, Arrays.asList(KeyboardLayout.alternatives("$", false)).contains("£"));
         expect(true, Arrays.asList(KeyboardLayout.alternatives("`", false)).contains("~"));
@@ -267,6 +299,39 @@ public final class KeysTest {
             .containsAll(Arrays.asList("³", "¾", "⅓")));
         expect(true, Arrays.asList(KeyboardLayout.alternatives("0", false))
             .containsAll(Arrays.asList("°", "₀", "⁰")));
+    }
+
+    private static void letterSymbols() {
+        List<KeyboardLayout.Key> keys = KeyboardLayout.keys(KeyboardLayout.Mode.LETTERS, false);
+        for (char letter = 'A'; letter <= 'Z'; letter++) {
+            String code = String.valueOf(letter);
+            String hint = KeyboardLayout.holdHint(code);
+            expect(true, hint != null && hint.length() == 1);
+            expect(null, KeyboardLayout.alternatives(code, true));
+            KeyboardLayout.Key key = KeyboardLayout.named(keys, code);
+            KeyPress owner = press((key.left + key.right) / 2, key.row + 0.5f, code);
+            KeyboardPicker picker = new KeyboardPicker(owner, key,
+                KeyboardLayout.alternatives(code, false), true);
+            expect(true, picker.left >= 0 && picker.left + picker.width() < KeyboardLayout.WIDTH);
+            expect(0, picker.highlightedChoice());
+            expect(false, picker.staysOpen(owner));
+            expect(hint, picker.releaseChoice(owner, owner.x, owner.y));
+        }
+        expect("@", KeyboardLayout.holdHint("A"));
+        expect("-", KeyboardLayout.holdHint("D"));
+        expect("_", KeyboardLayout.holdHint("U"));
+        expect("\"", KeyboardLayout.holdHint("Q"));
+        expect("'", KeyboardLayout.holdHint("W"));
+        expect("<", KeyboardLayout.holdHint("N"));
+        expect(">", KeyboardLayout.holdHint("M"));
+
+        KeyPress owner = press(1f, 2.5f, "A");
+        KeyboardPicker accents = new KeyboardPicker(owner, owner.physical,
+            KeyboardLayout.alternatives("A", false), true);
+        owner.move(accents.centerOf(1), accents.top + 0.2f);
+        expect("À", accents.releaseChoice(owner, owner.lastX, owner.lastY));
+        owner.move(owner.x, owner.y);
+        expect(null, accents.releaseChoice(owner, owner.lastX, owner.lastY));
     }
 
     private static void digitPickerRelease() {

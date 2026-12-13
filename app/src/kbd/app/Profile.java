@@ -4,21 +4,31 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import kbd.spatial.SpatialModel;
 import kbd.spatial.ReplayFile;
+import static kbd.app.BackupData.*;
 
 /** Each revision keeps the touch map that belongs to that particular geometry. */
 public final class Profile {
-    public static final int DEFAULT_ROW = 54, MIN_ROW = 36, MAX_ROW = 76, MAX_GAP = 144;
-    private static final String CURRENT = "current", COUNT = "count";
-    private static final String COMMA_LEFT_OF_SPACE = "comma-left-of-space";
-    private static final String KEY_HAPTICS = "key-haptics";
-    private static final String KEY_SOUNDS = "key-sounds";
-    private static final String TRAILER_MELODY = "trailer-melody";
-    private static final String ADDRESS_HISTORY = "address-history";
-    private static final String REMEMBER_ADDRESSES = "remember-addresses";
-    private final SharedPreferences store;
+    public static final int DEFAULT_ROW = BackupData.DEFAULT_ROW, MIN_ROW = BackupData.MIN_ROW,
+        MAX_ROW = BackupData.MAX_ROW, MAX_GAP = BackupData.MAX_GAP;
+    static final String RESTORED = "restore-generation";
+    final SharedPreferences store;
+    private final Context context;
 
     public Profile(Context context) {
+        this.context = context.getApplicationContext();
         store = context.getSharedPreferences("layouts", Context.MODE_PRIVATE);
+    }
+
+    // Older installations used separate stores. The first write or restore supersedes them.
+    public String language() { return history("language", MODEL); }
+    public String emoji() { return history("emoji", EMOJI); }
+    public void saveLanguage(String encoded) { store.edit().putString(MODEL, encoded).apply(); }
+    public void saveEmoji(String encoded) { store.edit().putString(EMOJI, encoded).apply(); }
+    public long generation() { return store.getLong(RESTORED, 0); }
+
+    private String history(String legacy, String key) {
+        String value = store.getString(key, null);
+        return value != null ? value : context.getSharedPreferences(legacy, Context.MODE_PRIVATE).getString(key, "");
     }
 
     public int current() { return store.getInt(CURRENT, 0); }
@@ -27,27 +37,30 @@ public final class Profile {
     public int gap() { return store.getInt("gap" + current(), 0); }
     public long date() { return store.getLong("date" + current(), 0); }
     public String replay() { return store.getString("test" + current(), ""); }
-    public boolean diagnostic() { return store.getBoolean("diagnostic", false); }
+    public boolean diagnostic() { return store.getBoolean(DIAGNOSTIC, false); }
     public boolean commaLeftOfSpace() { return store.getBoolean(COMMA_LEFT_OF_SPACE, false); }
     public boolean keyHaptics() { return store.getBoolean(KEY_HAPTICS, false); }
     public void setKeyHaptics(boolean value) { store.edit().putBoolean(KEY_HAPTICS, value).apply(); }
     public boolean keySounds() { return store.getBoolean(KEY_SOUNDS, false); }
     public void setKeySounds(boolean value) { store.edit().putBoolean(KEY_SOUNDS, value).apply(); }
-    public boolean trailerMelody() { return store.getBoolean(TRAILER_MELODY, true); }
-    public void setTrailerMelody(boolean value) { store.edit().putBoolean(TRAILER_MELODY, value).apply(); }
+    public boolean melody() { return store.getBoolean(MELODY, true); }
+    public boolean classics() { return store.getBoolean(CLASSICS, true); }
+    void selectSound(boolean melody, boolean classics) {
+        store.edit().putBoolean(MELODY, melody).putBoolean(CLASSICS, classics).apply();
+    }
     public boolean rememberAddresses() { return store.getBoolean(REMEMBER_ADDRESSES, true); }
     public void setRememberAddresses(boolean value) { store.edit().putBoolean(REMEMBER_ADDRESSES, value).apply(); }
     public String addressHistory() { return store.getString(ADDRESS_HISTORY, ""); }
     public void saveAddressHistory(String data) { store.edit().putString(ADDRESS_HISTORY, data).apply(); }
-    public boolean autoCorrect() { return store.getBoolean("auto-correct", true); }
-    public boolean incognito() { return store.getBoolean("incognito", false); }
+    public boolean autoCorrect() { return store.getBoolean(AUTO, true); }
+    public boolean incognito() { return store.getBoolean(INCOGNITO, false); }
 
-    public void setDiagnostic(boolean enabled) { store.edit().putBoolean("diagnostic", enabled).apply(); }
+    public void setDiagnostic(boolean enabled) { store.edit().putBoolean(DIAGNOSTIC, enabled).apply(); }
     public void setCommaLeftOfSpace(boolean enabled) {
         store.edit().putBoolean(COMMA_LEFT_OF_SPACE, enabled).apply();
     }
-    public void setAutoCorrect(boolean enabled) { store.edit().putBoolean("auto-correct", enabled).apply(); }
-    public void setIncognito(boolean enabled) { store.edit().putBoolean("incognito", enabled).apply(); }
+    public void setAutoCorrect(boolean enabled) { store.edit().putBoolean(AUTO, enabled).apply(); }
+    public void setIncognito(boolean enabled) { store.edit().putBoolean(INCOGNITO, enabled).apply(); }
 
     public SpatialModel model() {
         String adjusted = store.getString("adjusted" + current(), "");

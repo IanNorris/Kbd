@@ -7,6 +7,7 @@ import android.media.AudioManager;
 import android.media.SoundPool;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.SystemClock;
 import android.util.Log;
 import android.util.SparseBooleanArray;
 import android.util.SparseIntArray;
@@ -21,39 +22,57 @@ final class KeySounds {
     private static final float ORIGINAL_PITCH = 1f;
     private static final String KEY_SOUND_ASSETS = "key-sounds/";
     private static final String TRAILER_ASSETS = "trailer/";
+    private static final String CLASSICS_ASSETS = "classics/";
+    private enum Mode { CHROMATIC, TRAILER, CLASSICS }
+
     private final Context context;
+    // Retain only the score position across fields. Tempo and pending playback die with the player.
+    private final MelodySequence cycle = new MelodySequence(true);
+    private final MelodySequence trailer = new MelodySequence(false);
     private Player player;
 
     KeySounds(Context context) {
         this.context = context.getApplicationContext();
     }
 
-    void setMode(boolean enabled, boolean trailerMelody) {
-        if (player != null && (!enabled || trailerMelody != (player.melody != null))) {
+    void setMode(boolean enabled, boolean melody, boolean classics) {
+        Mode mode = melody ? (classics ? Mode.CLASSICS : Mode.TRAILER) : Mode.CHROMATIC;
+        if (player != null && (!enabled || mode != player.mode)) {
             player.close();
             player = null;
         }
-        if (enabled && player == null) player = new Player(context, trailerMelody);
+        if (enabled && player == null) {
+            player = new Player(context, mode, mode == Mode.CLASSICS ? cycle : trailer);
+        }
     }
 
-    void play(int note) {
-        if (player != null) player.play(note);
+    void play(int note, boolean letter) {
+        if (player != null) player.play(note, letter, SystemClock.uptimeMillis());
+    }
+
+    void complete(int count) {
+        if (player != null) player.complete(count, SystemClock.uptimeMillis());
     }
 
     private static final class Player {
         private final HandlerThread thread = new HandlerThread("Kbd key sounds");
         private final Handler worker;
         private final Context context;
+        private final Mode mode;
         private final MelodySequence melody;
+        private final MelodyTiming timing;
+        private final Runnable drain = this::playNext;
         private final SparseIntArray samples = new SparseIntArray();
         private final SparseBooleanArray ready = new SparseBooleanArray();
         private volatile boolean closed;
         private SoundPool pool;
         private AudioManager audio;
 
-        Player(Context context, boolean trailerMelody) {
+        Player(Context context, Mode mode, MelodySequence sequence) {
             this.context = context;
-            melody = trailerMelody ? new MelodySequence() : null;
+            this.mode = mode;
+            melody = mode == Mode.CHROMATIC ? null : sequence;
+            timing = melody == null ? null : new MelodyTiming();
             thread.start();
             worker = new Handler(thread.getLooper());
             worker.post(this::load);
@@ -70,16 +89,29 @@ final class KeySounds {
             pool.setOnLoadCompleteListener((source, sample, status) -> {
                 if (!closed && status == 0) ready.put(sample, true);
             });
-            if (melody == null) {
-                for (int note = KeyNotes.LOWEST; !closed && note <= KeyNotes.HIGHEST; note++) {
-                    loadSample(KEY_SOUND_ASSETS, note);
-                }
-            } else {
-                for (int index = 0; !closed && index < TrailerMelody.length(); index++) {
-                    int note = TrailerMelody.noteAt(index);
-                    if (samples.indexOfKey(note) < 0) loadSample(TRAILER_ASSETS, note);
-                }
+            switch (mode) {
+                case CHROMATIC:
+                    for (int note = KeyNotes.LOWEST; !closed && note <= KeyNotes.HIGHEST; note++) {
+                        loadSample(KEY_SOUND_ASSETS, note);
+                    }
+                    break;
+                case TRAILER:
+                    for (int index = 0; !closed && index < TrailerMelody.length(); index++) {
+                        loadNote(TRAILER_ASSETS, TrailerMelody.noteAt(index));
+                    }
+                    break;
+                case CLASSICS:
+                    for (int score = 0; !closed && score < ClassicMelodies.count(); score++) {
+                        for (int index = 0; !closed && index < ClassicMelodies.length(score); index++) {
+                            loadNote(CLASSICS_ASSETS, ClassicMelodies.noteAt(score, index));
+                        }
+                    }
+                    break;
             }
+        }
+
+        private void loadNote(String directory, int note) {
+            if (samples.indexOfKey(note) < 0) loadSample(directory, note);
         }
 
         private void loadSample(String directory, int note) {
@@ -91,27 +123,62 @@ final class KeySounds {
             }
         }
 
-        void play(int note) {
+        void play(int note, boolean letter, long time) {
             if (melody == null && (note < KeyNotes.LOWEST || note > KeyNotes.HIGHEST)) return;
             worker.post(() -> {
-                if (melody == null) playSample(note);
-                else melody.play(this::playSample);
+                if (!checkAudible()) return;
+                if (melody == null) {
+                    playSample(note);
+                    return;
+                }
+                timing.tap(time, letter);
+                schedule();
             });
+        }
+
+        void complete(int count, long time) {
+            if (melody == null || count <= 0) return;
+            worker.post(() -> {
+                if (!checkAudible()) return;
+                timing.complete(time, count);
+                schedule();
+            });
+        }
+
+        private void schedule() {
+            worker.removeCallbacks(drain);
+            long due = timing.nextAt(melody.lastUnits());
+            if (due != MelodyTiming.NO_NOTE) worker.postAtTime(drain, due);
+        }
+
+        private void playNext() {
+            if (!checkAudible()) return;
+            boolean played = melody.play(this::playSample);
+            timing.consumed(SystemClock.uptimeMillis(), played);
+            schedule();
+        }
+
+        private boolean checkAudible() {
+            if (!closed && audio != null
+                    && audio.getRingerMode() == AudioManager.RINGER_MODE_NORMAL
+                    && !audio.isStreamMute(AudioManager.STREAM_SYSTEM)
+                    && audio.getStreamVolume(AudioManager.STREAM_SYSTEM) > 0) return true;
+            if (timing != null) timing.clear();
+            worker.removeCallbacks(drain);
+            return false;
         }
 
         private boolean playSample(int note) {
             int sample = samples.get(note);
-            if (closed || !ready.get(sample) || audio == null
-                    || audio.getRingerMode() != AudioManager.RINGER_MODE_NORMAL
-                    || audio.isStreamMute(AudioManager.STREAM_SYSTEM)
-                    || audio.getStreamVolume(AudioManager.STREAM_SYSTEM) == 0) return false;
             // A queued tap can outlive its editor when switching to a private field.
-            return !closed && pool.play(sample, VOLUME, VOLUME, PRIORITY, NO_LOOP, ORIGINAL_PITCH) != 0;
+            return ready.get(sample) && !closed
+                    && pool.play(sample, VOLUME, VOLUME, PRIORITY, NO_LOOP, ORIGINAL_PITCH) != 0;
         }
 
         void close() {
             closed = true;
             worker.post(() -> {
+                worker.removeCallbacks(drain);
                 if (pool != null) pool.release();
                 thread.quitSafely();
             });

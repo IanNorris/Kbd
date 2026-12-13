@@ -114,3 +114,9 @@ Use synthetic exports with a sender, another person, an assistant, tool output, 
 1. Complete `www.MyDoma`, tap the dot, choose **.co.uk** and undo. Try `.n` for **.net**. In prose confirm a full stop still adds a space after an ordinary word.
 2. Type `one@custom.example` twice in a normal email field, finishing each entry. Type `two@` and accept **@custom.example**. Check the new mailbox survives. Check for a full address when entering `one` in an email field. In a chat try the same prefix and check that the full mailbox stays hidden. Repeat in Incognito and after **Forget saved addresses**.
 3. Complete **Get**, Shift, **Widget**, Shift, **Width**. Check case, undo the last completion, reapply it, then tap Space. Expect `GetWidgetWidth` and one gap.
+
+## Symbol holds, music and backup in 0.2.6
+
+- In **Try keyboard**, hold A, D, U, Q, W, N and M in order. Expect `@-_"'<>`. Slide from N into the alternatives for brackets. On the symbols page tap **2/2**, type `<>|~`, then check the emoji button and settings gear.
+- With system sounds audible, choose **Cycle classic melodies**. Type a few fast letters, pause, then tap a longer completion. The word should arrive immediately while the extra notes play. Resume typing and check that pending notes give way. Hide and reopen the board to check that playback stops and the score can continue. Repeat in silent mode and a password field to check muting.
+- Run the [backup and restore checks](backup.md#verification) with synthetic data. Test an incorrect password and cancel a restore from the final review before replacing anything.

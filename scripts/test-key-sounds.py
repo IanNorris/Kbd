@@ -26,6 +26,11 @@ class NoteTest(unittest.TestCase):
         result = synth["preview"]([60, 62], samples, 2 / synth["SAMPLE_RATE"])
         self.assertEqual(result, [.2, .1, .45, .3, .2])
 
+    def test_relative_durations(self):
+        samples = {60: [.2], 62: [.4]}
+        result = synth["preview"]([60, 62, 60], samples, 2 / synth["SAMPLE_RATE"], [1, 4, 2])
+        self.assertEqual(result, [.2, .4, 0, 0, 0, .2])
+
 
 if __name__ == "__main__":
     unittest.main()

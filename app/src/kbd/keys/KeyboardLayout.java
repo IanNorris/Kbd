@@ -12,6 +12,7 @@ final class KeyboardLayout {
     static final String SHIFT = "Shift";
     static final String BACKSPACE = "Backspace";
     static final String MODE = "?123";
+    static final String SYMBOL_PAGE = "SymbolPage";
     static final String SETTINGS = "Settings";
     static final String SPACE = "Space";
     static final String COMMA = ",";
@@ -21,16 +22,22 @@ final class KeyboardLayout {
     // Align the comma edge with the diagnostic overlay's eighth-key sampling grid.
     private static final float COMMA_KEY_WIDTH = 0.75f;
     private static final float SETTINGS_KEY_WIDTH = 1f;
+    private static final float SYMBOL_PAGE_KEY_WIDTH = 1.15f;
 
     enum Mode {
-        LETTERS, SYMBOLS, EMOJI;
+        LETTERS, SYMBOLS, MORE_SYMBOLS, EMOJI;
 
         Mode next() {
             switch (this) {
                 case LETTERS: return SYMBOLS;
-                case SYMBOLS: return EMOJI;
+                case SYMBOLS:
+                case MORE_SYMBOLS: return EMOJI;
                 default: return LETTERS;
             }
+        }
+
+        Mode otherSymbolPage() {
+            return this == SYMBOLS ? MORE_SYMBOLS : SYMBOLS;
         }
     }
 
@@ -58,6 +65,14 @@ final class KeyboardLayout {
         {MODE, SPACE, COMMA, ENTER}
     };
 
+    private static final String[][] MORE_SYMBOL_ROWS = {
+        null,
+        {"<", ">", "|", "~", "€", "¥", "¢", "÷", "×", "±"},
+        {"‘", "’", "“", "”", "«", "»", "…", "–", "—"},
+        {"°", "§", "©", "®", "™", "•", "¿", "¡", BACKSPACE},
+        {MODE, SPACE, PERIOD, ENTER}
+    };
+
     // The first choice is the UK number-row symbol shown on the key.
     private static final String[][] DIGIT_CHOICES = {
         {")", "°", "₀", "⁰"},
@@ -67,13 +82,45 @@ final class KeyboardLayout {
         {"$"}, {"%"}, {"^"}, {"&"}, {"*"}, {"("}
     };
 
+    // Indexed A–Z. The first choice is the hint and commits on stationary release.
+    private static final String[][] LETTER_CHOICES = {
+        {"@", "à", "á", "â", "ä", "æ"},
+        {"^"},
+        {"?", "ç", "¢", "©"},
+        {"-", "–", "—", "−", "•"},
+        {"€", "è", "é", "ê", "ë"},
+        {"=", "≠", "≈"},
+        {"+", "±"},
+        {"#"},
+        {"!", "ì", "í", "î", "ï", "¡"},
+        {";"},
+        {":", "…"},
+        {"/", "\\"},
+        {">", "]", "}", "≥"},
+        {"<", "[", "{", "≤", "ñ"},
+        {"(", "ò", "ó", "ô", "ö", "œ"},
+        {")"},
+        {"\"", "“", "”", "«", "»"},
+        {"`", "®"},
+        {"$", "ß", "§"},
+        {"~"},
+        {"_", "ù", "ú", "û", "ü"},
+        {"*", "×"},
+        {"'", "‘", "’", "`"},
+        {"|"},
+        {"¥", "ý", "ÿ"},
+        {"\\"}
+    };
+
     private static final List<Key> LETTERS = build(null, false);
     private static final List<Key> LETTERS_WITH_COMMA = build(null, true);
     private static final List<Key> SYMBOLS = build(SYMBOL_ROWS, false);
+    private static final List<Key> MORE_SYMBOLS = build(MORE_SYMBOL_ROWS, false);
 
     static List<Key> keys(Mode mode, boolean commaLeftOfSpace) {
         switch (mode) {
             case SYMBOLS: return SYMBOLS;
+            case MORE_SYMBOLS: return MORE_SYMBOLS;
             case EMOJI: return Collections.emptyList();
             default: return commaLeftOfSpace ? LETTERS_WITH_COMMA : LETTERS;
         }
@@ -108,20 +155,11 @@ final class KeyboardLayout {
 
     static String[] alternatives(String key, boolean training) {
         if (training) return PERIOD.equals(key) ? new String[]{PERIOD, "?"} : null;
-        String[] digit = digitChoices(key);
-        if (digit != null) return digit;
+        String[] hinted = hintedChoices(key);
+        if (hinted != null) return hinted;
         switch (key) {
             case PERIOD: return new String[]{COMMA, PERIOD, "'", "?", "!"};
             case COMMA: return new String[]{COMMA, ";", ":", "…"};
-            case "A": return new String[]{"à", "á", "â", "ä", "æ"};
-            case "C": return new String[]{"ç", "¢", "©"};
-            case "E": return new String[]{"è", "é", "ê", "ë", "€"};
-            case "I": return new String[]{"ì", "í", "î", "ï"};
-            case "N": return new String[]{"ñ"};
-            case "O": return new String[]{"ò", "ó", "ô", "ö", "œ"};
-            case "S": return new String[]{"ß", "$", "§"};
-            case "U": return new String[]{"ù", "ú", "û", "ü"};
-            case "Y": return new String[]{"ý", "ÿ", "¥"};
             case "$": return new String[]{"€", "£", "¥", "¢"};
             case "-": return new String[]{"–", "—", "−", "•"};
             case "`": return new String[]{"~"};
@@ -131,15 +169,17 @@ final class KeyboardLayout {
         }
     }
 
-    static String digitHint(String code) {
-        String[] choices = digitChoices(code);
+    static String holdHint(String code) {
+        String[] choices = hintedChoices(code);
         return choices == null ? null : choices[0];
     }
 
-    private static String[] digitChoices(String code) {
+    private static String[] hintedChoices(String code) {
         if (code.length() != 1) return null;
-        int digit = code.charAt(0) - '0';
-        return digit >= 0 && digit < DIGIT_CHOICES.length ? DIGIT_CHOICES[digit] : null;
+        char key = code.charAt(0);
+        if (key >= 'A' && key <= 'Z') return LETTER_CHOICES[key - 'A'];
+        if (key >= '0' && key <= '9') return DIGIT_CHOICES[key - '0'];
+        return null;
     }
 
     private static List<Key> build(String[][] rows, boolean commaLeftOfSpace) {
@@ -150,16 +190,20 @@ final class KeyboardLayout {
             int column = columns[row]++;
             String code = rows == null || rows[row] == null ? geometry.name : rows[row][column];
             float left = geometry.left;
+            float right = left + geometry.width;
             if (SPACE.equals(code)) {
-                if (rows == SYMBOL_ROWS) {
+                if (rows != null) {
                     keys.add(new Key(SETTINGS, left, left + SETTINGS_KEY_WIDTH, row, column));
-                    left += SETTINGS_KEY_WIDTH;
+                    float pageLeft = right - SYMBOL_PAGE_KEY_WIDTH;
+                    keys.add(new Key(code, left + SETTINGS_KEY_WIDTH, pageLeft, row, column));
+                    keys.add(new Key(SYMBOL_PAGE, pageLeft, right, row, column));
+                    continue;
                 } else if (commaLeftOfSpace) {
                     keys.add(new Key(COMMA, left, left + COMMA_KEY_WIDTH, row, column));
                     left += COMMA_KEY_WIDTH;
                 }
             }
-            keys.add(new Key(code, left, geometry.left + geometry.width, row, column));
+            keys.add(new Key(code, left, right, row, column));
         }
         return Collections.unmodifiableList(keys);
     }

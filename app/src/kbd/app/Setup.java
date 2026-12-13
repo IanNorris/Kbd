@@ -27,6 +27,7 @@ public final class Setup extends Activity {
     private boolean atHome;
     private Runnable pageBack;
     private VoiceSettings voiceSettings;
+    private BackupPage backup;
 
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
@@ -110,7 +111,11 @@ public final class Setup extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (request != SAVE_REPLAY) return;
+        if (request != SAVE_REPLAY) {
+            if (backup != null) backup.result(request, result, data);
+            else Toast.makeText(this, "File selection interrupted. Please try again.", Toast.LENGTH_SHORT).show();
+            return;
+        }
         String contents = pendingExport;
         pendingExport = null;
         if (result == RESULT_OK && data != null && data.getData() != null && contents != null) {
@@ -151,6 +156,7 @@ public final class Setup extends Activity {
     }
 
     void home() {
+        backup = null;
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         LinearLayout body = ui.stack();
         int inset = ui.dp(22);
@@ -167,6 +173,10 @@ public final class Setup extends Activity {
         ui.add(body, ui.button("Try keyboard", false, () -> new LiveTyping(this).start()), 8);
         ui.add(body, ui.button("Free typing test", true, () -> new FreeTypingTest(this).start()), 8);
         ui.add(body, ui.button("Diagnostic test", false, () -> new DiagnosticTest(this).intro()), 8);
+        ui.add(body, ui.button("Backup and restore", false, () -> {
+            backup = new BackupPage(this, profile);
+            backup.show();
+        }), 8);
         addVersions(body);
         ui.add(body, setting("Show touch boundaries", profile.diagnostic(), profile::setDiagnostic), 10);
         ui.add(body, setting("Comma key left of Space", profile.commaLeftOfSpace(),
@@ -218,8 +228,16 @@ public final class Setup extends Activity {
     private void addKeySoundSettings(LinearLayout body) {
         LinearLayout options = ui.stack();
         options.setPadding(ui.dp(16), 0, 0, 0);
-        ui.add(options, setting("Play trailer melody", profile.trailerMelody(), profile::setTrailerMelody), 0);
-        ui.add(options, ui.label("Each tap plays the next note. Turn this off to play pitches by key position.",
+        RadioGroup styles = new RadioGroup(this);
+        RadioButton classics = soundOption(styles, "Cycle classic melodies");
+        RadioButton trailer = soundOption(styles, "Kbd trailer");
+        RadioButton chromatic = soundOption(styles, "Chromatic · pitch by key");
+        RadioButton selected = !profile.melody() ? chromatic : profile.classics() ? classics : trailer;
+        styles.check(selected.getId());
+        styles.setOnCheckedChangeListener((group, id) ->
+            profile.selectSound(id != chromatic.getId(), id == classics.getId()));
+        ui.add(options, styles, 0);
+        ui.add(options, ui.label("Melodies follow your typing rhythm. Choosing a suggestion plays the extra letters. Silent and vibrate modes stay quiet.",
             14, Ui.MUTED), 2);
 
         boolean enabled = profile.keySounds();
@@ -229,6 +247,16 @@ public final class Setup extends Activity {
             options.setVisibility(value ? View.VISIBLE : View.GONE);
         }), 0);
         ui.add(body, options, 0);
+    }
+
+    private RadioButton soundOption(RadioGroup group, String title) {
+        RadioButton button = new RadioButton(this);
+        button.setId(View.generateViewId());
+        button.setText(title);
+        button.setTextSize(16);
+        button.setMinHeight(ui.dp(48));
+        group.addView(button);
+        return button;
     }
 
     private void addVersions(LinearLayout body) {

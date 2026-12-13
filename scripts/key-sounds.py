@@ -32,6 +32,7 @@ SEMITONES_PER_OCTAVE = 12
 PCM_MAX = 32767
 PREVIEW_TAPS_PER_SECOND = 5
 PREVIEW_LOOPS = 2
+UNITS_PER_BEAT = 2
 
 
 def lead(frequency):
@@ -73,9 +74,14 @@ def frequency(note):
     return CONCERT_A_HZ * 2 ** ((note - CONCERT_A_MIDI) / SEMITONES_PER_OCTAVE)
 
 
-def preview(score, sounds, seconds_per_tap):
+def preview(score, sounds, seconds_per_tap, units=None):
     # Overlap the note tails as SoundPool does during fast typing.
-    positions = [round(i * seconds_per_tap * SAMPLE_RATE) for i in range(len(score))]
+    frame_per_unit = seconds_per_tap * SAMPLE_RATE / UNITS_PER_BEAT
+    time = 0
+    positions = []
+    for duration in units if units is not None else [UNITS_PER_BEAT] * len(score):
+        positions.append(round(time * frame_per_unit))
+        time += duration
     output = [0.] * (positions[-1] + len(sounds[score[-1]]))
     for pos, note in zip(positions, score):
         for offset, sample in enumerate(sounds[note]):
@@ -88,6 +94,7 @@ def main():
     parser.add_argument("directory", type=Path)
     parser.add_argument("--score", type=Path)
     parser.add_argument("--preview", type=Path)
+    parser.add_argument("--preview-loops", type=int, default=PREVIEW_LOOPS)
     args = parser.parse_args()
     args.directory.mkdir(parents=True, exist_ok=True)
     if not args.score:
@@ -95,14 +102,22 @@ def main():
             write_audio(args.directory / f"{note}.wav", chromatic(frequency(note)))
         return
 
-    score = [int(n) for n in args.score.read_text().split()]
+    score = []
+    units = []
+    for token in args.score.read_text().split():
+        note, _, duration = token.partition(":")
+        score.append(int(note))
+        units.append(int(duration) if duration else UNITS_PER_BEAT)
     if not score or not all(LOWEST_NOTE <= n <= HIGHEST_NOTE for n in score):
         parser.error("Expected a nonempty score in the keyboard register")
+    if any(duration <= 0 for duration in units) or args.preview_loops <= 0:
+        parser.error("Expected a positive duration and preview loop count")
     sounds = {n: list(lead(frequency(n))) for n in sorted(set(score))}
     for note, samples in sounds.items():
         write_audio(args.directory / f"{note}.wav", samples)
     if args.preview:
-        write_audio(args.preview, preview(score * PREVIEW_LOOPS, sounds, 1 / PREVIEW_TAPS_PER_SECOND))
+        loops = args.preview_loops
+        write_audio(args.preview, preview(score * loops, sounds, 1 / PREVIEW_TAPS_PER_SECOND, units * loops))
 
 
 if __name__ == "__main__":

@@ -249,7 +249,7 @@ final class KeyboardTouches {
         float x = view.logicalX(event.getX(index));
         float y = view.logicalY(event.getY(index));
         pickerPointer = -1;
-        // Non-digit pickers stay open on a stationary release, even over a choice.
+        // Pickers without a hinted symbol stay open on a stationary release.
         if (picker.staysOpen(press)) return;
         String choice = picker.releaseChoice(press, x, y);
         KeyPress owner = picker.owner;

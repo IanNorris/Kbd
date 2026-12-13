@@ -17,6 +17,13 @@ public final class Edit {
 
     public String eventName() { return event.name(); }
 
+    /** Count only new characters, including separators. An exact choice still takes one tap. */
+    public int completionSteps(String before) {
+        if (event != Event.SUGGESTION && event != Event.TAPPED_REPAIR) return 0;
+        int replaced = before.codePointCount(before.length() - remove, before.length());
+        return Math.max(1, insert.codePointCount(0, insert.length()) - replaced);
+    }
+
     Edit(int remove, String insert) {
         this(remove, insert, Event.NONE);
     }

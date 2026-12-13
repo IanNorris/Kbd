@@ -23,6 +23,7 @@ final class KeyNotes {
             case KeyboardLayout.PERIOD: return PERIOD_NOTE;
             case KeyboardLayout.COMMA: return COMMA_NOTE;
             case KeyboardLayout.MODE:
+            case KeyboardLayout.SYMBOL_PAGE:
             case KeyboardLayout.SETTINGS: return MODE_NOTE;
             case KeyboardLayout.SHIFT: return SHIFT_NOTE;
             case KeyboardLayout.BACKSPACE: return BACKSPACE_NOTE;

@@ -19,7 +19,7 @@ import kbd.spatial.RepairTracker;
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 
 public final class KeyboardService extends InputMethodService implements KeyboardView.Listener {
-    private static final String LANGUAGE = "language", MODEL = "model";
+    private long generation;
     private static final String[] PRACTICE_STRIP = {"", "Practice", ""};
     private static final String[] EMPTY_STRIP = {"", "", ""};
     private Profile profile;
@@ -46,7 +46,14 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         super.onCreate();
         profile = new Profile(this);
         voice = new VoiceInput(this, this::render, this::dictate);
-        String data = getSharedPreferences(LANGUAGE, MODE_PRIVATE).getString(MODEL, "");
+        loadHistory();
+    }
+
+    private void loadHistory() {
+        generation = profile.generation();
+        dirty = false;
+        addresses = null;
+        String data = profile.language();
         predictor = data.isEmpty() ? new Predictor() : Predictor.decode(data);
         LanguageAssets.install(this, predictor, this::render);
     }
@@ -104,6 +111,11 @@ public final class KeyboardService extends InputMethodService implements Keyboar
 
     @Override public void onStartInput(EditorInfo info, boolean restarting) {
         voice.cancel();
+        if (generation != profile.generation()) {
+            // An old editor must never flush its cached vocabulary over a restore.
+            typing = null;
+            loadHistory();
+        }
         if (typing != null && !restarting) finishAddress();
         saveAddresses();
         super.onStartInput(info, restarting);
@@ -132,7 +144,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     private void updateKeySounds() {
         if (board != null) {
             board.setKeySounds(profile.keySounds() && typing != null && !typing.sensitive(),
-                profile.trailerMelody());
+                profile.melody(), profile.classics());
         }
     }
 
@@ -249,7 +261,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     }
 
     private void saveAddresses() {
-        if (addresses == null || !profile.rememberAddresses() || profile.incognito()) return;
+        if (generation != profile.generation() || addresses == null || !profile.rememberAddresses() || profile.incognito()) return;
         // A settings change may have cleared the stored history while this editor was hidden.
         if (!profile.addressHistory().equals(loadedAddresses)) return;
         String updated = addresses.encode();
@@ -261,8 +273,8 @@ public final class KeyboardService extends InputMethodService implements Keyboar
 
     private void persist() {
         saveAddresses();
-        if (!dirty) return;
-        getSharedPreferences(LANGUAGE, MODE_PRIVATE).edit().putString(MODEL, predictor.encode()).apply();
+        if (!dirty || generation != profile.generation()) return;
+        profile.saveLanguage(predictor.encode());
         dirty = false;
     }
 
@@ -314,7 +326,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
             typing.redo();
         } else {
             if (live != null) live.event("choose", Integer.toString(index));
-            typing.accept(index);
+            board.soundCompletion(typing.accept(index));
         }
         changed();
     }
@@ -334,7 +346,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         if (!typing.canLearnTouches() || typing.willUndoCompletion() || profile.incognito()) {
             repairs.reset();
         } else if (repairs.tap(nextMap, key, x, y, android.os.SystemClock.uptimeMillis())) {
-            profile.rememberRepairs(layoutIndex, nextMap);
+            if (generation == profile.generation()) profile.rememberRepairs(layoutIndex, nextMap);
         }
         DiagnosticRecording live = recording();
         if (live != null) live.event("key", key, Float.toString(x), Float.toString(y),

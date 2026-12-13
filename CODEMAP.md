@@ -42,6 +42,10 @@ The engine under `engine/src` has no Android imports. The input method and setup
 - [BoundaryTouches](engine/src/kbd/words/BoundaryTouches.java) checks taps against the active map. [BoundaryRanking](engine/src/kbd/words/BoundaryRanking.java) scores missed Space and Shift candidates for [tap-only recovery](design/word-prediction.md#missed-space-and-shift-in-025).
 - The [word engine map](design/words-map.md) covers prediction, tokenisation, undo and the Android input connection.
 
+## Profile backups
+
+[BackupPage](app/src/kbd/app/BackupPage.java) coordinates the document picker and review. [BackupPassword](app/src/kbd/app/BackupPassword.java) collects credentials. [BackupStore](app/src/kbd/app/BackupStore.java) snapshots and replaces selected profile sections. [BackupData](app/src/kbd/app/BackupData.java) validates transferable fields, and [BackupFile](engine/src/kbd/backup/BackupFile.java) handles the portable binary container. [Format and tests](design/backup.md).
+
 ## Character prediction and training
 
 The [training and evaluation guide](design/characters.md) describes the pipeline and its limits. The Android typing path works with or without the local language pack.
@@ -72,9 +76,9 @@ The [training and evaluation guide](design/characters.md) describes the pipeline
 
 [scripts/emoji-catalogue.py](scripts/emoji-catalogue.py) generates [emoji.tsv](app/assets/emoji.tsv) from checksum-pinned Unicode Emoji 16.0 and CLDR 47 English annotations. Run `python3 scripts/emoji-catalogue.py DIRECTORY` with `emoji-test.txt`, `annotations.xml` and `derived.xml` from the [listed sources](THIRD_PARTY_NOTICES.txt).
 
-[TrailerMelody](app/src/kbd/keys/TrailerMelody.java) stores the plucked lead from Open Source Input. [MelodySequence](app/src/kbd/keys/MelodySequence.java) steps through it after each successful playback. [KeySounds](app/src/kbd/keys/KeySounds.java) handles the visible keyboard’s SoundPool, ringer checks and the alternative [chromatic mapping](app/src/kbd/keys/KeyNotes.java).
+[TrailerMelody](app/src/kbd/keys/TrailerMelody.java) stores the plucked lead from Open Source Input. [ClassicMelodies](app/src/kbd/keys/ClassicMelodies.java) stores three tunes with note durations. [MelodySequence](app/src/kbd/keys/MelodySequence.java) advances after successful playback. [MelodyTiming](app/src/kbd/keys/MelodyTiming.java) schedules real and completion notes using the recent typing pace. [KeySounds](app/src/kbd/keys/KeySounds.java) handles the visible keyboard’s SoundPool, ringer checks and the alternative [chromatic mapping](app/src/kbd/keys/KeyNotes.java).
 
-[PrintMelody](scripts/PrintMelody.java) exports that same score at build time. [The synthesizer](scripts/key-sounds.py) renders each unique pitch to uncompressed PCM for the APK and mixes the local listening preview. Its single-directory command still renders the original chromatic tones for the promo.
+[PrintMelody](scripts/PrintMelody.java) exports both sets of scores at build time. [The synthesizer](scripts/key-sounds.py) renders each unique pitch to uncompressed PCM for the APK and mixes the local listening preview. Its single-directory command still renders the original chromatic tones for the promo.
 
 [AndroidManifest.xml](app/AndroidManifest.xml) registers the launcher and bound input method. [ime.xml](app/res/xml/ime.xml) declares English and inline suggestions. [build.sh](build.sh) compiles, packages, signs and verifies the APK. [scripts/env.sh](scripts/env.sh) configures the SDK and temp paths, and [scripts/dependencies.sh](scripts/dependencies.sh) pins the AndroidX inputs. [test.sh](test.sh) discovers standalone JVM test entry points in the engine and keyboard tests. [replay.sh](replay.sh) compiles and invokes the Linux CLI.
 

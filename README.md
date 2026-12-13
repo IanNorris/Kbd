@@ -64,7 +64,8 @@ Use **Refine Shift and inner keys** to practise at your saved height and gap. Ei
 - In prose, try `meetnat` with N close to Space, a period close to Space in `meet. at`, or just `meetat`. The centre can offer **meet at**. Try `call atom` with A close to Shift for **Tom**, then compare with `split the atom`.
 - These Space and Shift repairs always require a tap. Tap the centre to repair, the left to keep the original, or press Space to continue with what you typed. Immediate Backspace restores the entire original, including a gap after a period.
 - Space applies confident corrections. Immediate Backspace restores the exact original. Disable **Auto-correct on Space** in settings to keep tap-to-accept suggestions. Learned spellings stay unchanged on Space.
-- Tap **?123** for symbols, tap the same corner again for emoji, then **ABC** for letters. Hold the mode key or tap the gear on the symbols page for settings. Double-tap Shift for caps lock.
+- All 26 letters have a corner hint. Hold A for `@`, D for `-`, U for `_`, Q for `"`, W for `'`, N for `<` or M for `>`. Release after the tick to insert the hint or slide to an alternative.
+- Tap **?123** for symbols. Use **2/2** beside Space for more symbols including `<`, `>`, `|` and `~`. Tap **1/2** to go back. The bottom left key takes you from either page to emoji, then **ABC** for letters. Hold the mode key or tap the gear on the symbols page for settings. Double-tap Shift for caps lock.
 - Turn on **Show touch boundaries** to see where taps change from one key to another.
 
 ### Emoji
@@ -80,13 +81,21 @@ Tap **Search emoji** and use the small keyboard to search offline by English nam
 
 ### Musical key sounds
 
-Turn on **Musical key sounds** to play the Kbd trailer melody. Each tap on the key grid plays the next note, even if you tap the same key repeatedly. The 44-note arrangement takes its rhythm from your typing, pauses when you stop and loops back to the opening. Hiding the keyboard restarts the phrase. If you already enabled sounds in 0.2.3, the update selects this melody automatically.
+Turn on **Musical key sounds** and choose one of three styles.
 
-Turn off **Play trailer melody** to return to the chromatic keyboard. The Z, A, Q and number rows start on C2, C3, C4 and C5 respectively. Each key to the right raises the pitch one semitone. Try `Q E T Y I` to play the first five notes of C major.
+- **Cycle classic melodies** plays Twinkle, Twinkle, Little Star, Ode to Joy and Frère Jacques in sequence. Existing melody users start here after the update.
+- **Kbd trailer** loops the 44-note lead from Open Source Input.
+- **Chromatic** assigns pitches by position. The Z, A, Q and number rows start on C2, C3, C4 and C5. Try `Q E T Y I` for the first five notes of C major.
 
-Both modes follow Android’s system sound volume. Silent mode, vibrate mode, password fields and guided calibration mute the notes. If the keyboard is quiet, check whether Do Not Disturb is silencing system sounds.
+Both melody styles use recent letter timing to smooth bursts. Key audio can wait 12–76 ms while the text appears immediately. Choosing a suggestion plays a note for each additional character, with at least one and at most 12 notes per choice. The next physical tap takes over. Closing the board stops playback.
 
-A local build writes `dist/Kbd-melody.wav` so you can hear two passes at five taps per second. The APK contains synthesised note samples. The original recording stays outside the app.
+All styles follow Android’s system sound volume. Silent mode, vibrate mode, password fields and guided calibration mute the notes. Check Do Not Disturb if you hear nothing. A local build writes `dist/Kbd-classics.wav` and `dist/Kbd-melody.wav` as listening previews. The APK contains synthesised samples.
+
+### Backup and restore
+
+In **Backup and restore**, choose settings, training or both. Training includes layout history, touch refinements, learned words and phrases, app-specific predictions, address history and emoji favourites. **Export backup** uses Android’s file picker. Password protection starts enabled. Save the password somewhere safe. Kbd cannot recover it. Anyone with an unencrypted file can read it.
+
+Choose **Open backup** and enter the password if prompted. Review the sections and saved layout count, then select **Replace** to overwrite just those sections. Export a copy first if you want to keep your current data. Replacing training removes the validation replays for the old layouts. Export any replays you want separately. Backups exclude replays, diagnostic recordings and typing tests. See the [format and restore checks](design/backup.md).
 
 ### On-device voice typing
 
@@ -122,6 +131,6 @@ The [character model experiment](design/characters.md) trains small English, tec
 
 This is a portrait-first test build. It uses one English wide-Space preset, a variable-order word predictor, a spelling table and optional local letter probabilities and word frequencies. The validation phrases compare recognition on the same taps. They cannot establish whether visibly moving key labels changes typing behaviour. Test different layouts in separate live rounds.
 
-The [design](DESIGN.md) describes the broader product. Full layout editing, swipe-to-select deletion, custom language packs, personal corpus imports, long snippets, automatic missing-space reconstruction, settings and training import/export with optional password protection, scheduled encrypted backups and a Linux input method remain future work. Inline Android autofill is implemented and needs device testing with Proton Pass.
+The [design](DESIGN.md) describes the broader product. Full layout editing, swipe-to-select deletion, custom language packs, personal corpus imports, long snippets, automatic missing-space reconstruction, scheduled encrypted backups and a Linux input method remain future work. Inline Android autofill is implemented and needs device testing with Proton Pass.
 
 See the [code map](CODEMAP.md) and [device test scenarios](design/prototype-checks.md). Original code is under the [MIT licence](LICENSE). AndroidX and the Unicode data retain their own [licences and notices](THIRD_PARTY_NOTICES.txt).
