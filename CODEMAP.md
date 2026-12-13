@@ -14,8 +14,12 @@ The engine under `engine/src` has no Android imports. The input method and setup
 | [Guided](app/src/kbd/app/Guided.java) | Focused Android exercise field, prompt progress and validation |
 | [PracticeSession](app/src/kbd/app/PracticeSession.java) | Matches the current exercise field to the input service and forwards only active practice taps |
 | [LiveTyping](app/src/kbd/app/LiveTyping.java) | Scratchpad using the actual selected Android keyboard |
+| [ValidationSummary](app/src/kbd/app/ValidationSummary.java) | Compares the two maps on the same taps, with directional errors for Shift, D, F and Space |
 | [Results](app/src/kbd/app/Results.java) | Comparison and decision to save a layout |
 | [Profile](app/src/kbd/app/Profile.java) | Dated geometry revisions, frozen validation maps and separate touch refinements |
+| [ReplayShare](app/src/kbd/app/ReplayShare.java) | Opens Android's chooser for the selected layout’s replay |
+| [ReplayShareStore](app/src/kbd/app/ReplayShareStore.java) | Stages a bounded set of replay attachments in the private cache |
+| [ReplayProvider](app/src/kbd/app/ReplayProvider.java) | Provides temporary read access to a selected attachment |
 | [ReplayExport](app/src/kbd/app/ReplayExport.java) | Writes the selected replay using Android's document provider |
 | [Sandbox](app/src/kbd/app/Sandbox.java) | Optional in-app preview using an in-memory predictor |
 

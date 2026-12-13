@@ -145,12 +145,19 @@ final class TrialAlignment {
         if (key.equals(tap.key)) {
             return 0;
         }
+        if (Trial.QUESTION_MARK.equals(key) || Trial.QUESTION_MARK.equals(tap.key)) {
+            // The picker action and a period tap use the same origin but select different text.
+            return ".".equals(tap.key) || ".".equals(key) ? NEARBY_COST : DISTANT_COST;
+        }
         double distance = distance(tap, key);
         return distance <= NEARBY_DISTANCE
                 ? NEARBY_COST + distance : DISTANT_COST;
     }
 
     static boolean canLearn(Trial.Tap tap, String key) {
+        if (Trial.QUESTION_MARK.equals(key) || Trial.QUESTION_MARK.equals(tap.key)) {
+            return false;
+        }
         return key.equals(tap.key) || distance(tap, key) <= NEARBY_DISTANCE;
     }
 

@@ -81,16 +81,27 @@ public final class Evaluation {
         return observedWrongKeys == null ? 0 : observedWrongKeys.getOrDefault(actual, 0);
     }
 
+    /** Counts intended strikes that were omitted or recognized as another key. */
+    public int missed(String key) {
+        Map<String, Integer> wrongKeys = confusions.get(key);
+        return omissions(key) + (wrongKeys == null ? 0 : sum(wrongKeys));
+    }
+
+    /** Counts strikes aligned to other intended keys that were recognized as this key. */
+    public int falseHits(String key) {
+        int count = 0;
+        for (Map<String, Integer> wrongKeys : confusions.values()) {
+            count += wrongKeys.getOrDefault(key, 0);
+        }
+        return count;
+    }
+
     public int missedSpaces() {
-        return omissions(SPACE) + sum(confusions.getOrDefault(SPACE, java.util.Collections.emptyMap()));
+        return missed(SPACE);
     }
 
     public int falseSpaces() {
-        int count = 0;
-        for (Map<String, Integer> wrongKeys : confusions.values()) {
-            count += wrongKeys.getOrDefault(SPACE, 0);
-        }
-        return count;
+        return falseHits(SPACE);
     }
 
     public double missedSpaceRate() {

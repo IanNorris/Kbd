@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.function.Predicate;
 
 /** A guided phrase and its raw touch history. Replay uses a frozen alignment. */
 public final class Trial {
@@ -12,6 +13,7 @@ public final class Trial {
     private static final String SHIFT = "Shift";
     private static final String BACKSPACE = "Backspace";
     private static final String GAP = "Gap";
+    static final String QUESTION_MARK = "?";
     private final String prompt;
     private final List<String> expected = new ArrayList<>();
     private final List<Integer> characterEnds = new ArrayList<>();
@@ -44,7 +46,7 @@ public final class Trial {
                 addExpected("Enter", i + 1);
             } else {
                 String key = String.valueOf(character);
-                if (KeyLayout.key(key) == null) {
+                if (KeyLayout.key(key) == null && !QUESTION_MARK.equals(key)) {
                     throw new IllegalArgumentException("Unsupported prompt character: " + character);
                 }
                 addExpected(key, i + 1);
@@ -68,7 +70,7 @@ public final class Trial {
     /** Event time is supplied by the recorder to preserve the device's time base. */
     public void tap(String detectedKey, float x, float y, long eventTimeMillis) {
         String key = detectedKey == null || detectedKey.isEmpty() ? GAP : detectedKey;
-        if ((!GAP.equals(key) && KeyLayout.key(key) == null)
+        if ((!GAP.equals(key) && !QUESTION_MARK.equals(key) && KeyLayout.key(key) == null)
                 || !Float.isFinite(x) || !Float.isFinite(y)) {
             throw new IllegalArgumentException("Invalid trial tap");
         }
@@ -125,12 +127,16 @@ public final class Trial {
     }
 
     public void train(SpatialModel model) {
+        train(model, key -> true);
+    }
+
+    void train(SpatialModel model, Predicate<String> eligible) {
         int[] matches = alignment().matches();
         for (int action = 0; action < matches.length; action++) {
-            if (matches[action] < 0) {
+            String key = expected.get(action);
+            if (matches[action] < 0 || !eligible.test(key)) {
                 continue;
             }
-            String key = expected.get(action);
             Attempt attempt = active.get(matches[action]);
             Tap tap = attempt.tap;
             if (TrialAlignment.canLearn(tap, key)) {
@@ -176,6 +182,9 @@ public final class Trial {
     }
 
     private static String recognize(SpatialModel model, Tap tap) {
+        if (QUESTION_MARK.equals(tap.key)) {
+            return QUESTION_MARK;
+        }
         String actual = model == null
                 ? SpatialModel.baseline(tap.x, tap.y)
                 : model.predict(tap.x, tap.y);

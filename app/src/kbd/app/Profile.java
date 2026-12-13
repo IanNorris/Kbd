@@ -41,24 +41,33 @@ public final class Profile {
 
     SpatialModel validationModel() { return model(current()); }
 
+    SpatialModel comparisonModel() { return comparisonModel(current()); }
+
+    private SpatialModel comparisonModel(int index) {
+        String saved = store.getString("comparison" + index, "");
+        return saved.isEmpty() ? null : SpatialModel.decode(saved);
+    }
+
     private SpatialModel model(int index) {
         String saved = store.getString("map" + index, "");
         return saved.isEmpty() ? new SpatialModel() : SpatialModel.decode(saved);
     }
 
     public String export(int index) {
-        return ReplayFile.encode(model(index), store.getString("test" + index, ""));
+        return ReplayFile.encode(model(index), store.getString("test" + index, ""), comparisonModel(index));
     }
 
     public void select(int index) {
         if (index >= 0 && index <= count()) store.edit().putInt(CURRENT, index).apply();
     }
 
-    public void save(int row, int gap, SpatialModel model, String replay) {
+    public void save(int row, int gap, SpatialModel model, String replay, SpatialModel comparison) {
         int index = count() + 1;
+        // A previous layout can keep learning, so freeze the map used for this comparison.
         store.edit().putInt(CURRENT, index).putInt(COUNT, index)
             .putLong("date" + index, System.currentTimeMillis())
             .putInt("row" + index, row).putInt("gap" + index, gap)
+            .putString("comparison" + index, comparison == null ? "" : comparison.encode())
             .putString("map" + index, model.encode()).putString("test" + index, replay).apply();
     }
 }

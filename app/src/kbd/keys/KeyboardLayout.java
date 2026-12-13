@@ -76,7 +76,8 @@ final class KeyboardLayout {
         return null;
     }
 
-    static String[] alternatives(String key) {
+    static String[] alternatives(String key, boolean training) {
+        if (training) return PERIOD.equals(key) ? new String[]{PERIOD, "?"} : null;
         switch (key) {
             case PERIOD: return new String[]{",", ".", "'", "?", "!"};
             case ",": return new String[]{",", ";", ":", "…"};

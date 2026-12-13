@@ -2,6 +2,7 @@ package kbd.spatial;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.BiConsumer;
 
 public final class SpatialTest {
     public static void main(String[] args) {
@@ -14,7 +15,9 @@ public final class SpatialTest {
         backspaceRepairs();
         immediateRepairDuringNormalTyping();
         replayIsReadOnly();
+        questionMarkPreservesPickerAction();
         practiceUsesHeldOutPrompts();
+        focusedPracticePreservesPreviousLearning();
         System.out.println("Spatial tests passed");
     }
 
@@ -264,6 +267,7 @@ public final class SpatialTest {
         Practice practice = new Practice();
         equal(1, practice.number());
         equal(0, practice.model().samples());
+        equal(null, practice.previousModel());
         Trial first = practice.current();
         center(first, "Shift");
         practice.retry();
@@ -280,24 +284,28 @@ public final class SpatialTest {
         }
         int samples = practice.model().samples();
         check(samples > 100, "Training should use confirmed touches");
-        equal(practice.total() - 2, practice.number());
+        equal(practice.total() - 6, practice.number());
 
         int count = 0;
+        Set<String> heldOut = new HashSet<>();
         while (!practice.complete()) {
             Trial trial = practice.current();
             check(!training.contains(trial.prompt()), "Held-out phrase leaked into training");
+            heldOut.add(trial.prompt());
             type(trial, trial.prompt());
             practice.next();
             center(trial, "X");
             count++;
         }
-        equal(3, count);
+        equal(7, count);
+        check(heldOut.contains("What time is it Mr. Wolf?"), "Missing the exact question prompt");
         equal(null, practice.current());
         equal(samples, practice.model().samples());
         equal(0, practice.stockErrors());
+        equal(practice.stockErrors(), practice.previousErrors());
         equal(0, practice.trainedErrors());
         String[] replays = practice.replay().split("\n");
-        equal(3, replays.length);
+        equal(7, replays.length);
         for (String replay : replays) {
             equal(0, Trial.decode(replay).errors(null));
         }
@@ -306,30 +314,155 @@ public final class SpatialTest {
         equal(null, practice.current());
     }
 
-    private static void type(Trial trial, String text) {
+    private static void questionMarkPreservesPickerAction() {
+        Trial exact = new Trial("What time is it Mr. Wolf?");
+        type(exact, exact.prompt());
+        equal(exact.prompt().length(), exact.progress());
+        Trial replay = Trial.decode(exact.encode());
+        equal("?", replay.tapAt(replay.tapCount() - 1).key);
+        equal(0, replay.errors(null));
+        Trial wrong = new Trial("What time is it Mr. Wolf?");
+        type(wrong, "What time is it Mr. Wolf.");
+        equal(1, wrong.evaluate(null).confusions("?", "."));
+        equal(1, wrong.errors(null));
+        Trial omitted = new Trial("What time is it Mr. Wolf?");
+        type(omitted, "What time is it Mr. Wolf");
+        equal(1, omitted.evaluate(null).omissions("?"));
+
+        Trial literalOnly = new Trial("?");
+        center(literalOnly, "?");
+        SpatialModel model = new SpatialModel();
+        literalOnly.train(model);
+        equal(0, model.samples());
+
+        Trial wrongLiteral = new Trial(".");
+        center(wrongLiteral, "?");
+        equal(1, wrongLiteral.evaluate(model).confusions(".", "?"));
+        wrongLiteral.train(model);
+        equal(0, model.samples());
+    }
+
+    private static void focusedPracticePreservesPreviousLearning() {
+        SpatialModel existing = new SpatialModel();
+        for (int i = 0; i < 18; i++) {
+            existing.learn("Space", 7, 3.88f);
+            existing.learn("Space", 2.5f, 4.5f);
+            existing.learn("N", 7, 3.5f);
+            existing.learn(".", 8.5f, 4.5f);
+        }
+        String previous = existing.encode();
+        Practice practice = Practice.refine(existing);
+        equal(previous, practice.model().encode());
+        SpatialModel previousCopy = practice.previousModel();
+        equal(previous, previousCopy.encode());
+        previousCopy.learn("N", 7, 3.5f);
+        equal(previous, practice.previousModel().encode());
+
+        Set<String> training = new HashSet<>();
+        StringBuilder trainingText = new StringBuilder();
+        while (!practice.evaluating()) {
+            Trial trial = practice.current();
+            training.add(trial.prompt());
+            trainingText.append(trial.prompt());
+            type(trial, trial.prompt(), SpatialTest::nearbyFMiss);
+            practice.next();
+        }
+        equal(8, training.size());
+        checkTrainingCoverage(trainingText.toString());
+        String refined = practice.model().encode();
+        for (String key : new String[]{"Space", "leftSpace", "rightSpace", "N", ".", "Z", "Enter"}) {
+            equal(encodedLanding(previous, key), encodedLanding(refined, key));
+        }
+        check(practice.model().samples() > existing.samples(), "Expected new focused samples");
+
+        StringBuilder heldOutText = new StringBuilder();
+        Set<String> heldOut = new HashSet<>();
+        int previousErrors = 0;
+        while (!practice.complete()) {
+            Trial trial = practice.current();
+            check(!training.contains(trial.prompt()), "Focused prompt appeared in training and evaluation");
+            heldOut.add(trial.prompt());
+            heldOutText.append(trial.prompt());
+            type(trial, trial.prompt(), (target, key) -> {
+                if ("Space".equals(key)) {
+                    target.tap("N", 7, 3.88f, target.tapCount() * 50L);
+                } else {
+                    nearbyFMiss(target, key);
+                }
+            });
+            previousErrors += trial.errors(existing);
+            practice.next();
+        }
+        check(occurrences(heldOutText, 'f') >= 4 && occurrences(heldOutText, 'd') >= 4,
+                "Hold-out needs multiple F and D strikes");
+        equal(4, practice.replay().split("\n").length);
+        check(heldOut.contains("What time is it Mr. Wolf?"), "Missing the focused question prompt");
+        equal(previousErrors, practice.previousErrors());
+        check(practice.previousErrors() < practice.stockErrors(), "Previous Space learning should score");
+        check(practice.trainedErrors() < practice.previousErrors(), "Refinement should improve F recognition");
+        equal(previous, existing.encode());
+        equal(refined, practice.model().encode());
+    }
+
+    private static void checkTrainingCoverage(String text) {
+        check(occurrences(text, 'f') >= 12 && occurrences(text, 'd') >= 12,
+                "Training needs repeated F and D strikes");
+        check(text.contains(" F") && text.contains(" D") && text.contains(" A"),
+                "Include mid-sentence Shift taps and genuine A");
+        for (char letter : "ghjkrtyuvb".toCharArray()) {
+            check(occurrences(text, letter) >= 2, "Missing nearby letter coverage for " + letter);
+        }
+    }
+
+    private static int occurrences(CharSequence text, char letter) {
+        int count = 0;
         for (int i = 0; i < text.length(); i++) {
-            char character = text.charAt(i);
-            if (Character.isUpperCase(character)) {
-                center(trial, "Shift");
-            }
-            String key = character == ' ' ? "Space" : String.valueOf(Character.toUpperCase(character));
+            if (Character.toLowerCase(text.charAt(i)) == letter) count++;
+        }
+        return count;
+    }
+
+    private static void nearbyFMiss(Trial trial, String key) {
+        if ("F".equals(key)) {
+            trial.tap("D", 3.45f, 2.5f, trial.tapCount() * 50L);
+        } else {
             center(trial, key);
         }
     }
 
+    private static void type(Trial trial, String text) {
+        type(trial, text, SpatialTest::center);
+    }
+
+    private static void type(Trial trial, String text, BiConsumer<Trial, String> tap) {
+        for (int i = 0; i < text.length(); i++) {
+            char character = text.charAt(i);
+            if (Character.isUpperCase(character)) {
+                tap.accept(trial, "Shift");
+            }
+            String key = character == ' ' ? "Space" : String.valueOf(Character.toUpperCase(character));
+            tap.accept(trial, key);
+        }
+    }
+
     private static void center(Trial trial, String name) {
-        KeyLayout.Key key = KeyLayout.key(name);
+        KeyLayout.Key key = KeyLayout.key("?".equals(name) ? "." : name);
         trial.tap(name, key.centerX(), key.centerY(), trial.tapCount() * 50L);
     }
 
     private static double encodedWeight(SpatialModel model, String key) {
-        for (String line : model.encode().split("\n")) {
-            String[] fields = line.split("\t");
-            if (key.equals(fields[0])) {
-                return Double.parseDouble(fields[1]);
-            }
+        String landing = encodedLanding(model.encode(), key);
+        if (landing == null) {
+            throw new AssertionError("Missing encoded weight for " + key);
         }
-        throw new AssertionError("Missing encoded weight for " + key);
+        return Double.parseDouble(landing.split("\t")[1]);
+    }
+
+    private static String encodedLanding(String model, String key) {
+        for (String line : model.split("\n")) {
+            if (line.startsWith(key + "\t")) return line;
+        }
+        return null;
     }
 
     private static void expectInvalid(Runnable runnable) {

@@ -24,6 +24,10 @@ For each row, repeat a tap one unit below the target, on target and 120 units ab
 
 ## Calibration and replay
 
+- Hold Shift, tap and release a letter, then release Shift. Only the first letter should be capitalised. Repeat with Shift released first and in guided practice.
+- Run **Refine Shift and inner keys** on a saved layout. On “What time is it Mr. Wolf?” use the dot picker for **?**. Check the report for missed Shift and both directions of D and F confusion. Compare both maps against the same taps.
+- Export an unsaved trial before choosing **Keep current layout**. Verify the trial on Linux and confirm that the settings export still contains the original saved round. After accepting a new layout, use **Previous** and **Next** to check filenames and results. Compare a shared attachment with the same exported file byte for byte. Cancelling either picker should leave the layout unchanged.
+
 Check the transition from preview to practice using a non-default gap. The practice keyboard must be the selected Android input method. Hide and reopen it, change keyboard, leave the app to type elsewhere, then return. Confirm only Kbd taps from the exercise advance the prompt. The previous profile should remain active in other apps. After saving, compare the bottom edge of the keys in **Try keyboard** and another app with matching screen orientation and system navigation.
 
 **Wide Space regression test.** Run the same scripted inputs on the reference and wide Space layouts. Use the same model and a known correction for a misspelled word. Tap inside the left, middle and right parts of Space on each layout. Each tap ends exactly one word, applies the same correction and offers next-word predictions. Backspace restores the typed spelling. Repeat after resizing, relaunching and restoring a layout. Also verify a pending separator after suggestion acceptance never produces two spaces.

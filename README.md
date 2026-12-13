@@ -9,15 +9,19 @@ Install `dist/Kbd.apk` on Android 11 or later. For an update, install over the e
 1. Select **Start calibration**. Hold the phone naturally and tap each prompted key on the blank screen. Use whichever thumb feels natural for Space.
 2. Check row height and the empty gap below the keys. Adjust either slider, then tap **Practise**. To keep an existing height and gap, use **Practise at current height** from the home screen. This starts a fresh calibration without overwriting the previous one.
 3. Type each phrase by feel, including capitals, spaces and the final punctuation. Press Shift explicitly even at the beginning. The prompt shows progress while hiding your actual input. Use **Next** after each phrase or **Retry** to repeat it.
-4. After twelve training phrases and three validation phrases, compare recognition errors. Choose **Use this layout** to save the fit. You can step through earlier versions from the home screen.
+4. After 20 training phrases and seven validation phrases, compare recognition errors. Choose **Use this layout** to save the fit. You can step through earlier versions from the home screen.
 5. Use **Try keyboard** for a scratchpad with the selected Android keyboard. Select Kbd to test its actual placement and gestures.
 
 Practice and validation both use the system keyboard. Enable Kbd in Android and select it in the keyboard picker when prompted. Only the active Kbd exercise can receive calibration taps. Other apps continue to use the saved profile while you try a new height. The gap control adds space above Android's navigation area.
 
+### Refine an existing layout
+
+Use **Refine Shift and inner keys** to practise at your saved height and gap. Eight phrases add samples to a copy of the current map. Four separate validation phrases compare the previous and refined maps on the same taps. The last is “What time is it Mr. Wolf?” Hold the dot and choose **?** to finish it. Counts in parentheses show how often a key was requested. Check both directions of the D and F confusion before saving. **Keep current layout** discards the proposed changes.
+
 ### Typing
 
 - Hold Space and drag left or right to move the cursor. A horizontal swipe also moves it.
-- In **Try keyboard** or another app, start on the dot. Tap for a period, flick down for a comma, or flick up for an apostrophe. Release to insert. Hold for the punctuation picker. Guided calibration records taps only.
+- In **Try keyboard** or another app, start on the dot. Tap for a period, flick down for a comma, or flick up for an apostrophe. Release to insert. Hold for the punctuation picker. Guided calibration accepts the dot picker for the question mark and disables flicks.
 - Hold Backspace to delete whole words with accelerating haptic feedback. Tap **Redo** in the suggestion row to restore them.
 - Tap a suggestion to complete a word. Backspace immediately afterwards restores what you typed. The keyboard inserts a pending space before the next word.
 - Hold **?123** for emoji. Double-tap Shift for caps lock.
@@ -27,7 +31,9 @@ Practice and validation both use the system keyboard. Enable Kbd in Android and 
 
 Kbd declares no internet permission. The system keyboard stores personal word counts and per-app transitions in app-private preferences. The original layout stays fixed. On saved layouts a quick Backspace and nearby replacement can adjust touch statistics for subsequent input sessions. Incognito pauses personal learning. Password fields identified by Android bypass language context reads. Host apps can mislabel fields. Use test data for initial trials.
 
-The app keeps timed taps from the three validation phrases. **Replay validation → Export for Linux** writes the original fitted map and these trials to an unencrypted file you choose. This excludes normal typing and language history. Treat the file as personal data. This export is for analysis and cannot restore a profile. Uninstalling the app clears its data. Encrypted recovery is still planned.
+Under the selected layout in settings, **Export replay** saves a file and **Share replay** opens Android’s share sheet. Both use the same unencrypted .kbd format. The file contains the fitted touch statistics and the timed validation taps. Focused rounds also include the previous touch map for comparison. Normal typing text and language history are excluded. Treat the file as personal data. This export is for analysis and cannot restore a profile. Uninstalling the app clears its data. Encrypted recovery is still planned.
+
+You can also export or share a trial from the results screen before deciding whether to keep the layout. If your phone can write to the desktop checkout, save the file under `private/replays/` for local analysis. Git ignores this directory.
 
 ## Build and test
 
@@ -43,7 +49,7 @@ Only the APK build needs the Android SDK. The first build downloads three checks
 
 ## Scope
 
-This is a portrait-first test build. It uses one English wide-Space preset, a small English and technical vocabulary, a limited spelling table and a variable-order Markov predictor. The three validation phrases compare recognition on the same taps. They cannot establish whether visibly moving key labels changes typing behaviour. Test different layouts in separate live rounds.
+This is a portrait-first test build. It uses one English wide-Space preset, a small English and technical vocabulary, a limited spelling table and a variable-order Markov predictor. The validation phrases compare recognition on the same taps. They cannot establish whether visibly moving key labels changes typing behaviour. Test different layouts in separate live rounds.
 
 The [design](DESIGN.md) describes the broader product. Full layout editing, swipe-to-select deletion, custom language packs, personal corpus imports, long snippets, automatic missing-space reconstruction, encrypted backup and a Linux input method remain future work. Inline Android autofill is implemented and needs device testing with Proton Pass.
 

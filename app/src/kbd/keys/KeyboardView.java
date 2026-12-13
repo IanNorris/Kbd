@@ -155,6 +155,11 @@ public final class KeyboardView extends View {
         sendKey(key, Float.NaN, Float.NaN);
     }
 
+    void pickerKey(String key, KeyPress owner) {
+        if (training) sendKey(key, owner.x, owner.y);
+        else syntheticKey(key);
+    }
+
     private void sendKey(String key, float x, float y) {
         if (listener != null) listener.key(key, x, y);
     }

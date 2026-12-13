@@ -12,6 +12,7 @@ final class KeyPress {
     final String code;
     final float x;
     final float y;
+    KeyPress earlierShift;
     float lastX;
     float lastY;
     boolean moved;
@@ -69,6 +70,12 @@ final class KeyPress {
 
     boolean periodSideways() {
         return periodSideways;
+    }
+
+    boolean movedControl() {
+        return moved && physical != null
+            && (KeyboardLayout.BACKSPACE.equals(physical.code)
+                || KeyboardLayout.SPACE.equals(physical.code));
     }
 
     private static boolean reserved(String key) {

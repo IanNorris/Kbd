@@ -25,18 +25,29 @@ import kbd.spatial.Trial;
 final class Guided implements KeyboardView.Listener {
     private static final int MAX_TAPS = 160;
     private static final double MINIMUM_ATTEMPT = 0.7;
-    private final Practice practice = new Practice();
+    private final Practice practice;
+    private final boolean refining;
     private final Setup activity;
     private final int row, gap;
     private final ScrollView screen;
     private final EditText editor;
     private final PracticeSession session;
-    private final TextView counter, phrase;
+    private final TextView counter, phrase, punctuation;
     private final LinearLayout keyboardSetup;
     private final Button next, showKeyboard;
     private boolean open, connected, imeVisible;
 
     Guided(Setup activity, int row, int gap) {
+        this(activity, row, gap, new Practice());
+    }
+
+    static Guided refine(Setup activity, Profile profile) {
+        return new Guided(activity, profile.row(), profile.gap(), Practice.refine(profile.model()));
+    }
+
+    private Guided(Setup activity, int row, int gap, Practice practice) {
+        this.practice = practice;
+        refining = practice.previousModel() != null;
         this.activity = activity;
         this.row = row;
         this.gap = gap;
@@ -54,8 +65,12 @@ final class Guided implements KeyboardView.Listener {
         counter = ui.label("", 15, Ui.BLUE);
         phrase = ui.label("", 25, Ui.TEXT);
         ui.add(content, counter, 0);
-        ui.add(content, ui.label("Use Shift for capitals and tap Space between words. Mistakes stay hidden.",
-            15, Ui.MUTED), 6);
+        String instructions = refining
+            ? "Type at your usual pace. Use Shift for every capital. Your current layout stays saved."
+            : "Use Shift for capitals and tap Space between words. Mistakes stay hidden.";
+        ui.add(content, ui.label(instructions, 15, Ui.MUTED), 6);
+        punctuation = ui.label("Hold the dot and choose ? for the question mark.", 15, Ui.MINT);
+        ui.add(content, punctuation, 6);
         ui.add(content, phrase, 10);
         LinearLayout actions = ui.line();
         ui.equal(actions, ui.button("Retry", false, this::retry));
@@ -161,7 +176,8 @@ final class Guided implements KeyboardView.Listener {
     private void update() {
         Trial trial = practice.current();
         if (trial == null) return;
-        String stage = practice.evaluating() ? "Check" : "Practice";
+        String stage = practice.evaluating() ? "Check" : refining ? "Shift and inner keys" : "Practice";
+        punctuation.setVisibility(trial.prompt().contains("?") ? View.VISIBLE : View.GONE);
         counter.setText(stage + "   ·   " + practice.number() + " / " + practice.total());
         SpannableString text = new SpannableString(trial.prompt());
         int progress = trial.progress();

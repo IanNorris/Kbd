@@ -56,7 +56,8 @@ final class Geometry {
     }
 
     private void save() {
-        profile.save(row.getProgress(), gap.getProgress(), profile.model(), profile.replay());
+        profile.save(row.getProgress(), gap.getProgress(), profile.model(), profile.replay(),
+            profile.comparisonModel());
         activity.home();
     }
 

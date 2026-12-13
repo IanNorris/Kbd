@@ -12,6 +12,7 @@ final class KeyboardTouches {
 
     private final KeyboardView view;
     private final SparseArray<KeyPress> presses = new SparseArray<>();
+    private final ShiftChord shifts = new ShiftChord();
     private KeyboardPicker picker;
     private int pickerPointer = -1;
     private KeyPress deleting;
@@ -68,6 +69,7 @@ final class KeyboardTouches {
             stopTimer(presses.valueAt(index));
         }
         presses.clear();
+        shifts.clear();
         finishDelete(deleting);
         picker = null;
         pickerPointer = -1;
@@ -91,7 +93,8 @@ final class KeyboardTouches {
         KeyPress press = view.pressAt(x, y);
         if (press == null) return;
         presses.put(pointer, press);
-        if (!view.training()) startTimer(press);
+        shifts.down(press);
+        if (!view.training() || press.periodOrigin()) startTimer(press);
     }
 
     private void move(MotionEvent event) {
@@ -113,6 +116,7 @@ final class KeyboardTouches {
         if (press != null) {
             if (!canceled) update(event, index, press);
             presses.remove(pointer);
+            shifts.end(press);
             stopTimer(press);
         }
         if (canceled) {
@@ -180,8 +184,12 @@ final class KeyboardTouches {
             return;
         }
         if (press.periodSideways()) return;
-        if (!view.training() && press.moved && (physically(press, KeyboardLayout.BACKSPACE)
-                || physically(press, KeyboardLayout.SPACE))) return;
+        if (!view.training() && press.movedControl()) return;
+        KeyPress shift = shifts.takeFor(press);
+        if (shift != null) {
+            stopTimer(shift);
+            view.tap(shift);
+        }
         view.tap(press);
     }
 
@@ -190,7 +198,7 @@ final class KeyboardTouches {
             ? KeyboardLayout.named(view.mode(), KeyboardLayout.PERIOD) : press.physical;
         if (anchor == null) return;
         String code = anchor.code;
-        String[] alternatives = KeyboardLayout.alternatives(code);
+        String[] alternatives = KeyboardLayout.alternatives(code, view.training());
         if (!KeyboardLayout.SPACE.equals(code) && !KeyboardLayout.BACKSPACE.equals(code)
                 && !KeyboardLayout.MODE.equals(code) && alternatives == null) return;
         press.timer = () -> hold(press, anchor, alternatives);
@@ -232,8 +240,9 @@ final class KeyboardTouches {
         pickerPointer = -1;
         // A stationary hold leaves choices open, even if the picker covers that landing point.
         if (press == picker.owner && !press.moved) return;
+        KeyPress owner = picker.owner;
         picker = null;
-        if (choice != null) view.syntheticKey(choice);
+        if (choice != null) view.pickerKey(choice, owner);
     }
 
     private void startDelete(KeyPress press) {

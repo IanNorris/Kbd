@@ -10,6 +10,7 @@ public final class KeysTest {
         punctuationOrigins();
         cursor();
         picker();
+        shiftChords();
     }
 
     private static void layout() {
@@ -112,17 +113,81 @@ public final class KeysTest {
     private static void picker() {
         KeyPress press = period();
         KeyboardPicker picker = new KeyboardPicker(press, press.physical,
-            KeyboardLayout.alternatives("."), false);
+            KeyboardLayout.alternatives(".", false), false);
         for (int index = 0; index < picker.choices.length; index++) {
             expect(picker.choices[index], picker.choice(picker.centerOf(index), picker.top + 0.1f));
         }
         expect(null, picker.choice(picker.centerOf(0), press.y));
         expect(true, picker.left + picker.width() < KeyboardLayout.WIDTH);
+        expect(".", picker.choices[1]);
+        expect("?", picker.choices[3]);
 
         KeyPress personalized = press(8.27f, 3.92f, ".");
         KeyboardPicker anchored = new KeyboardPicker(personalized, press.physical,
-            KeyboardLayout.alternatives("."), false);
+            KeyboardLayout.alternatives(".", false), false);
         expect(picker.top, anchored.top);
+
+        String[] training = KeyboardLayout.alternatives(".", true);
+        expect(2, training.length);
+        expect(".", training[0]);
+        expect("?", training[1]);
+        expect(null, KeyboardLayout.alternatives("A", true));
+    }
+
+    private static void shiftChords() {
+        earlierShiftCompletesOnce();
+        laterShiftStaysAvailable();
+        unavailableShiftStaysUnsent();
+    }
+
+    private static void earlierShiftCompletesOnce() {
+        ShiftChord chord = new ShiftChord();
+        KeyPress shift = press(0.55f, 2.85f, "Shift");
+        KeyPress first = press(4.45f, 1.5f, "T");
+        KeyPress second = press(8.45f, 1.5f, "O");
+        expect("A", shift.physical.code);
+        chord.down(shift);
+        chord.down(first);
+        chord.down(second);
+        expect(shift, chord.takeFor(first));
+        expect(true, shift.used);
+        expect(null, chord.takeFor(second));
+        expect(null, chord.takeFor(first));
+    }
+
+    private static void laterShiftStaysAvailable() {
+        ShiftChord chord = new ShiftChord();
+        KeyPress shift = press(0.75f, 3.6f, "Shift");
+        KeyPress letter = press(4.45f, 1.5f, "T");
+        KeyPress digit = press(4.45f, 0.5f, "5");
+        chord.down(letter);
+        chord.down(shift);
+        chord.down(digit);
+        expect(null, chord.takeFor(letter));
+        expect(null, chord.takeFor(digit));
+        expect(false, shift.used);
+    }
+
+    private static void unavailableShiftStaysUnsent() {
+        ShiftChord chord = new ShiftChord();
+        KeyPress shift = press(0.75f, 3.6f, "Shift");
+        KeyPress letter = press(4.45f, 1.5f, "T");
+        chord.down(shift);
+        chord.down(letter);
+        chord.end(shift);
+        expect(null, chord.takeFor(letter));
+        expect(false, shift.used);
+
+        chord.down(shift);
+        chord.down(letter);
+        chord.clear();
+        expect(null, chord.takeFor(letter));
+        expect(false, shift.used);
+
+        chord.down(shift);
+        chord.down(letter);
+        shift.used = true;
+        expect(null, chord.takeFor(letter));
     }
 
     private static KeyPress period() {

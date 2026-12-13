@@ -13,8 +13,12 @@ import kbd.spatial.ReplayFile;
 import kbd.spatial.SpatialModel;
 import kbd.spatial.Trial;
 
-/** Replays a calibration export through stock and personalized recognition. */
+/** Replays a calibration export through stock, previous and personalized recognition. */
 public final class Replay {
+    private static final String SHIFT = "Shift";
+    private static final String F = "F";
+    private static final String D = "D";
+
     private Replay() {}
 
     public static void main(String[] args) {
@@ -41,7 +45,9 @@ public final class Replay {
 
     private static void report(ReplayFile replay, PrintStream output) {
         SpatialModel model = replay.model();
+        SpatialModel previousModel = replay.previousModel();
         List<Evaluation> stock = new ArrayList<>();
+        List<Evaluation> previous = new ArrayList<>();
         List<Evaluation> personalized = new ArrayList<>();
         output.printf(Locale.ROOT, "%d held-out phrases, %d training samples%n",
                 replay.trialCount(), model.samples());
@@ -53,10 +59,18 @@ public final class Replay {
             personalized.add(after);
             output.printf(Locale.ROOT, "%n%d. %s%n", i + 1, trial.prompt().replace("\n", "\\n"));
             print(output, "Stock", before);
+            if (previousModel != null) {
+                Evaluation incoming = trial.evaluate(previousModel);
+                previous.add(incoming);
+                print(output, "Previous", incoming);
+            }
             print(output, "Personalized", after);
         }
         output.println("\nTotals");
         print(output, "Stock", Evaluation.combine(stock));
+        if (previousModel != null) {
+            print(output, "Previous", Evaluation.combine(previous));
+        }
         print(output, "Personalized", Evaluation.combine(personalized));
     }
 
@@ -75,6 +89,11 @@ public final class Replay {
                 "    N→Space %d, Space→N %d, .→Space %d, Space→. %d, Shift→A %d, A→Shift %d%n",
                 result.confusions("N", "Space"), result.confusions("Space", "N"),
                 result.confusions(".", "Space"), result.confusions("Space", "."),
-                result.confusions("Shift", "A"), result.confusions("A", "Shift"));
+                result.confusions(SHIFT, "A"), result.confusions("A", SHIFT));
+        int shifts = result.intended(SHIFT);
+        output.printf(Locale.ROOT,
+                "    F→D %d, D→F %d (intended F %d, D %d), Shift missed %d/%d, false %d/%d%n",
+                result.confusions(F, D), result.confusions(D, F), result.intended(F), result.intended(D),
+                result.missed(SHIFT), shifts, result.falseHits(SHIFT), result.intendedActions() - shifts);
     }
 }

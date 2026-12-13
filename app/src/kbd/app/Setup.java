@@ -2,6 +2,7 @@ package kbd.app;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.ActivityNotFoundException;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
@@ -15,8 +16,9 @@ import static android.view.ViewGroup.LayoutParams.*;
 
 public final class Setup extends Activity {
     private static final int SAVE_REPLAY = 20;
-    private static final String EXPORT_INDEX = "export-index";
-    private int exportIndex;
+    private static final String PENDING_EXPORT = "pending-export";
+    private static final float DISABLED_ALPHA = 0.45f;
+    private String pendingExport;
     private FrameLayout host;
     private Ui ui;
     private Profile profile;
@@ -26,7 +28,7 @@ public final class Setup extends Activity {
         super.onCreate(saved);
         ui = new Ui(this);
         profile = new Profile(this);
-        if (saved != null) exportIndex = saved.getInt(EXPORT_INDEX);
+        if (saved != null) pendingExport = saved.getString(PENDING_EXPORT);
         host = new FrameLayout(this);
         getWindow().setDecorFitsSystemWindows(false);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
@@ -43,21 +45,53 @@ public final class Setup extends Activity {
 
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
-        out.putInt(EXPORT_INDEX, exportIndex);
+        if (pendingExport != null) out.putString(PENDING_EXPORT, pendingExport);
     }
 
-    void exportReplay() {
-        exportIndex = profile.current();
-        Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/octet-stream")
+    private void exportReplay(String filename, String replay) {
+        // Keep the reviewed round intact if Android recreates the activity during the picker.
+        pendingExport = replay;
+        Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT).setType(ReplayProvider.MIME_TYPE)
             .addCategory(Intent.CATEGORY_OPENABLE)
-            .putExtra(Intent.EXTRA_TITLE, "kbd-validation-" + exportIndex + ".kbd");
-        startActivityForResult(create, SAVE_REPLAY);
+            .putExtra(Intent.EXTRA_TITLE, filename);
+        try {
+            startActivityForResult(create, SAVE_REPLAY);
+        } catch (ActivityNotFoundException | SecurityException unavailable) {
+            pendingExport = null;
+            Toast.makeText(this, "Could not open the file picker", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    void addSavedReplayActions(LinearLayout body) {
+        int index = profile.current();
+        String data = profile.replay().isEmpty() ? null : profile.export(index);
+        addReplayActions(body, "kbd-validation-" + index + ".kbd", data);
+    }
+
+    void addReplayActions(LinearLayout body, String filename, String data) {
+        LinearLayout actions = ui.line();
+        boolean available = data != null;
+        Button export = ui.button("Export replay", false, () -> exportReplay(filename, data));
+        Button share = ui.button("Share replay", false, () -> ReplayShare.open(this, filename, data));
+        for (Button button : new Button[]{export, share}) {
+            ui.equal(actions, button);
+            button.setEnabled(available);
+            if (!available) button.setAlpha(DISABLED_ALPHA);
+        }
+        ui.add(body, actions, 10);
+        String note = available
+            ? "Unencrypted touch maps and validation taps for this layout. Everyday text stays private."
+            : "Save a practice result to enable export and sharing.";
+        ui.add(body, ui.label(note, 14, Ui.MUTED), 6);
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (request == SAVE_REPLAY && result == RESULT_OK && data != null && data.getData() != null) {
-            new ReplayExport(this).write(data.getData(), profile.export(exportIndex));
+        if (request != SAVE_REPLAY) return;
+        String replay = pendingExport;
+        pendingExport = null;
+        if (result == RESULT_OK && data != null && data.getData() != null && replay != null) {
+            new ReplayExport(this).write(data.getData(), replay);
         }
     }
 
@@ -89,6 +123,8 @@ public final class Setup extends Activity {
         ui.add(body, ui.label("Your keyboard", 32, Ui.TEXT), 10);
         ui.add(body, ui.label("Fit the keys to your grip, then type a few phrases to teach Kbd where your thumbs land.", 16, Ui.MUTED), 6);
         ui.add(body, ui.button("Start calibration", true, () -> new Anchors(this).start()), 22);
+        ui.add(body, ui.button("Refine Shift and inner keys", false,
+            () -> Guided.refine(this, profile).start()), 8);
         ui.add(body, ui.button("Adjust height and bottom gap", false, () -> new Geometry(this).manual()), 8);
         ui.add(body, ui.button("Practise at current height", false,
             () -> new Guided(this, profile.row(), profile.gap()).start()), 8);
@@ -125,6 +161,7 @@ public final class Setup extends Activity {
         ui.add(body, ui.label(title, 18, Ui.TEXT), 24);
         ui.add(body, ui.label(profile.row() + " dp rows   /   " + profile.gap() + " dp gap   /   "
             + profile.model().samples() + " samples", 14, Ui.MUTED), 4);
+        addSavedReplayActions(body);
         if (profile.count() == 0) return;
         LinearLayout nav = ui.line();
         ui.equal(nav, step("Previous", current - 1));
