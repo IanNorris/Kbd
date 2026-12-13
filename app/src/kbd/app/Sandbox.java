@@ -50,6 +50,9 @@ final class Sandbox implements KeyboardView.Listener {
         keyboard.setDiagnostic(profile.diagnostic());
         keyboard.setCommaLeftOfSpace(profile.commaLeftOfSpace());
         keyboard.setKeyHaptics(profile.keyHaptics());
+        int holdDelayMs = profile.holdDelayMs();
+        keyboard.setHoldDelayMs(holdDelayMs);
+        strip.setHoldDelayMs(holdDelayMs);
         keyboard.setKeySounds(profile.soundSettings());
         keyboard.setEmojiLearning(false);
         keyboard.setListener(this);

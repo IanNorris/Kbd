@@ -112,6 +112,11 @@ public final class Typing {
         editor.setAutoCorrect(enabled);
     }
 
+    void setLearnLines(boolean enabled) {
+        boolean multiline = info != null && (info.inputType & InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0;
+        editor.setLearnLines(enabled && personalHistory && prose && multiline);
+    }
+
     public void setAdaptivePace(boolean enabled) {
         editor.setAdaptivePace(enabled);
     }
@@ -146,8 +151,9 @@ public final class Typing {
         addresses = book == null ? null : new AddressRecorder(book);
     }
 
-    void finishAddress() {
+    void finishHistory() {
         if (addresses != null) addresses.finish();
+        editor.finishLines();
     }
 
     boolean allowsPersonalHistory() { return personalHistory; }
@@ -356,13 +362,13 @@ public final class Typing {
         if (info != null && (info.imeOptions & EditorInfo.IME_FLAG_NO_ENTER_ACTION) == 0) {
             int action = info.imeOptions & EditorInfo.IME_MASK_ACTION;
             if (info.actionLabel != null && connection.performEditorAction(info.actionId)) {
-                finishAddress();
+                finishHistory();
                 reset();
                 return;
             }
             if (action != EditorInfo.IME_ACTION_NONE && action != EditorInfo.IME_ACTION_UNSPECIFIED
                     && connection.performEditorAction(action)) {
-                finishAddress();
+                finishHistory();
                 reset();
                 return;
             }

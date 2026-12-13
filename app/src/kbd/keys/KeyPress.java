@@ -20,8 +20,10 @@ final class KeyPress {
     boolean deleting;
     boolean cursor;
     float cursorAnchor;
+    long holdAt = Long.MAX_VALUE;
+    boolean holdPreview;
     long repeatInterval;
-    Runnable timer;
+    Runnable repeatTimer;
     private String periodFlick;
     private boolean periodDrag;
 
@@ -69,6 +71,11 @@ final class KeyPress {
             periodFlick = dx > 0 ? "?" : "!";
         }
         return periodFlick != null;
+    }
+
+    boolean movedFromPeriod(float keyWidthDp, float rowHeightDp) {
+        return moved || Math.abs(lastX - x) * keyWidthDp >= PERIOD_VERTICAL_FLICK_DP
+            || Math.abs(lastY - y) * rowHeightDp >= PERIOD_VERTICAL_FLICK_DP;
     }
 
     String periodFlick() {

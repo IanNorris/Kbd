@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.graphics.Canvas;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
+import android.view.ViewConfiguration;
 import android.widget.FrameLayout;
 import java.util.List;
 import kbd.app.Setup;
@@ -41,6 +42,7 @@ public final class KeyboardView extends FrameLayout {
     private boolean shifted;
     private boolean diagnostic;
     private boolean keyHaptics;
+    private int holdDelayMs;
     private SoundSettings soundSettings = SoundSettings.OFF;
     private boolean visible;
     private boolean emojiLearning;
@@ -98,6 +100,14 @@ public final class KeyboardView extends FrameLayout {
     public void setKeyHaptics(boolean enabled) {
         keyHaptics = enabled;
         updateEmojiPreferences();
+    }
+
+    public void setHoldDelayMs(int millis) {
+        holdDelayMs = millis;
+    }
+
+    int holdDelayMs() {
+        return HoldDelay.effectiveMs(holdDelayMs, ViewConfiguration.getLongPressTimeout());
     }
 
     public void setKeySounds(SoundSettings settings) {

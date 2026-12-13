@@ -3,7 +3,8 @@ package kbd.keys;
 import android.util.SparseArray;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
-import android.view.ViewConfiguration;
+import java.util.IdentityHashMap;
+import java.util.Map;
 
 final class KeyboardTouches {
     private static final long FIRST_REPEAT_MS = 410;
@@ -12,6 +13,7 @@ final class KeyboardTouches {
 
     private final KeyboardView view;
     private final SparseArray<KeyPress> presses = new SparseArray<>();
+    private final Map<KeyPress, TouchHold> holds = new IdentityHashMap<>();
     private final ShiftChord shifts = new ShiftChord();
     private KeyboardPicker picker;
     private int pickerPointer = -1;
@@ -49,8 +51,12 @@ final class KeyboardTouches {
         if (!gestureActive) return true;
         switch (action) {
             case MotionEvent.ACTION_DOWN:
-            case MotionEvent.ACTION_POINTER_DOWN:
                 down(event);
+                break;
+            case MotionEvent.ACTION_POINTER_DOWN:
+                // An existing finger can open its picker before the next finger lands.
+                move(event);
+                if (gestureActive) down(event);
                 break;
             case MotionEvent.ACTION_MOVE:
                 move(event);
@@ -102,7 +108,7 @@ final class KeyboardTouches {
         if (press == null) return;
         presses.put(pointer, press);
         shifts.down(press);
-        if (!view.training() || press.periodOrigin()) startTimer(press);
+        if (!view.training() || press.periodOrigin()) startHold(press, event.getEventTime());
     }
 
     private void move(MotionEvent event) {
@@ -122,7 +128,11 @@ final class KeyboardTouches {
         KeyPress press = presses.get(pointer);
         boolean canceled = (event.getFlags() & MotionEvent.FLAG_CANCELED) != 0;
         if (press != null) {
-            if (!canceled) update(event, index, press);
+            if (!canceled) {
+                long time = event.getEventTime();
+                if (time < press.holdAt) undoHoldPreview(press);
+                update(event, index, press);
+            }
             presses.remove(pointer);
             shifts.end(press);
             stopTimer(press);
@@ -148,15 +158,26 @@ final class KeyboardTouches {
             updatePeriod(event, index, press);
             return;
         }
-        press.move(view.logicalX(event.getX(index)), view.logicalY(event.getY(index)));
+        for (int sample = 0; sample < event.getHistorySize(); sample++) {
+            position(press, event.getHistoricalX(index, sample), event.getHistoricalY(index, sample),
+                event.getHistoricalEventTime(sample));
+        }
+        long time = event.getEventTime();
+        position(press, event.getX(index), event.getY(index), time);
         if (view.training()) return;
-        if (press.moved && !press.deleting) stopTimer(press);
         if (physically(press, KeyboardLayout.SPACE)
-                && (press.cursor || press.horizontalSwipe())) {
+                && ((press.cursor && (!press.holdPreview || time >= press.holdAt))
+                    || press.horizontalSwipe())) {
             press.cursor = true;
             int steps = press.cursorSteps();
             if (steps != 0) view.moveCursor(steps);
         }
+    }
+
+    private void position(KeyPress press, float x, float y, long time) {
+        if (time > press.holdAt) advanceHold(press, time);
+        press.move(view.logicalX(x), view.logicalY(y));
+        settleHold(press, press.moved, time);
     }
 
     private void updatePeriod(MotionEvent event, int index, KeyPress press) {
@@ -166,16 +187,41 @@ final class KeyboardTouches {
         // Coalesced samples can contain the flick before the current point curls back.
         for (int sample = 0; sample < event.getHistorySize(); sample++) {
             periodSample(press, event.getHistoricalX(index, sample),
-                event.getHistoricalY(index, sample), keyWidthDp, rowHeightDp);
+                event.getHistoricalY(index, sample), event.getHistoricalEventTime(sample),
+                keyWidthDp, rowHeightDp);
         }
-        periodSample(press, event.getX(index), event.getY(index), keyWidthDp, rowHeightDp);
-        if (press.moved) stopTimer(press);
+        periodSample(press, event.getX(index), event.getY(index), event.getEventTime(),
+            keyWidthDp, rowHeightDp);
     }
 
-    private void periodSample(KeyPress press, float x, float y, float keyWidthDp, float rowHeightDp) {
+    private void periodSample(KeyPress press, float x, float y, long time,
+                              float keyWidthDp, float rowHeightDp) {
+        if (time > press.holdAt) advanceHold(press, time);
         press.move(view.logicalX(x), view.logicalY(y));
+        settleHold(press, press.movedFromPeriod(keyWidthDp, rowHeightDp), time);
         if (press.detectPeriodFlick(keyWidthDp, rowHeightDp)) {
             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+        }
+    }
+
+    private void settleHold(KeyPress press, boolean moved, long time) {
+        if (moved) {
+            if (time <= press.holdAt) undoHoldPreview(press);
+            stopHold(press);
+        } else if (time == press.holdAt) {
+            advanceHold(press, time);
+        }
+    }
+
+    private void undoHoldPreview(KeyPress press) {
+        if (!press.holdPreview) return;
+        // A queued touch sample can precede a preview the clock has already displayed.
+        press.holdPreview = false;
+        press.cursor = false;
+        if (picker != null && picker.owner == press) {
+            picker = null;
+            pickerPointer = -1;
+            press.used = false;
         }
     }
 
@@ -202,7 +248,7 @@ final class KeyboardTouches {
         view.tap(press, tapTimeMs);
     }
 
-    private void startTimer(KeyPress press) {
+    private void startHold(KeyPress press, long downTime) {
         KeyboardLayout.Key anchor = press.periodOrigin()
             ? KeyboardLayout.named(view.keys(), KeyboardLayout.PERIOD) : press.physical;
         if (anchor == null) return;
@@ -210,8 +256,15 @@ final class KeyboardTouches {
         String[] alternatives = KeyboardLayout.alternatives(code, view.training());
         if (!KeyboardLayout.SPACE.equals(code) && !KeyboardLayout.BACKSPACE.equals(code)
                 && !KeyboardLayout.MODE.equals(code) && alternatives == null) return;
-        press.timer = () -> hold(press, anchor, alternatives);
-        view.postDelayed(press.timer, ViewConfiguration.getLongPressTimeout());
+        TouchHold hold = new TouchHold(view.getHandler(), downTime, view.holdDelayMs(),
+            () -> hold(press, anchor, alternatives));
+        press.holdAt = hold.deadline();
+        holds.put(press, hold);
+    }
+
+    private void advanceHold(KeyPress press, long time) {
+        TouchHold hold = holds.get(press);
+        if (hold != null) hold.advanceTo(time);
     }
 
     private void hold(KeyPress press, KeyboardLayout.Key anchor, String[] alternatives) {
@@ -219,6 +272,7 @@ final class KeyboardTouches {
         switch (anchor.code) {
             case KeyboardLayout.SPACE:
                 press.cursor = true;
+                press.holdPreview = true;
                 break;
             case KeyboardLayout.BACKSPACE:
                 startDelete(press);
@@ -240,6 +294,7 @@ final class KeyboardTouches {
         int index = presses.indexOfValue(press);
         if (index < 0) return;
         press.used = true;
+        press.holdPreview = true;
         picker = new KeyboardPicker(press, anchor, alternatives, view.shifted());
         pickerPointer = presses.keyAt(index);
         if (picker.hasDefaultChoice()) {
@@ -272,7 +327,7 @@ final class KeyboardTouches {
         press.deleting = true;
         view.sound(press);
         press.repeatInterval = FIRST_REPEAT_MS;
-        press.timer = () -> repeatDelete(press);
+        press.repeatTimer = () -> repeatDelete(press);
         repeatDelete(press);
     }
 
@@ -280,7 +335,7 @@ final class KeyboardTouches {
         view.deleteWord();
         view.backspaceHaptic();
         if (deleting != press) return;
-        view.postDelayed(press.timer, press.repeatInterval);
+        view.postDelayed(press.repeatTimer, press.repeatInterval);
         press.repeatInterval = Math.max(MIN_REPEAT_MS,
             press.repeatInterval - REPEAT_ACCELERATION_MS);
     }
@@ -294,7 +349,13 @@ final class KeyboardTouches {
     }
 
     private void stopTimer(KeyPress press) {
-        if (press.timer != null) view.removeCallbacks(press.timer);
+        stopHold(press);
+        if (press.repeatTimer != null) view.removeCallbacks(press.repeatTimer);
+    }
+
+    private void stopHold(KeyPress press) {
+        TouchHold hold = holds.remove(press);
+        if (hold != null) hold.cancel();
     }
 
     private static boolean physically(KeyPress press, String code) {

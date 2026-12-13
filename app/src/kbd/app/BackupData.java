@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 import kbd.keys.ClassicMelodies;
 import kbd.keys.EmojiUsage;
+import kbd.keys.HoldDelay;
 import kbd.keys.ToneVolume;
 import kbd.spatial.SpatialModel;
 import kbd.words.AddressBook;
@@ -18,12 +19,18 @@ final class BackupData {
     static final String KEY_SOUNDS = "key-sounds", MELODY = "trailer-melody", CLASSICS = "classic-melodies";
     static final String CLASSIC_SELECTION = "classic-selection";
     static final String TONE_VOLUME = "tone-volume", SOFT_PIANO = "soft-piano";
+    static final String HOLD_DELAY = "hold-delay-ms";
     static final String REMEMBER_ADDRESSES = "remember-addresses", AUTO = "auto-correct";
     static final String ADAPTIVE_PACE = "adaptive-pace";
+    static final String LEARN_LINES = "learn-lines";
     static final String INCOGNITO = "incognito", DIAGNOSTIC = "diagnostic";
-    private static final String[] DEFAULT_OFF = {COMMA_LEFT_OF_SPACE, KEY_HAPTICS, KEY_SOUNDS, INCOGNITO, DIAGNOSTIC};
+    private static final String[] DEFAULT_OFF = {
+        COMMA_LEFT_OF_SPACE, KEY_HAPTICS, KEY_SOUNDS, INCOGNITO, DIAGNOSTIC, LEARN_LINES
+    };
     private static final String[] DEFAULT_ON = {MELODY, CLASSICS, SOFT_PIANO, REMEMBER_ADDRESSES, AUTO, ADAPTIVE_PACE};
-    private static final String[] SETTINGS_WITH_RESTORE_DEFAULTS = {CLASSIC_SELECTION, TONE_VOLUME, SOFT_PIANO, ADAPTIVE_PACE};
+    private static final String[] SETTINGS_WITH_RESTORE_DEFAULTS = {
+        CLASSIC_SELECTION, TONE_VOLUME, SOFT_PIANO, ADAPTIVE_PACE, HOLD_DELAY, LEARN_LINES
+    };
     private static final int MAX_LAYOUTS = 1000;
     private static final int MAX_MAP_LENGTH = 16_384;
     private static final int MAX_EMOJI_LENGTH = 32_768;
@@ -45,6 +52,8 @@ final class BackupData {
             require(ClassicMelodies.validSelection(selection));
             int volume = copy(result, source, TONE_VOLUME, ToneVolume.DEFAULT_PERCENT);
             require(ToneVolume.valid(volume));
+            int holdDelay = copy(result, source, HOLD_DELAY, HoldDelay.DEVICE_DEFAULT_MS);
+            require(HoldDelay.valid(holdDelay));
         }
         if (training) {
             int count = copy(result, source, COUNT, 0);

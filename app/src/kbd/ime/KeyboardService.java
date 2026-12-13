@@ -90,6 +90,9 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     private void loadLayout() {
         board.setTraining(practice != null);
         board.setKeyHaptics(profile.keyHaptics());
+        int holdDelayMs = profile.holdDelayMs();
+        board.setHoldDelayMs(holdDelayMs);
+        strip.setHoldDelayMs(holdDelayMs);
         updateKeySounds();
         board.setEmojiLearning(typing != null && typing.allowsPersonalHistory() && !profile.incognito());
         Ui ui = new Ui(this);
@@ -121,7 +124,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
             typing = null;
             loadHistory();
         }
-        if (typing != null && !restarting) finishAddress();
+        if (typing != null && !restarting) finishHistory();
         saveAddresses();
         super.onStartInput(info, restarting);
         if (test != null) test.connected(false);
@@ -159,6 +162,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     private void updateTypingSettings() {
         if (typing == null) return;
         typing.setAutoCorrect(profile.autoCorrect());
+        typing.setLearnLines(profile.learnLines() && !profile.incognito());
         typing.setAdaptivePace(profile.adaptivePace() && !profile.incognito());
     }
 
@@ -210,7 +214,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
 
     @Override public void onFinishInput() {
         voice.cancel();
-        finishAddress();
+        finishHistory();
         connectSession(false);
         practice = null;
         test = null;
@@ -239,7 +243,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
 
     @Override public void onWindowHidden() {
         voice.cancel();
-        finishAddress();
+        finishHistory();
         connectSession(false);
         if (board != null) {
             board.disableKeySounds();
@@ -252,7 +256,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     @Override public void onDestroy() {
         voice.cancel();
         if (board != null) board.disableKeySounds();
-        finishAddress();
+        finishHistory();
         persist();
         super.onDestroy();
     }
@@ -272,8 +276,8 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         render();
     }
 
-    private void finishAddress() {
-        if (typing != null) typing.finishAddress();
+    private void finishHistory() {
+        if (typing != null) typing.finishHistory();
     }
 
     private void saveAddresses() {

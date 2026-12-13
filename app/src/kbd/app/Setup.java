@@ -29,6 +29,7 @@ public final class Setup extends Activity {
     private Ui ui;
     private Profile profile;
     private boolean atHome;
+    private boolean clearingLines;
     private Runnable pageBack;
     private VoiceSettings voiceSettings;
     private BackupPage backup;
@@ -187,6 +188,7 @@ public final class Setup extends Activity {
             profile::setCommaLeftOfSpace), 0);
         ui.add(body, setting("Haptic feedback on every key", profile.keyHaptics(), profile::setKeyHaptics), 0);
         ui.add(body, ui.label("Delete always gives feedback when Android haptics are enabled.", 14, Ui.MUTED), 2);
+        ui.add(body, ui.button("Long-press delay", false, () -> new HoldTimingDialog(this, profile).show()), 8);
         addKeySoundSettings(body);
         ui.add(body, setting("Auto-correct on Space", profile.autoCorrect(), profile::setAutoCorrect), 0);
         ui.add(body, ui.label("For corrections, the middle shows the suggestion and the left keeps your spelling. Backspace undoes a correction.", 14, Ui.MUTED), 2);
@@ -194,6 +196,12 @@ public final class Setup extends Activity {
         ui.add(body, ui.button("Typing speed", false, () -> new PaceDialog(this, profile).show()), 2);
         ui.add(body, ui.button("Personal dictionary", false, () -> new DictionaryPage(this, profile).show()), 8);
         ui.add(body, setting("Incognito · pause local training", profile.incognito(), profile::setIncognito), 0);
+        ui.add(body, setting("Learn line continuations", profile.learnLines(), profile::setLearnLines), 0);
+        ui.add(body, ui.label("Type the same two lines three times in one app. Kbd can then offer"
+            + " “↵ Ava” as soon as you type “Cheers,”. Kbd saves short next lines on this device from"
+            + " the first example. Training backups can include them.",
+            14, Ui.MUTED), 2);
+        ui.add(body, ui.button("Clear learned lines", false, this::confirmClearLearnedLines), 8);
         ui.add(body, setting("Remember domains and email addresses", profile.rememberAddresses(),
             profile::setRememberAddresses), 0);
         ui.add(body, ui.label("After two uses Kbd can suggest addresses on this device. Incognito pauses this history.", 14, Ui.MUTED), 2);
@@ -209,6 +217,37 @@ public final class Setup extends Activity {
         scroll.addView(body);
         show(scroll);
         atHome = true;
+    }
+
+    private void confirmClearLearnedLines() {
+        if (clearingLines) return;
+        new AlertDialog.Builder(this)
+            .setTitle("Clear learned lines?")
+            .setMessage("Kbd will remove its saved line continuations from this device.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Clear", (dialog, which) -> clearLearnedLines())
+            .show();
+    }
+
+    private void clearLearnedLines() {
+        clearingLines = true;
+        new Thread(() -> {
+            String message;
+            try {
+                profile.editDictionary(model -> {
+                    model.clearLineContinuations();
+                    return true;
+                });
+                message = "Learned lines cleared";
+            } catch (RuntimeException unavailable) {
+                message = "Could not clear learned lines";
+            }
+            String result = message;
+            runOnUiThread(() -> {
+                clearingLines = false;
+                if (!isFinishing() && !isDestroyed()) Toast.makeText(this, result, Toast.LENGTH_SHORT).show();
+            });
+        }, "kbd-clear-lines").start();
     }
 
     private void forgetAddresses() {

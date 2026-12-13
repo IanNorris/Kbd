@@ -47,6 +47,7 @@ Use **Refine Shift and inner keys** to practise at your saved height and gap. Ei
 
 ### Typing
 
+- Open **Long-press delay** to follow Android or choose 80–1,000 ms. Try **Quick · 170 ms** and use **−1 ms** or **+1 ms** to fine-tune. Try a few slow taps on **Test key** to see the measured duration and outcome before saving. This sets the first hold for key alternatives, Space, Backspace, settings and the centre shortcut. Backspace keeps its usual acceleration.
 - Hold Space and drag left or right to move the cursor. A horizontal swipe also moves it.
 - Hold a number until the tick, then release for its corner symbol. **Hold 3 for £**. Slide to a different choice before lifting for fractions or other alternatives. You can also tap **?123** and then **£** at the left of the row with Backspace. Hold the backtick beside it for `~`.
 - In **Try keyboard** or another app, start on the dot. Tap for a period. Flick **right for ?**, **left for !**, down for a comma or up for an apostrophe. Release to insert. Hold for the punctuation picker. Guided calibration accepts the dot picker for the question mark and disables flicks.
@@ -78,6 +79,14 @@ Open **Typing speed** to see progress or the usual gap in milliseconds. You can 
 - Kbd counts ordinary words and prefixes with at least three manually tapped letters, committed with Space or a suggestion. The wait before Space or a suggestion never counts. Generated letters, two-letter words, identifiers with mixed case and interrupted words provide no timing sample.
 - The profile saves a running estimate and a count capped at 12. Incognito, literal typing, passwords, address fields and fields that disallow learning do not train the estimate.
 - To check the effect once trained, open **Try keyboard**. Type `tset` and Space at normal speed and then slowly. Expect `test` and `tset`, assuming you haven't saved that spelling or rejected that correction. Both attempts leave the baseline unchanged. See the [timing rules](design/word-prediction.md#typing-pace-in-0211).
+
+### Multiline suggestions
+
+Turn on **Learn line continuations** in settings. In a normal multiline field, type `Cheers,`, press Enter, type `Ava` and press Enter again. Repeat that pair three times in the same app. The next time you type `Cheers,`, the centre can show **↵ Ava**. Tap once to replace the automatic gap with a newline and the name. Immediate Backspace undoes both. If you press Enter yourself, you can still complete a matching prefix.
+
+Kbd learns two adjacent short lines at a time. Each can contain up to four words. The case must match and the same continuation must account for at least 90% of eligible examples. An accepted line does not reinforce itself. Use an app that permits personal learning. Practice, test areas, address fields, passwords and Incognito keep this feature off.
+
+This feature starts off. When enabled, Kbd stores short follow-up lines locally from the first observation. Training backups can contain them. Turning it off pauses use and learning. **Clear learned lines** removes the device's stored continuations. Existing backup files remain unchanged.
 
 ### Personal dictionary and literal typing
 

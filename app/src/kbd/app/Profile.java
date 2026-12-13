@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Predicate;
 import kbd.keys.ClassicMelodies;
+import kbd.keys.HoldDelay;
 import kbd.keys.ToneVolume;
 import kbd.keys.SoundSettings;
 import kbd.keys.SoundSettings.Mode;
@@ -79,6 +80,14 @@ public final class Profile {
     public boolean commaLeftOfSpace() { return store.getBoolean(COMMA_LEFT_OF_SPACE, false); }
     public boolean keyHaptics() { return store.getBoolean(KEY_HAPTICS, false); }
     public void setKeyHaptics(boolean value) { store.edit().putBoolean(KEY_HAPTICS, value).apply(); }
+    public int holdDelayMs() {
+        int ms = store.getInt(HOLD_DELAY, HoldDelay.DEVICE_DEFAULT_MS);
+        return HoldDelay.valid(ms) ? ms : HoldDelay.DEVICE_DEFAULT_MS;
+    }
+    void setHoldDelayMs(int ms) {
+        if (!HoldDelay.valid(ms)) throw new IllegalArgumentException("Invalid hold delay");
+        store.edit().putInt(HOLD_DELAY, ms).apply();
+    }
     public boolean keySounds() { return store.getBoolean(KEY_SOUNDS, false); }
     public void setKeySounds(boolean value) { store.edit().putBoolean(KEY_SOUNDS, value).apply(); }
     public SoundSettings soundSettings() {
@@ -111,6 +120,7 @@ public final class Profile {
     public void saveAddressHistory(String data) { store.edit().putString(ADDRESS_HISTORY, data).apply(); }
     public boolean autoCorrect() { return store.getBoolean(AUTO, true); }
     public boolean adaptivePace() { return store.getBoolean(ADAPTIVE_PACE, true); }
+    public boolean learnLines() { return store.getBoolean(LEARN_LINES, false); }
     public boolean incognito() { return store.getBoolean(INCOGNITO, false); }
 
     public void setDiagnostic(boolean enabled) { store.edit().putBoolean(DIAGNOSTIC, enabled).apply(); }
@@ -119,6 +129,7 @@ public final class Profile {
     }
     public void setAutoCorrect(boolean enabled) { store.edit().putBoolean(AUTO, enabled).apply(); }
     void setAdaptivePace(boolean enabled) { store.edit().putBoolean(ADAPTIVE_PACE, enabled).apply(); }
+    void setLearnLines(boolean enabled) { store.edit().putBoolean(LEARN_LINES, enabled).apply(); }
     public void setIncognito(boolean enabled) { store.edit().putBoolean(INCOGNITO, enabled).apply(); }
 
     public SpatialModel model() {

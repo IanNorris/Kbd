@@ -62,6 +62,7 @@ public final class Predictor {
     private final PersonalDictionary dictionary = new PersonalDictionary();
     private final CorrectionRejections rejections = new CorrectionRejections();
     private final TypingPace pace = new TypingPace();
+    private final LineContinuations lines = new LineContinuations();
 
     private TouchDecoder decoder;
     private WordLexicon lexicon = WordLexicon.empty();
@@ -110,6 +111,7 @@ public final class Predictor {
         String folded = WordText.fold(word);
         boolean changed = dictionary.remove(folded);
         changed |= rejections.forget(folded);
+        changed |= lines.forget(folded);
         changed |= shared.forget(folded);
         for (LanguageModel app : apps.values()) changed |= app.forget(folded);
         apps.values().removeIf(app -> app.entries().isEmpty());
@@ -144,6 +146,18 @@ public final class Predictor {
 
     synchronized void reject(String original, String correction) {
         rejections.record(original, correction);
+    }
+
+    synchronized boolean observeLines(String appId, String prompt, String followingLine) {
+        return validApp(appId) && lines.observe(appId, prompt, followingLine);
+    }
+
+    synchronized String lineContinuation(String appId, String prompt) {
+        return validApp(appId) ? lines.offer(appId, prompt) : "";
+    }
+
+    public synchronized void clearLineContinuations() {
+        lines.clear();
     }
 
     synchronized boolean hasSavedPrefix(String prefix) {
@@ -354,6 +368,9 @@ public final class Predictor {
         rejections.forEach((original, correction, count) ->
                 appendRecord(output, REJECTION_RECORD, base64(original), correction, count));
         pace.appendRecord(output, PACE_RECORD);
+        lines.forEach((key, following, count, total) -> output.append(LineContinuations.RECORD)
+                .append('\t').append(key).append('\t').append(base64(following))
+                .append('\t').append(count).append('\t').append(total).append('\n'));
         return output.toString();
     }
 
@@ -556,6 +573,11 @@ public final class Predictor {
         try {
             if (PACE_RECORD.equals(parts[0])) {
                 if (parts.length == 3) pace.restore(parts[1], parts[2]);
+                return;
+            }
+            if (LineContinuations.RECORD.equals(parts[0])) {
+                if (parts.length == 5) lines.restore(parts[1], unbase64(parts[2]),
+                        Integer.parseInt(parts[3]), Integer.parseInt(parts[4]));
                 return;
             }
             if (parts.length != 4) return;

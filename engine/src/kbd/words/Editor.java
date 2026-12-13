@@ -40,6 +40,9 @@ public final class Editor {
     private boolean literalWord;
     private Edit reverseLanguageEdit;
     private int reverseOwnedLength;
+    private LineSession lines;
+    private boolean restoreGeneratedSpace;
+    private boolean restorePendingSpace;
     private String correctedPrefix;
     private Rejection undoRejection;
     private Rejection pendingRejection;
@@ -67,6 +70,15 @@ public final class Editor {
 
     public void setAutoCorrect(boolean enabled) { autoCorrect = enabled; }
 
+    public void setLearnLines(boolean enabled) {
+        if (!enabled || !learn) lines = null;
+        else if (lines == null) lines = new LineSession(predictor, appId);
+    }
+
+    public void finishLines() {
+        if (lines != null) lines.finish();
+    }
+
     public void setAdaptivePace(boolean enabled) {
         if (adaptivePace != enabled) interruptPace();
         adaptivePace = enabled;
@@ -87,6 +99,7 @@ public final class Editor {
     public void setLiteralWord(boolean enabled) {
         if (literal || addressMode || literalWord == enabled) return;
         literalWord = enabled;
+        if (lines != null) lines.reset();
         clearTouches();
         shiftedSegment = -1;
         // Stop offering an undo for the previous word and retain its pending separator.
@@ -125,9 +138,18 @@ public final class Editor {
         if (joined != null) return joined.options(predictor, appId, personal, addressBook).slots;
         Suggestions ordinary = offers(beforeCursor);
         BoundaryOffer boundary = boundaryOffer(beforeCursor);
-        if (boundary == null) return ordinary.slots;
+        if (boundary == null) {
+            LineSession.Offer next = lineOffer(beforeCursor);
+            if (next != null) ordinary.slots[CENTRE_SLOT] = next.text;
+            return ordinary.slots;
+        }
         return new String[]{boundary.source, boundary.phrase,
                 boundary.alternative(ordinary, WordText.prefix(beforeCursor))};
+    }
+
+    private LineSession.Offer lineOffer(String beforeCursor) {
+        if (lines == null || literalWord || addressMode || !matches(beforeCursor)) return null;
+        return lines.offer(beforeCursor, generatedSpace);
     }
 
     private JoinedToken joinedToken(String beforeCursor) {
@@ -299,6 +321,10 @@ public final class Editor {
         if (joined != null) return acceptJoined(beforeCursor, index, joined);
         BoundaryOffer boundary = boundaryOffer(beforeCursor);
         if (boundary != null && index != RIGHT_SLOT) return acceptBoundary(beforeCursor, index, boundary);
+        if (boundary == null && index == CENTRE_SLOT) {
+            LineSession.Offer next = lineOffer(beforeCursor);
+            if (next != null) return acceptLine(beforeCursor, next);
+        }
         Suggestions offers = offers(beforeCursor);
         boolean previousOffer = pendingSpace;
         String prefix = previousOffer ? "" : WordText.prefix(beforeCursor);
@@ -327,6 +353,21 @@ public final class Editor {
         reverseOwnedLength = ownedLength;
         pendingSpace = true;
         return commitWord(beforeCursor, edit, median);
+    }
+
+    private Edit acceptLine(String before, LineSession.Offer next) {
+        boolean gap = generatedSpace;
+        boolean pending = pendingSpace;
+        clearEditActions();
+        clearTouches();
+        confirmLesson();
+        reverseLanguageEdit = new Edit(next.text.length(), next.replaced, Edit.Event.SUGGESTION_UNDO);
+        reverseOwnedLength = ownedLength;
+        restoreGeneratedSpace = gap;
+        restorePendingSpace = pending;
+        pendingSpace = true;
+        // Inserting a predicted line must not increase its own confidence.
+        return apply(before, new Edit(next.replaced.length(), next.text, Edit.Event.SUGGESTION, false, true), false);
     }
 
     private static String visibleRepair(Suggestions offers, String original) {
@@ -378,7 +419,11 @@ public final class Editor {
             if (correctedPrefix != null) {
                 dismissedCorrections.add(correctedPrefix);
             }
+            boolean gap = restoreGeneratedSpace;
+            boolean pending = restorePendingSpace;
             clearEditActions();
+            generatedSpace = gap;
+            pendingSpace = pending;
             rememberRejection(reverse, rejected);
             Edit edit = apply(beforeCursor, reverse, true);
             ownedLength = reverseOwnedLength;
@@ -436,6 +481,7 @@ public final class Editor {
 
     /** The host confirms the exact edit after both halves of its replacement succeed. */
     public void confirmEdit(Edit edit) {
+        if (lines != null) lines.confirm(edit, expectedTail, ownedLength);
         if (learn && usesPace()) pace.confirm(edit, predictor.pace());
         if (pendingRejectionEdit != edit || pendingRejection == null) return;
         Rejection rejected = pendingRejection;
@@ -447,6 +493,7 @@ public final class Editor {
     public void reset() {
         clearTouches();
         clearEditActions();
+        if (lines != null) lines.reset();
         expectedTail = null;
         ownedLength = 0;
         shiftedSegment = -1;
@@ -576,6 +623,7 @@ public final class Editor {
         ownedLength = ownedInsert ? Math.max(0, ownedLength - edit.remove) + edit.insert.length()
                 : edit.insert.isEmpty() ? Math.max(0, ownedLength - edit.remove) : 0;
         ownedLength = Math.min(ownedLength, CONTEXT_LIMIT);
+        if (lines != null && !addressMode) lines.stage(edit);
         expectedTail = edited.substring(Math.max(0, edited.length() - CONTEXT_LIMIT));
         return edit;
     }
@@ -591,6 +639,8 @@ public final class Editor {
 
     private void clearUndo() {
         reverseLanguageEdit = null;
+        restoreGeneratedSpace = false;
+        restorePendingSpace = false;
         correctedPrefix = null;
         undoRejection = null;
     }

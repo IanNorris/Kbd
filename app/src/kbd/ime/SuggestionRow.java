@@ -15,6 +15,7 @@ import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 public final class SuggestionRow extends LinearLayout {
     private static final int CENTER = 1, RIGHT = 2, COUNT = 3;
     private final TextView[] slots = new TextView[COUNT];
+    private final LiteralSlot centre;
     private final MicrophoneButton microphone;
     private MicrophoneButton.State voice = MicrophoneButton.State.READY;
     private boolean canToggleLiteral;
@@ -25,10 +26,13 @@ public final class SuggestionRow extends LinearLayout {
         Ui ui = new Ui(context);
         setBackgroundColor(Ui.PAPER);
         microphone = new MicrophoneButton(context);
+        centre = new LiteralSlot(context);
+        centre.setTextSize(16);
+        centre.setTextColor(Ui.BLUE);
         microphone.setVisibility(GONE);
         for (int index = 0; index < COUNT; index++) {
             final int slot = index;
-            TextView text = ui.label("", 16, slot == CENTER ? Ui.BLUE : Ui.TEXT);
+            TextView text = slot == CENTER ? centre : ui.label("", 16, Ui.TEXT);
             text.setGravity(Gravity.CENTER);
             text.setSingleLine(true);
             text.setEllipsize(TextUtils.TruncateAt.END);
@@ -54,6 +58,10 @@ public final class SuggestionRow extends LinearLayout {
                 ui.equal(this, text);
             }
         }
+    }
+
+    public void setHoldDelayMs(int millis) {
+        centre.setHoldDelayMs(millis);
     }
 
     void setVoiceAction(Runnable toggle) {

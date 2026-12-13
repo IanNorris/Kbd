@@ -4,6 +4,8 @@
 | --- | --- |
 | [Typing.java](../app/src/kbd/ime/Typing.java) | Translates key names into text, Shift, cursor movement and editor actions. Applies replacements through Android's input connection and tracks selection callbacks. Password and raw-key fields bypass context reads. |
 | [Editor.java](../engine/src/kbd/words/Editor.java) | Keeps per-editor state for pending spaces, reversible completions and corrections, grouped word deletion and Redo. It passes confirmed words from the current editing session to the predictor. |
+| [LineSession.java](../engine/src/kbd/words/LineSession.java) | Tracks consecutive confirmed lines, skips external text and emits a reversible centre choice. [LineSessionTest](../engine/test/kbd/words/LineSessionTest.java) checks editing and privacy boundaries. |
+| [LineContinuations.java](../engine/src/kbd/words/LineContinuations.java) | Indexes short next lines by app and prompt digest. [LineContinuationsTest](../engine/test/kbd/words/LineContinuationsTest.java) covers eligibility, confidence, storage limits and clearing. |
 | [BoundaryTouches.java](../engine/src/kbd/words/BoundaryTouches.java) | Tracks a bounded run of typed letters and a possible period, plus evidence from the calibrated Space and Shift edges. |
 | [BoundaryRanking.java](../engine/src/kbd/words/BoundaryRanking.java) | Compares possible word splits or a capitalised name with literal spellings and competing interpretations. |
 | [BoundaryRankingTest](../engine/test/kbd/words/BoundaryRankingTest.java) and [BoundaryFlowTest](../engine/test/kbd/words/BoundaryFlowTest.java) | Check language evidence, protected fields, calibrated taps, centre and side choices, learning and undo. The optional pack run also measures 50 word pairs. |

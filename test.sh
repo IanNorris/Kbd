@@ -10,7 +10,7 @@ echo "app/src/kbd/app/BackupData.java" >> "$work/sources"
 echo "app/src/kbd/app/DiagnosticRecording.java" >> "$work/sources"
 echo "app/src/kbd/app/ReplayShareStore.java" >> "$work/sources"
 echo "app/src/kbd/ime/BottomClearance.java" >> "$work/sources"
-for file in KeyPress KeyboardLayout KeyNotes SoundSettings ToneVolume MelodyNotes Toccata MelodySession MelodySequence TrailerMelody ClassicMelodies MelodyTiming KeyboardPicker ShiftChord EmojiCatalogue EmojiUsage EmojiSession; do
+for file in HoldDelay KeyPress KeyboardLayout KeyNotes SoundSettings ToneVolume MelodyNotes Toccata MelodySession MelodySequence TrailerMelody ClassicMelodies MelodyTiming KeyboardPicker ShiftChord EmojiCatalogue EmojiUsage EmojiSession; do
   echo "app/src/kbd/keys/$file.java" >> "$work/sources"
 done
 javac --release 8 -encoding UTF-8 -d "$work" @"$work/sources"
@@ -20,6 +20,13 @@ while read -r file; do
   echo "Testing ${name//\//.}"
   java -ea -cp "$work" "${name//\//.}"
 done < <(find engine/test app/test -name '*Test.java' | sort)
+
+# Deterministic touch timestamps allow one-millisecond boundary checks without a sleeping emulator.
+find app/touch-test -name '*.java' > "$work/touch-sources"
+printf '%s\n' app/src/kbd/keys/{KeyboardTouches,TouchHold}.java >> "$work/touch-sources"
+javac --release 8 -encoding UTF-8 -cp "$work" -d "$work/touch" @"$work/touch-sources"
+echo "Testing kbd.keys.KeyboardTouchesTest"
+java -ea -cp "$work/touch:$work" kbd.keys.KeyboardTouchesTest
 
 # Isolate the speech service doubles from the engine tests and Android SDK.
 find app/voice-test -name '*.java' > "$work/voice-sources"

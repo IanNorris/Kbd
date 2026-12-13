@@ -45,6 +45,12 @@ The engine under `engine/src` has no Android imports. The input method and setup
 - [BoundaryTouches](engine/src/kbd/words/BoundaryTouches.java) checks taps against the active map. [BoundaryRanking](engine/src/kbd/words/BoundaryRanking.java) scores missed Space and Shift candidates for [tap-only recovery](design/word-prediction.md#missed-space-and-shift-in-025).
 - The [word engine map](design/words-map.md) covers prediction, tokenisation, undo and the Android input connection.
 
+## Hold timing and line suggestions
+
+[HoldTimingDialog](app/src/kbd/app/HoldTimingDialog.java) measures a trial press and saves the delay validated by [HoldDelay](app/src/kbd/keys/HoldDelay.java). [TouchHold](app/src/kbd/keys/TouchHold.java) schedules against Android event time for the keyboard and [LiteralSlot](app/src/kbd/ime/LiteralSlot.java). [KeyboardTouchesTest](app/touch-test/kbd/keys/KeyboardTouchesTest.java) runs the handler against a controlled clock.
+
+[LineSession](engine/src/kbd/words/LineSession.java) restricts pairs to confirmed edits. [LineContinuations](engine/src/kbd/words/LineContinuations.java) maintains bounded per-app evidence. [Typing](app/src/kbd/ime/Typing.java) checks the field and [Editor](engine/src/kbd/words/Editor.java) handles centre acceptance and undo.
+
 ## Adaptive correction
 
 [KeyboardTouches](app/src/kbd/keys/KeyboardTouches.java) forwards physical release times through [KeyboardView](app/src/kbd/keys/KeyboardView.java) and [Typing](app/src/kbd/ime/Typing.java). [WordPace](engine/src/kbd/words/WordPace.java) measures an uninterrupted prefix. [TypingPace](engine/src/kbd/words/TypingPace.java) holds the shared estimate. [Editor](engine/src/kbd/words/Editor.java) checks it on Space and confirms each observation only after a successful edit. See the [word engine map](design/words-map.md).
