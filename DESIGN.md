@@ -4,6 +4,14 @@ The keyboard should calibrate for anyone on their own device. The first prototyp
 
 The first test participant uses a Pixel 8 Pro, watches the middle suggestion and often skips the spacebar. They alternate thumbs on Space, always use the left thumb for the single left Shift, and rarely cross thumbs. Use those observations to design tests. The production model must learn each person's patterns independently.
 
+## Proposed order after 0.1.7
+
+1. **Use context to rank corrections.** Train compact word transitions from the local corpus, retaining apostrophes and sentence boundaries. Compare them with the existing seed phrases, personal counts and per-app history. Start with suggestions only. Measure how often the centre slot gets the intended word, how often a valid word is displaced and how long each update takes.
+2. **Recover Space and Shift.** Combine that context with the original calibrated taps. Test `meetnat`, `meet.at` and `meetat` against intentional N, punctuation and joined names. Compare “call Tom” with “split the atom”. Require a tap to change an already committed word during the trial. One Backspace should still reverse the entire repair.
+3. **Protect accumulated learning.** Ship encrypted file backup and a tested restore before large personal imports. Include layout history, touch distributions, vocabulary, app-specific models and preferences. Keep replay exports separate.
+4. **Make learning easier to control.** Add a personal dictionary editor, temporary literal typing and feedback from rejected corrections. Measure typing pace relative to the individual. Then trial opt-in imports and recurring multiline suggestions.
+5. **Finish the v1 interaction checklist.** Prioritise swipe selection from Backspace, adjustable key widths and spacing, configurable holds and haptics, and Proton Pass device checks. Compare warped labels with the fixed grid in separate typing rounds.
+
 ## Agreed typing behavior
 
 - Keep the best suggestion in the center. Keep a precise match there when the evidence supports the typed word. Test ambiguous valid words such as `atom` versus an intended `Tom` with a Shift tap that landed on A. Decide whether strong evidence can displace a valid match.

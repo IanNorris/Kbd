@@ -30,6 +30,7 @@ public final class CorrectionFlowTest {
             }
         }
         for (String[] example : new String[][] {
+                {"Isnt", "Isn't"}, {"Dontt", "Don't"},
                 {"im", "I'm"}, {"Im", "I'm"}, {"dont", "don't"}, {"youre", "you're"},
                 {"whupp3e", "whipped"}, {"Whupp3e", "Whipped"},
                 {"lpcsl", "local"}, {"Lpcsl", "Local"}, {"supprt", "support"},
@@ -37,6 +38,7 @@ public final class CorrectionFlowTest {
                 {"alreasy", "already"}, {"Alreasy", "Already"}, {"acconut", "account"}}) {
             exercise(predictor, example[0], example[1]);
         }
+        repairedContractions(predictor);
         ambiguous(predictor);
         protectedText(predictor);
         completion(predictor);
@@ -56,7 +58,9 @@ public final class CorrectionFlowTest {
         words.put("already", 600);
         words.put("whipped", 120);
         words.put("whipper", 15);
-        words.put("dont", 90);
+        words.put("isnt", 27);
+        words.put("jst", 40);
+        words.put("dont", 200);
         words.put("programming", 300);
         words.put("programmable", 100);
         return WordLexicon.fromCounts(words);
@@ -87,6 +91,29 @@ public final class CorrectionFlowTest {
         text = edit(text, editor.backspace(text));
         equal(original, text);
         equal(original, editor.suggestions(text)[CENTER]);
+    }
+
+    private static void repairedContractions(Predictor predictor) {
+        for (String original : new String[]{"Ijst", "Isntt", "Isnnt", "Isjt"}) {
+            Editor editor = new Editor(predictor, APP, false, false);
+            String text = taps(editor, original);
+            String[] slots = editor.suggestions(text);
+            equal(original, slots[LEFT]);
+            equal("Isn't", slots[CENTER]);
+            assert !Arrays.asList(slots).contains("Isnt");
+            equal(original + " ", edit(text, editor.type(text, " ")));
+            editor.reset();
+            text = taps(editor, original);
+            text = edit(text, editor.accept(text, CENTER));
+            equal("Isn't", text);
+            equal(original, edit(text, editor.backspace(text)));
+            equal(original, editor.suggestions(original)[CENTER]);
+        }
+        Editor editor = new Editor(predictor, APP, false, false);
+        String[] slots = editor.suggestions("Isn");
+        equal("Isn't", slots[CENTER]);
+        assert !Arrays.asList(slots).contains("Isnt");
+        equal("IJST ", edit("IJST", editor.type("IJST", " ")));
     }
 
     private static void ambiguous(Predictor predictor) {
@@ -173,7 +200,11 @@ public final class CorrectionFlowTest {
 
     private static void learnedContraction(Predictor predictor) {
         predictor.learn(APP, Collections.emptyList(), "im");
+        predictor.learn(APP, Collections.emptyList(), "isnt");
         Editor editor = new Editor(predictor, APP, false, true);
+        String[] partial = editor.suggestions("Isn");
+        equal("Isn't", partial[CENTER]);
+        assert !Arrays.asList(partial).contains("Isnt");
         equal("I'm", editor.suggestions("im")[CENTER]);
         equal("im ", edit("im", editor.type("im", " ")));
         predictor.learn(APP, Collections.emptyList(), "alreasy");

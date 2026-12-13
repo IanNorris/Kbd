@@ -27,8 +27,9 @@ final class Spelling {
     }
 
     Spelling(String word, boolean automatic, boolean literalFirst, String alternative) {
-        this.word = word;
-        this.alternative = alternative;
+        // The touch decoder and corpus can only spell the letters of a contraction.
+        this.word = Contractions.canonical(word);
+        this.alternative = Contractions.canonical(alternative);
         this.automatic = automatic;
         this.literalFirst = literalFirst;
     }

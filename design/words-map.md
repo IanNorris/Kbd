@@ -12,7 +12,7 @@
 | [TouchWord.java](../engine/src/kbd/words/TouchWord.java) | Keeps only the active word’s physical taps, checks alignment with the editor and caches the decoder result. |
 | [WordLexicon.java](../engine/src/kbd/words/WordLexicon.java) | Packs and validates the corpus dictionary and looks up exact word counts. |
 | [DictionaryCompletions.java](../engine/src/kbd/words/DictionaryCompletions.java) | Selects frequent completions within the sorted range of matching dictionary entries. |
-| [Contractions.java](../engine/src/kbd/words/Contractions.java) | Restores apostrophes and identifies ambiguous forms that require a tap. |
+| [Contractions.java](../engine/src/kbd/words/Contractions.java) | Restores apostrophes in typed words, spelling repairs and completions. Checks for nearby unambiguous forms and preserves ambiguous literal words. |
 | [KeyNeighbors.java](../engine/src/kbd/words/KeyNeighbors.java) | Derives adjacent letters from the stock key layout. |
 | [LetterEdits.java](../engine/src/kbd/words/LetterEdits.java) | Finds the two most frequent distinct spellings one insertion or deletion away, merging built-in and corpus words. |
 | [NearbyWords.java](../engine/src/kbd/words/NearbyWords.java) | Searches for one or two neighbouring-key substitutions, pruning absent prefixes and discarding incomplete searches. |
@@ -27,6 +27,7 @@ The editor adds up to three frequent prefix matches to the contextual and person
 **Auto-correct on Space** defaults to on. Turning it off keeps suggestions available. Mixed case and all caps bypass automatic correction. Mid-sentence capitals usually need a tap, with an exception for first-person contractions such as `Im`.
 
 - The curated contraction and typo lists can correct short words.
+- Dictionary spellings and completed repairs share the same apostrophe rules. For a weak or absent dictionary match, a neighbouring key and a swap can suggest a contraction such as `Ijst` → `Isn't`. This combined guess requires a tap. The original stays on the left.
 - Adjacent swaps and touch-based letter changes require at least five letters and a target with 20 corpus occurrences or a built-in word for automatic correction. A swap requires exactly one dictionary alternative. Four-letter swaps can appear as suggestions.
 - When physical evidence is inconclusive, the dictionary fallback preserves live prefixes and searches for an omitted or stray letter from three characters onward. A missed double gets preference over a similarly frequent alternative. A second plausible repair can occupy the right slot. Space needs at least five typed characters, unchanged first and last letters, no rival with 20 occurrences, and an eightfold lead. The target must have 500 occurrences, reduced to 100 for a built-in word or a repeated-letter repair.
 - At five letters, the fallback also checks a single neighbouring key, then two if neither single edits nor single substitutions have a common match. A single substitution needs 100 occurrences for Space, two need 1,000. Both require an eightfold lead and no common length-changing alternative. The neighbour search stops at 2,048 dictionary probes.

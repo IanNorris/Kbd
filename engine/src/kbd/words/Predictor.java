@@ -228,10 +228,16 @@ public final class Predictor {
     private void addCompletions(Map<String, Candidate> candidates, String prefix) {
         if (prefix.isEmpty()) return;
         for (String word : DictionaryCompletions.best(lexicon, prefix, COMPLETION_LIMIT)) {
-            Candidate candidate = candidates.computeIfAbsent(word, Candidate::new);
+            Candidate candidate = completion(candidates, word);
             int frequency = lexicon.frequency(word);
             candidate.score += CORPUS_WEIGHT * (Integer.SIZE - Integer.numberOfLeadingZeros(frequency));
         }
+    }
+
+    private static Candidate completion(Map<String, Candidate> candidates, String word) {
+        // Earlier versions learned bare spellings. Merge their scores with the punctuated form.
+        String spelling = Contractions.canonical(word);
+        return candidates.computeIfAbsent(WordText.fold(spelling), ignored -> new Candidate(spelling));
     }
 
     private static void addScores(Map<String, Candidate> candidates, LanguageModel model, List<String> context,
@@ -242,7 +248,9 @@ public final class Predictor {
                 String word = entry.getKey();
                 String folded = WordText.fold(word);
                 if (folded.startsWith(prefix)) {
-                    Candidate candidate = candidates.computeIfAbsent(folded, ignored -> new Candidate(word));
+                    Candidate candidate = prefix.isEmpty() || bonus == 0
+                            ? candidates.computeIfAbsent(folded, ignored -> new Candidate(word))
+                            : completion(candidates, word);
                     int countWeight = Integer.SIZE - Integer.numberOfLeadingZeros(entry.getValue());
                     candidate.score += countWeight * weight + bonus;
                 }

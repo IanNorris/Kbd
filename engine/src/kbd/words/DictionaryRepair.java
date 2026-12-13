@@ -31,6 +31,14 @@ final class DictionaryRepair {
             boolean automatic = weakEdit && nearbyCount >= minimum && nearbyCount >= rival * AUTO_LEAD;
             return new Spelling(nearby.word, automatic, false, weakEdit ? "" : edit.word);
         }
+        // A combined miss and swap is only a tap suggestion, ahead of rare fragments.
+        if (editCount < MIN_AUTO_COUNT) {
+            String contraction = Contractions.nearby(source);
+            if (!contraction.isEmpty()) {
+                String other = edit == null ? "" : Contractions.canonical(edit.word);
+                return new Spelling(contraction, false, false, contraction.equals(other) ? "" : other);
+            }
+        }
         if (edit == null) return Spelling.NONE;
         int rival = Math.max(edit.runnerCount, nearbyCount);
         // A missed double such as acount is more likely than an extra initial on count.
