@@ -14,7 +14,7 @@
 | [KeyboardBoundaries](../app/src/kbd/keys/KeyboardBoundaries.java) | Samples the active recognition map for the diagnostic overlay. |
 | [AutofillStrip](../app/src/kbd/ime/AutofillStrip.java) | Hosts provider content or the normal suggestion row in the same strip. |
 | [Sandbox](../app/src/kbd/app/Sandbox.java) | Runs the editor and keyboard together in a scratchpad with an in-memory predictor. |
-| [EmojiPanel](../app/src/kbd/keys/EmojiPanel.java) | Hosts the grid, favourites and local search keyboard. Loads and filters the catalogue by device font off the UI thread. |
+| [EmojiPanel](../app/src/kbd/keys/EmojiPanel.java) | Hosts the grid, favourites and local search keyboard. The bottom row shares the main board’s row height and mode key width so ABC stays under the same thumb in both views. Loads and filters the catalogue by device font off the UI thread. |
 | [EmojiCatalogue](../app/src/kbd/keys/EmojiCatalogue.java) | Parses the packaged names, ranks keyword and prefix matches, and supplies startup choices. |
 | [EmojiSession](../app/src/kbd/keys/EmojiSession.java) | Keeps query edits separate from committed emoji and handles learning eligibility. |
 | [EmojiUsage](../app/src/kbd/keys/EmojiUsage.java) | Bounds and ranks app-private favourite counts. |

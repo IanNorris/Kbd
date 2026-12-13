@@ -150,7 +150,8 @@ public final class Take extends Instrumentation {
             }
         }
         switch(c) {
-            case '#': touch(c,KEY/2,BOTTOM_ROW_Y); break;
+            case '#':
+            case '|': touch(c,KEY/2,BOTTOM_ROW_Y); break;
             case '(': touch(c,7*KEY+KEY/2,SYMBOL_ROW_Y); break;
             case ')': touch(c,8*KEY+KEY/2,SYMBOL_ROW_Y); break;
             // Long holds avoid switching panels for quotes and parentheses in prose.
@@ -158,7 +159,6 @@ public final class Take extends Instrumentation {
             case '{': holdDigit(c,'9'); break;
             case '}': holdDigit(c,'0'); break;
             case '_': touch(c,WIDTH-KEY,FIRST_ROW_Y+2*ROW); break;
-            case '|': touch(c,KEY/2,FIRST_ROW_Y); break;
             case '^': touch(c,80,1820); break;
             case '.': touch(c,918,BOTTOM_ROW_Y); break;
             case ' ': touch(c,480,BOTTOM_ROW_Y); break;

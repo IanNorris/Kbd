@@ -6,6 +6,7 @@ import android.content.res.ColorStateList;
 import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Handler;
 import android.os.Looper;
@@ -16,6 +17,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AbsListView;
 import android.widget.BaseAdapter;
+import android.widget.FrameLayout;
 import android.widget.GridView;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
@@ -27,6 +29,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
+import kbd.spatial.KeyLayout;
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 
@@ -42,22 +45,23 @@ final class EmojiPanel extends LinearLayout {
     private static final int ACCENT = 0xFFBBD8FF;
     private static final int MUTED = 0xFFADBED6;
     private static final int RIPPLE = 0x448FC4FF;
-    private static final int TOOLBAR_HEIGHT = 38;
+    private static final int SEARCH_BAR_ROWS = 1;
     private static final int EMOJI_HEIGHT = 40;
     private static final int EMOJI_WIDTH = 43;
     private static final int KEY_GAP = 3;
     private static final int CORNER_RADIUS = 7;
+    private static final int BOTTOM_ROW_HEIGHT = 1;
+    private static final float MODE_KEY_WIDTH = KeyLayout.key(KeyboardLayout.MODE).width;
     private static final String[] LETTERS = {"qwertyuiop", "asdfghjkl", "zxcvbnm"};
     private static final String DIGITS = "1234567890";
 
     private final EmojiSession session;
     private final TextView alphabetButton;
     private final TextView query;
-    private final TextView browseButton;
-    private final TextView clearButton;
-    private final TextView deleteButton;
     private final LinearLayout browsing;
     private final LinearLayout searching;
+    private final LinearLayout browseActions;
+    private final LinearLayout searchActions;
     private final LinearLayout favouritesGroup;
     private final EmojiStrip favourites;
     private final TextView favouritesHint;
@@ -81,43 +85,15 @@ final class EmojiPanel extends LinearLayout {
         setOrientation(VERTICAL);
         setLayoutDirection(LAYOUT_DIRECTION_LTR);
         setBackgroundColor(BACKGROUND);
-        setPadding(dp(6), dp(4), dp(6), dp(4));
         setAccessibilityPaneTitle("Emoji");
 
-        LinearLayout toolbar = new LinearLayout(context);
-        addView(toolbar, MATCH_PARENT, dp(TOOLBAR_HEIGHT));
-        alphabetButton = control("ABC", "Letters. Touch and hold for settings", v -> {
-            if (!session.opened()) return;
-            tick(v);
-            alphabet.run();
-        });
-        alphabetButton.setOnLongClickListener(v -> {
-            if (!session.opened()) return false;
-            settings.run();
-            return true;
-        });
-        addToolbarControl(toolbar, alphabetButton, 51);
-
-        query = control("Search emoji", "Search emoji", v -> changeMode(true, v));
-        query.setGravity(Gravity.CENTER_VERTICAL);
-        query.setPadding(dp(12), 0, dp(8), 0);
-        query.setEllipsize(TextUtils.TruncateAt.END);
-        addToolbarControl(toolbar, query, 0);
-        clearButton = control("×", "Clear emoji search", v -> {
-            if (session.clearQuery()) queryChanged(v);
-        });
-        addToolbarControl(toolbar, clearButton, 38);
-        browseButton = control("Browse", "Browse emoji", v -> changeMode(false, v));
-        addToolbarControl(toolbar, browseButton, 59);
-        deleteButton = control("⌫", "Delete from message", v -> {
-            if (!session.opened() || session.searching()) return;
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-            session.delete();
-        });
-        addToolbarControl(toolbar, deleteButton, 46);
+        // Keep the footer on the regular keyboard's last row at every board height.
+        FrameLayout content = new FrameLayout(context);
+        content.setPadding(dp(6), dp(4), dp(6), 0);
+        addView(content, new LayoutParams(MATCH_PARENT, 0, KeyboardLayout.HEIGHT - BOTTOM_ROW_HEIGHT));
 
         browsing = column();
-        addView(browsing, new LayoutParams(MATCH_PARENT, 0, 1));
+        content.addView(browsing, MATCH_PARENT, MATCH_PARENT);
         favouritesGroup = column();
         browsing.addView(favouritesGroup, MATCH_PARENT, WRAP_CONTENT);
 
@@ -151,7 +127,22 @@ final class EmojiPanel extends LinearLayout {
         browsing.addView(grid, gridParams);
 
         searching = column();
-        addView(searching, new LayoutParams(MATCH_PARENT, 0, 1));
+        content.addView(searching, MATCH_PARENT, MATCH_PARENT);
+
+        LinearLayout toolbar = new LinearLayout(context);
+        // Share the available height with the letters so short boards retain room for descenders.
+        searching.addView(toolbar, new LayoutParams(MATCH_PARENT, 0, SEARCH_BAR_ROWS));
+        query = text("Search emoji", 14, MUTED);
+        query.setBackground(surface(ACTION_SURFACE));
+        query.setGravity(Gravity.CENTER_VERTICAL);
+        query.setPadding(dp(12), 0, dp(8), 0);
+        query.setEllipsize(TextUtils.TruncateAt.END);
+        addToolbarControl(toolbar, query, 0);
+        addToolbarControl(toolbar, control("×", "Clear emoji search", v -> {
+            if (session.clearQuery()) queryChanged(v);
+        }), 38);
+        addToolbarControl(toolbar, control("Browse", "Browse emoji", v -> changeMode(false, v)), 59);
+
         results = new EmojiStrip(context);
         LayoutParams resultsParams = new LayoutParams(MATCH_PARENT, dp(EMOJI_HEIGHT));
         resultsParams.topMargin = dp(4);
@@ -160,18 +151,48 @@ final class EmojiPanel extends LinearLayout {
         noResults.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
         searching.addView(noResults, new LayoutParams(resultsParams));
         LinearLayout keyboard = column();
-        searching.addView(keyboard, new LayoutParams(MATCH_PARENT, 0, 1));
+        searching.addView(keyboard, new LayoutParams(MATCH_PARENT, 0, LETTERS.length));
         buildLetterRows(keyboard);
 
-        LinearLayout spaceRow = queryRow(keyboard);
+        LinearLayout footer = new LinearLayout(context);
+        addView(footer, new LayoutParams(MATCH_PARENT, 0, BOTTOM_ROW_HEIGHT));
+        alphabetButton = control("ABC", "Letters. Touch and hold for settings", v -> {
+            if (!session.opened()) return;
+            tick(v);
+            alphabet.run();
+        });
+        alphabetButton.setOnLongClickListener(v -> {
+            if (!session.opened()) return false;
+            settings.run();
+            return true;
+        });
+        // Inset the key face while keeping the full mode-key area tappable.
+        alphabetButton.setBackground(new InsetDrawable(alphabetButton.getBackground(), dp(KEY_GAP)));
+        footer.addView(alphabetButton, new LayoutParams(0, MATCH_PARENT, MODE_KEY_WIDTH));
+
+        FrameLayout actions = new FrameLayout(context);
+        actions.setPadding(0, dp(KEY_GAP), dp(6), dp(KEY_GAP));
+        footer.addView(actions, new LayoutParams(0, MATCH_PARENT, KeyboardLayout.WIDTH - MODE_KEY_WIDTH));
+
+        browseActions = new LinearLayout(context);
+        actions.addView(browseActions, MATCH_PARENT, MATCH_PARENT);
+        addToolbarControl(browseActions, control("Search emoji", "Search emoji", v -> changeMode(true, v)), 0);
+        addToolbarControl(browseActions, control("⌫", "Delete from message", v -> {
+            if (!session.opened() || session.searching()) return;
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            session.delete();
+        }), 46);
+
+        searchActions = new LinearLayout(context);
+        actions.addView(searchActions, MATCH_PARENT, MATCH_PARENT);
         digitToggle = control("123", "Numbers for emoji search", v -> {
             if (!session.searching()) return;
             tick(v);
             setDigits(!digits);
         });
-        addQueryKey(spaceRow, digitToggle, 1.5f);
-        addQueryKey(spaceRow, control("space", "Space in emoji search", v -> type(' ', v)), 6);
-        addQueryKey(spaceRow, control("⌫", "Delete from emoji search", v -> {
+        addQueryKey(searchActions, digitToggle, 1.5f);
+        addQueryKey(searchActions, control("space", "Space in emoji search", v -> type(' ', v)), 6);
+        addQueryKey(searchActions, control("⌫", "Delete from emoji search", v -> {
             if (session.searching() && session.delete()) queryChanged(v);
         }), 1.5f);
         renderMode();
@@ -234,18 +255,12 @@ final class EmojiPanel extends LinearLayout {
         boolean active = session.searching();
         browsing.setVisibility(active ? GONE : VISIBLE);
         searching.setVisibility(active ? VISIBLE : GONE);
-        clearButton.setVisibility(active ? VISIBLE : GONE);
-        browseButton.setVisibility(active ? VISIBLE : GONE);
-        deleteButton.setVisibility(active ? GONE : VISIBLE);
-        query.setClickable(!active);
-        query.setFocusable(!active);
+        browseActions.setVisibility(active ? GONE : VISIBLE);
+        searchActions.setVisibility(active ? VISIBLE : GONE);
         if (active) {
             setDigits(false);
             refreshSearch();
         } else {
-            query.setText("Search emoji");
-            query.setContentDescription("Search emoji");
-            query.setTextColor(ACCENT);
             refreshFavourites();
         }
     }

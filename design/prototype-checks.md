@@ -106,8 +106,8 @@ Use synthetic exports with a sender, another person, an assistant, tool output, 
 
 1. Flick right and left from the dot to insert `?` and `!`. Cross the Enter and Space keys and check that neither fires. Compare a short tap with a diagonal drag.
 2. Check for a tick on each Backspace and each word deleted during a hold. Toggle **Haptic feedback on every key** and try ordinary letter taps. Repeat with Android haptics off.
-3. Hold **?123** for settings. Return, tap **?123**, then the gear. Return again and tap the mode key twice to browse emoji.
-4. In a regular app search for `uk`, `tears joy` and `thumbs up`. Check that search text and search deletion stay out of the editor. Select the same emoji several times. Reopen, check Favourites, then check that Incognito hides the row. Use **ABC** to return to typing.
+3. Hold **?123** for settings. Return, tap **?123**, then the gear. Return again and tap the mode key twice to browse emoji. Tap the same spot a third time to return to letters. Check both symbol pages and repeat with minimum and maximum row heights.
+4. In a regular app, tap **Search emoji** in the bottom row. Search for `uk`, `tears joy` and `thumbs up`. Check that search text and search deletion stay out of the editor. Select the same emoji several times. Reopen, check Favourites, then check that Incognito hides the row. Use **ABC** to return to typing from both browse and search, then hold **ABC** to check the settings shortcut.
 
 ## Joined completions
 

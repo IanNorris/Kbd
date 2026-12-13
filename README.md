@@ -70,7 +70,7 @@ Use **Refine Shift and inner keys** to practise at your saved height and gap. Ei
 
 ### Emoji
 
-Tap **Search emoji** and use the small keyboard to search offline by English name or keyword. Try `uk`, `tears joy` or `thumbs up`. Only the chosen emoji reaches the app. **Browse** returns to the grid. The Favourites row shows up to 12 of your most used emoji, ranked again when you reopen the panel. Kbd hides this history and skips counting in Incognito, tests, previews and fields that disable personal learning.
+Tap **Search emoji** at the bottom and use the small keyboard to search offline by English name or keyword. Try `uk`, `tears joy` or `thumbs up`. Only the chosen emoji reaches the app. **Browse** returns to the grid. Tap **ABC** in the bottom left from either view to return to letters. It occupies the same spot as **?123** and the smiley, so three taps in that corner cycle back to letters. The Favourites row shows up to 12 of your most used emoji, ranked again when you reopen the panel. Kbd hides this history and skips counting in Incognito, tests, previews and fields that disable personal learning.
 
 ### Addresses and joined names
 
