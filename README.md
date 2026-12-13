@@ -101,7 +101,9 @@ Both melody styles follow your typing rhythm. Key audio can wait 12–76 ms whil
 
 You can pause for hours, switch apps or hide the keyboard and pick up on the next note. Hiding the keyboard stops any pending sounds. Android ending the keyboard process resets the position. Your tune choices stay saved.
 
-All styles follow Android’s system sound volume. Silent mode, vibrate mode, password fields and guided calibration mute the notes. Check Do Not Disturb if you hear nothing. A local build writes listening previews for Bach (`dist/Kbd-Toccata.wav`), the full list (`dist/Kbd-classics.wav`) and the trailer (`dist/Kbd-melody.wav`). The APK contains synthesised samples.
+**Tone volume** adjusts only Kbd from 0% to 100% of Android’s system sound level. The default 100% retains full gain. The slider gives finer control at the quiet end. Zero, Do Not Disturb, silent mode, vibrate mode, muted system sounds, password fields and guided calibration all keep the keyboard quiet.
+
+**Soft piano** applies a felt-piano sound to all three styles. It starts selected, including on upgrades. Turn it off for the original sounds. Musical key sounds themselves still default to off. A local build writes listening previews for Bach with each sound (`dist/Kbd-piano.wav` and `dist/Kbd-Toccata.wav`), the full list (`dist/Kbd-classics.wav`) and the trailer (`dist/Kbd-melody.wav`). The APK contains synthesised samples.
 
 ### Backup and restore
 

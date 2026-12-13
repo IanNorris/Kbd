@@ -7,6 +7,8 @@ from pathlib import Path
 import struct
 import wave
 
+from soft_piano import piano
+
 
 SAMPLE_RATE = 24_000
 DURATION = 0.118
@@ -89,32 +91,46 @@ def preview(score, sounds, seconds_per_tap, units=None):
     return output
 
 
+def read_score(path):
+    score = []
+    units = []
+    for token in path.read_text().split():
+        note, _, duration = token.partition(":")
+        score.append(int(note))
+        units.append(int(duration) if duration else UNITS_PER_BEAT)
+    if not score or not all(LOWEST_NOTE <= n <= HIGHEST_NOTE for n in score):
+        raise ValueError("Expected a nonempty score in the keyboard register")
+    if any(duration <= 0 for duration in units):
+        raise ValueError("Expected positive durations")
+    return score, units
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--score", type=Path)
     parser.add_argument("--preview", type=Path)
     parser.add_argument("--preview-loops", type=int, default=PREVIEW_LOOPS)
+    parser.add_argument("--piano", action="store_true", help="Render the full soft piano register")
     args = parser.parse_args()
-    args.directory.mkdir(parents=True, exist_ok=True)
-    if not args.score:
-        for note in range(LOWEST_NOTE, HIGHEST_NOTE + 1):
-            write_audio(args.directory / f"{note}.wav", chromatic(frequency(note)))
-        return
+    if args.preview_loops <= 0 or (args.preview and not args.score):
+        parser.error("A preview needs a score and a positive loop count")
+    try:
+        score, units = read_score(args.score) if args.score else ([], [])
+    except ValueError as error:
+        parser.error(str(error))
 
-    score = []
-    units = []
-    for token in args.score.read_text().split():
-        note, _, duration = token.partition(":")
-        score.append(int(note))
-        units.append(int(duration) if duration else UNITS_PER_BEAT)
-    if not score or not all(LOWEST_NOTE <= n <= HIGHEST_NOTE for n in score):
-        parser.error("Expected a nonempty score in the keyboard register")
-    if any(duration <= 0 for duration in units) or args.preview_loops <= 0:
-        parser.error("Expected a positive duration and preview loop count")
-    sounds = {n: list(lead(frequency(n))) for n in sorted(set(score))}
-    for note, samples in sounds.items():
+    # The piano bank also covers unscripted chromatic taps.
+    notes = range(LOWEST_NOTE, HIGHEST_NOTE + 1) if args.piano or not score else sorted(set(score))
+    original = lead if score else chromatic
+    args.directory.mkdir(parents=True, exist_ok=True)
+    sounds = {}
+    for note in notes:
+        hz = frequency(note)
+        samples = list(piano(hz, SAMPLE_RATE) if args.piano else original(hz))
         write_audio(args.directory / f"{note}.wav", samples)
+        if args.preview:
+            sounds[note] = samples
     if args.preview:
         loops = args.preview_loops
         write_audio(args.preview, preview(score * loops, sounds, 1 / PREVIEW_TAPS_PER_SECOND, units * loops))

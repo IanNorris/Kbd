@@ -5,6 +5,9 @@ import android.content.SharedPreferences;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Predicate;
 import kbd.keys.ClassicMelodies;
+import kbd.keys.ToneVolume;
+import kbd.keys.SoundSettings;
+import kbd.keys.SoundSettings.Mode;
 import kbd.spatial.SpatialModel;
 import kbd.spatial.ReplayFile;
 import kbd.words.Predictor;
@@ -78,6 +81,18 @@ public final class Profile {
     public void setKeyHaptics(boolean value) { store.edit().putBoolean(KEY_HAPTICS, value).apply(); }
     public boolean keySounds() { return store.getBoolean(KEY_SOUNDS, false); }
     public void setKeySounds(boolean value) { store.edit().putBoolean(KEY_SOUNDS, value).apply(); }
+    public SoundSettings soundSettings() {
+        if (!keySounds()) return SoundSettings.OFF;
+        Mode mode = !melody() ? Mode.CHROMATIC : classics() ? Mode.CLASSICS : Mode.TRAILER;
+        return new SoundSettings(mode, softPiano(), toneVolume(), classicSelection());
+    }
+    public int toneVolume() { return store.getInt(TONE_VOLUME, ToneVolume.DEFAULT_PERCENT); }
+    void setToneVolume(int percent) {
+        if (!ToneVolume.valid(percent)) throw new IllegalArgumentException("Invalid tone volume");
+        store.edit().putInt(TONE_VOLUME, percent).apply();
+    }
+    public boolean softPiano() { return store.getBoolean(SOFT_PIANO, true); }
+    void setSoftPiano(boolean value) { store.edit().putBoolean(SOFT_PIANO, value).apply(); }
     public boolean melody() { return store.getBoolean(MELODY, true); }
     public boolean classics() { return store.getBoolean(CLASSICS, true); }
     public int classicSelection() {

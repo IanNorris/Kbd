@@ -17,6 +17,7 @@ java -cp "$work/score" kbd.keys.PrintMelody --classics > "$work/classics.txt"
 java -cp "$work/score" kbd.keys.PrintMelody --toccata > "$work/toccata.txt"
 python3 scripts/key-sounds.py "$work/assets/trailer" --score "$work/trailer.txt" --preview "$work/trailer.wav"
 python3 scripts/key-sounds.py "$work/assets/classics" --score "$work/classics.txt" --preview "$work/classics.wav" --preview-loops 1
+python3 scripts/key-sounds.py "$work/assets/piano" --piano --score "$work/toccata.txt" --preview "$work/piano.wav" --preview-loops 1
 python3 scripts/key-sounds.py "$work/preview-notes" --score "$work/toccata.txt" --preview "$work/toccata.wav" --preview-loops 1
 assets=(-A "$work/assets")
 if [[ -f "$language_dir/mixed.kch" && -f "$language_dir/mixed.kwd" ]]; then
@@ -67,5 +68,6 @@ java -jar "$signer" verify --verbose "$work/Kbd.apk"
 mv "$work/Kbd.apk" dist/Kbd.apk
 mv "$work/trailer.wav" dist/Kbd-melody.wav
 mv "$work/classics.wav" dist/Kbd-classics.wav
+mv "$work/piano.wav" dist/Kbd-piano.wav
 mv "$work/toccata.wav" dist/Kbd-Toccata.wav
 sha256sum "$PWD/dist/Kbd.apk"

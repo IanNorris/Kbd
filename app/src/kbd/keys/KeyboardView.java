@@ -37,8 +37,7 @@ public final class KeyboardView extends FrameLayout {
     private boolean shifted;
     private boolean diagnostic;
     private boolean keyHaptics;
-    private boolean keySoundsEnabled;
-    private boolean melody, classics;
+    private SoundSettings soundSettings = SoundSettings.OFF;
     private boolean visible;
     private boolean emojiLearning;
 
@@ -97,21 +96,17 @@ public final class KeyboardView extends FrameLayout {
         updateEmojiPreferences();
     }
 
-    public void setKeySounds(boolean enabled, boolean melody, boolean classics, int classicSelection) {
-        keySoundsEnabled = enabled;
-        this.melody = melody;
-        this.classics = classics;
-        keySounds.setSelection(classicSelection);
+    public void setKeySounds(SoundSettings settings) {
+        soundSettings = settings;
         updateKeySounds();
     }
 
     public void disableKeySounds() {
-        keySoundsEnabled = false;
-        updateKeySounds();
+        setKeySounds(SoundSettings.OFF);
     }
 
     private void updateKeySounds() {
-        keySounds.setMode(visible && keySoundsEnabled, melody, classics);
+        keySounds.configure(visible ? soundSettings : SoundSettings.OFF);
     }
 
     @Override
@@ -290,7 +285,7 @@ public final class KeyboardView extends FrameLayout {
     }
 
     void sound(KeyPress press) {
-        if (training || !keySoundsEnabled || listener == null) return;
+        if (training || !soundSettings.audible() || listener == null) return;
         // Keep pitches attached to the visible keys as personalized touch boundaries shift.
         KeyboardLayout.Key key = press.physical == null
             ? KeyboardLayout.named(keys(), press.code) : press.physical;
@@ -300,7 +295,7 @@ public final class KeyboardView extends FrameLayout {
     }
 
     public void soundCompletion(int count) {
-        if (!training && keySoundsEnabled && count > 0) keySounds.complete(count);
+        if (!training && soundSettings.audible() && count > 0) keySounds.complete(count);
     }
 
     void openSettings() {

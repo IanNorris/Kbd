@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 import kbd.keys.ClassicMelodies;
 import kbd.keys.EmojiUsage;
+import kbd.keys.ToneVolume;
 import kbd.spatial.SpatialModel;
 import kbd.words.AddressBook;
 import kbd.words.Predictor;
@@ -16,10 +17,12 @@ final class BackupData {
     static final String COMMA_LEFT_OF_SPACE = "comma-left-of-space", KEY_HAPTICS = "key-haptics";
     static final String KEY_SOUNDS = "key-sounds", MELODY = "trailer-melody", CLASSICS = "classic-melodies";
     static final String CLASSIC_SELECTION = "classic-selection";
+    static final String TONE_VOLUME = "tone-volume", SOFT_PIANO = "soft-piano";
     static final String REMEMBER_ADDRESSES = "remember-addresses", AUTO = "auto-correct";
     static final String INCOGNITO = "incognito", DIAGNOSTIC = "diagnostic";
     private static final String[] DEFAULT_OFF = {COMMA_LEFT_OF_SPACE, KEY_HAPTICS, KEY_SOUNDS, INCOGNITO, DIAGNOSTIC};
-    private static final String[] DEFAULT_ON = {MELODY, CLASSICS, REMEMBER_ADDRESSES, AUTO};
+    private static final String[] DEFAULT_ON = {MELODY, CLASSICS, SOFT_PIANO, REMEMBER_ADDRESSES, AUTO};
+    private static final String[] SETTINGS_WITH_RESTORE_DEFAULTS = {CLASSIC_SELECTION, TONE_VOLUME, SOFT_PIANO};
     private static final int MAX_LAYOUTS = 1000;
     private static final int MAX_MAP_LENGTH = 16_384;
     private static final int MAX_EMOJI_LENGTH = 32_768;
@@ -39,6 +42,8 @@ final class BackupData {
             for (String key : DEFAULT_ON) copy(result, source, key, true);
             int selection = copy(result, source, CLASSIC_SELECTION, ClassicMelodies.DEFAULT_SELECTION);
             require(ClassicMelodies.validSelection(selection));
+            int volume = copy(result, source, TONE_VOLUME, ToneVolume.DEFAULT_PERCENT);
+            require(ToneVolume.valid(volume));
         }
         if (training) {
             int count = copy(result, source, COUNT, 0);
@@ -77,14 +82,16 @@ final class BackupData {
 
     static Map<String, Object> validate(Map<String, ?> data) {
         boolean settings = data.containsKey(INCOGNITO);
-        if (settings && !data.containsKey(CLASSIC_SELECTION)) {
-            // Older settings backups predate the playlist and use the new installation default.
+        Map<String, Object> result = select(data, settings, data.containsKey(COUNT));
+        if (settings) {
+            // Older settings backups use the installation default for each field they predate.
             Map<String, Object> migrated = new HashMap<>(data);
-            migrated.put(CLASSIC_SELECTION, ClassicMelodies.DEFAULT_SELECTION);
+            for (String key : SETTINGS_WITH_RESTORE_DEFAULTS) {
+                if (!data.containsKey(key)) migrated.put(key, result.get(key));
+            }
             data = migrated;
         }
         // Require every other setting so missing entries cannot reset saved preferences.
-        Map<String, Object> result = select(data, settings, data.containsKey(COUNT));
         require(result.equals(data));
         return result;
     }

@@ -150,10 +150,9 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     }
 
     private void updateKeySounds() {
-        if (board != null) {
-            board.setKeySounds(profile.keySounds() && typing != null && !typing.sensitive(),
-                profile.melody(), profile.classics(), profile.classicSelection());
-        }
+        if (board == null) return;
+        if (typing == null || typing.sensitive()) board.disableKeySounds();
+        else board.setKeySounds(profile.soundSettings());
     }
 
     private void refreshAddressBook() {

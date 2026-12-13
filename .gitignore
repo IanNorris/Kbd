@@ -25,3 +25,4 @@ result
 *.kch
 *.kwd
 /training/__pycache__/
+/scripts/__pycache__/

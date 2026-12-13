@@ -1,5 +1,6 @@
 package kbd.keys;
 
+import android.app.NotificationManager;
 import android.content.Context;
 import android.content.res.AssetFileDescriptor;
 import android.media.AudioAttributes;
@@ -12,18 +13,14 @@ import android.util.Log;
 import android.util.SparseBooleanArray;
 import android.util.SparseIntArray;
 import java.io.IOException;
+import kbd.keys.SoundSettings.Mode;
 
 /** A visible board owns one pool. Loading and playing samples stay off the touch thread. */
 final class KeySounds {
     private static final int MAX_STREAMS = 6;
     private static final int PRIORITY = 1;
     private static final int NO_LOOP = 0;
-    private static final float VOLUME = 1f;
     private static final float ORIGINAL_PITCH = 1f;
-    private static final String KEY_SOUND_ASSETS = "key-sounds/";
-    private static final String TRAILER_ASSETS = "trailer/";
-    private static final String CLASSICS_ASSETS = "classics/";
-    private enum Mode { CHROMATIC, TRAILER, CLASSICS }
 
     private final Context context;
     private final MelodySession session;
@@ -34,23 +31,16 @@ final class KeySounds {
         this.session = session;
     }
 
-    void setSelection(int selection) {
-        if (player != null && player.mode == Mode.CLASSICS && player.selection != selection) closePlayer();
-        session.classics.select(selection);
-    }
-
-    void setMode(boolean enabled, boolean melody, boolean classics) {
-        Mode mode = melody ? (classics ? Mode.CLASSICS : Mode.TRAILER) : Mode.CHROMATIC;
-        if (player != null && (!enabled || mode != player.mode)) closePlayer();
-        if (enabled && player == null) {
-            MelodySequence sequence = mode == Mode.CLASSICS ? session.classics : session.trailer;
-            player = new Player(context, mode, sequence);
+    void configure(SoundSettings settings) {
+        if (player != null) {
+            if (player.settings.matches(settings)) return;
+            player.close();
+            player = null;
         }
-    }
-
-    private void closePlayer() {
-        player.close();
-        player = null;
+        if (!settings.audible()) return;
+        if (settings.mode == Mode.CLASSICS) session.classics.select(settings.selection);
+        MelodySequence sequence = settings.mode == Mode.CLASSICS ? session.classics : session.trailer;
+        player = new Player(context, settings, sequence);
     }
 
     void play(int note, boolean letter) {
@@ -65,23 +55,22 @@ final class KeySounds {
         private final HandlerThread thread = new HandlerThread("Kbd key sounds");
         private final Handler worker;
         private final Context context;
-        private final Mode mode;
+        private final SoundSettings settings;
         private final MelodySequence melody;
         private final MelodyTiming timing;
-        private final int selection;
         private final Runnable drain = this::playNext;
         private final SparseIntArray samples = new SparseIntArray();
         private final SparseBooleanArray ready = new SparseBooleanArray();
         private volatile boolean closed;
         private SoundPool pool;
         private AudioManager audio;
+        private NotificationManager notifications;
 
-        Player(Context context, Mode mode, MelodySequence sequence) {
+        Player(Context context, SoundSettings settings, MelodySequence sequence) {
             this.context = context;
-            this.mode = mode;
-            melody = mode == Mode.CHROMATIC ? null : sequence;
+            this.settings = settings;
+            melody = settings.mode == Mode.CHROMATIC ? null : sequence;
             timing = melody == null ? null : new MelodyTiming();
-            selection = mode == Mode.CLASSICS ? sequence.selection() : 0;
             thread.start();
             worker = new Handler(thread.getLooper());
             worker.post(this::load);
@@ -90,6 +79,7 @@ final class KeySounds {
         private void load() {
             if (closed) return;
             audio = context.getSystemService(AudioManager.class);
+            notifications = context.getSystemService(NotificationManager.class);
             AudioAttributes attributes = new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -98,33 +88,31 @@ final class KeySounds {
             pool.setOnLoadCompleteListener((source, sample, status) -> {
                 if (!closed && status == 0) ready.put(sample, true);
             });
-            switch (mode) {
+            switch (settings.mode) {
                 case CHROMATIC:
                     for (int note = KeyNotes.LOWEST; !closed && note <= KeyNotes.HIGHEST; note++) {
-                        loadSample(KEY_SOUND_ASSETS, note);
+                        loadNote(note);
                     }
                     break;
                 case TRAILER:
                     for (int index = 0; !closed && index < TrailerMelody.length(); index++) {
-                        loadNote(TRAILER_ASSETS, TrailerMelody.noteAt(index));
+                        loadNote(TrailerMelody.noteAt(index));
                     }
                     break;
                 case CLASSICS:
                     for (int score = 0; !closed && score < ClassicMelodies.count(); score++) {
-                        if ((selection & ClassicMelodies.bit(score)) == 0) continue;
+                        if ((settings.selection & ClassicMelodies.bit(score)) == 0) continue;
                         for (int index = 0; !closed && index < ClassicMelodies.length(score); index++) {
-                            loadNote(CLASSICS_ASSETS, ClassicMelodies.noteAt(score, index));
+                            loadNote(ClassicMelodies.noteAt(score, index));
                         }
                     }
                     break;
             }
         }
 
-        private void loadNote(String directory, int note) {
-            if (samples.indexOfKey(note) < 0) loadSample(directory, note);
-        }
-
-        private void loadSample(String directory, int note) {
+        private void loadNote(int note) {
+            if (samples.indexOfKey(note) >= 0) return;
+            String directory = settings.samples;
             try (AssetFileDescriptor file = context.getAssets().openFd(directory + note + ".wav")) {
                 samples.put(note, pool.load(file, PRIORITY));
             } catch (IOException exception) {
@@ -169,8 +157,10 @@ final class KeySounds {
         }
 
         private boolean checkAudible() {
-            if (!closed && audio != null
+            // DND can leave the ringer in normal mode. Recheck even for queued completion notes.
+            if (!closed && audio != null && notifications != null
                     && audio.getRingerMode() == AudioManager.RINGER_MODE_NORMAL
+                    && notifications.getCurrentInterruptionFilter() == NotificationManager.INTERRUPTION_FILTER_ALL
                     && !audio.isStreamMute(AudioManager.STREAM_SYSTEM)
                     && audio.getStreamVolume(AudioManager.STREAM_SYSTEM) > 0) return true;
             if (timing != null) timing.clear();
@@ -182,7 +172,7 @@ final class KeySounds {
             int sample = samples.get(note);
             // A queued tap can outlive its editor when switching to a private field.
             return ready.get(sample) && !closed
-                    && pool.play(sample, VOLUME, VOLUME, PRIORITY, NO_LOOP, ORIGINAL_PITCH) != 0;
+                    && pool.play(sample, settings.gain, settings.gain, PRIORITY, NO_LOOP, ORIGINAL_PITCH) != 0;
         }
 
         void close() {

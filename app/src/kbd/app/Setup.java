@@ -15,9 +15,11 @@ import android.widget.*;
 import java.text.DateFormat;
 import java.util.Date;
 import kbd.keys.ClassicMelodies;
+import kbd.keys.ToneVolume;
 import static android.view.ViewGroup.LayoutParams.*;
 
 public final class Setup extends Activity {
+    private static final int VOLUME_TOUCH_HEIGHT_DP = 48;
     private static final int SAVE_REPLAY = 20;
     private static final String PENDING_EXPORT = "pending-export";
     private static final float DISABLED_ALPHA = 0.45f;
@@ -231,6 +233,8 @@ public final class Setup extends Activity {
     private void addKeySoundSettings(LinearLayout body) {
         LinearLayout options = ui.stack();
         options.setPadding(ui.dp(16), 0, 0, 0);
+        addToneVolume(options);
+        ui.add(options, setting("Soft piano", profile.softPiano(), profile::setSoftPiano), 0);
         RadioGroup styles = new RadioGroup(this);
         RadioButton classics = soundOption(styles, "Classic melodies");
         RadioButton trailer = soundOption(styles, "Kbd trailer");
@@ -250,7 +254,7 @@ public final class Setup extends Activity {
         });
         ui.add(options, styles, 0);
         ui.add(options, playlist, 0);
-        ui.add(options, ui.label("Melodies follow your typing rhythm. Choosing a suggestion plays the extra letters. Silent and vibrate modes stay quiet.",
+        ui.add(options, ui.label("Melodies follow your typing rhythm. Choosing a suggestion plays the extra letters.",
             14, Ui.MUTED), 2);
 
         boolean enabled = profile.keySounds();
@@ -260,6 +264,33 @@ public final class Setup extends Activity {
             options.setVisibility(value ? View.VISIBLE : View.GONE);
         }), 0);
         ui.add(body, options, 0);
+    }
+
+    private void addToneVolume(LinearLayout options) {
+        String title = "Tone volume";
+        int percent = profile.toneVolume();
+        TextView label = ui.label(title + "   " + percent + "%", 15, Ui.MINT);
+        // The slider already exposes both the label and current percentage to accessibility services.
+        label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        SeekBar slider = new SeekBar(this);
+        slider.setContentDescription(title);
+        slider.setStateDescription(percent + "%");
+        slider.setMax(ToneVolume.MAX_PERCENT);
+        slider.setProgress(percent);
+        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                String value = progress + "%";
+                label.setText(title + "   " + value);
+                bar.setStateDescription(value);
+                if (fromUser) profile.setToneVolume(progress);
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) {}
+            @Override public void onStopTrackingTouch(SeekBar bar) {}
+        });
+        ui.add(options, label, 6);
+        options.addView(slider, MATCH_PARENT, ui.dp(VOLUME_TOUCH_HEIGHT_DP));
+        ui.add(options, ui.label("Relative to Android’s system sound volume. Do Not Disturb, silent mode, and vibrate mode mute key sounds.",
+            14, Ui.MUTED), 2);
     }
 
     private static String classicSummary(int selection) {
