@@ -46,3 +46,18 @@ work=$(mktemp -d "$TMPDIR/evaluate.XXXXXX")
 bash scripts/compile-engine.sh "$work"
 java -cp "$work/classes" kbd.cli.KeystrokeBenchmark private/characters/mixed.kwd private/characters/mixed.kwm /path/to/messages.txt
 ```
+
+## Additional conversational checks
+
+These three samples were excluded from training. Each contains 2,000 messages. Only the SMS source is specifically mobile. The other two cover human dialogue collected for research.
+
+| Source | Eligible words | Any slot by 1 | Centre by 3 in 0.1.7 | Centre by 3 in 0.1.8 | Any slot by 3 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [NUS SMS](https://github.com/kite1988/nus-sms-corpus), English XML, March 2015 | 20,585 | 21.5% | 21.9% | 26.0% | 47.2% |
+| [EmpatheticDialogues](https://github.com/facebookresearch/EmpatheticDialogues), test split | 30,774 | 36.9% | 26.3% | 37.1% | 65.0% |
+| [Topical-Chat](https://github.com/alexa/Topical-Chat), frequent-topic test split | 38,695 | 37.5% | 26.9% | 36.8% | 66.6% |
+| Pooled by word | 90,054 | 33.7% | 25.5% | 34.4% | 61.6% |
+
+Use the text of each SMS, the utterance column of the empathy test CSV with literal commas restored, and each message in the Topical-Chat conversation content. Drop messages with no ASCII letters. Collapse whitespace and form comparison keys by case-folding and converting curly apostrophes to straight ones. Keep the first occurrence per key. Remove keys shared by any two sources, including MaiChat, from the three new samples. Sort remaining keys per source by SHA-256 of UTF-8 bytes, then take the first 2,000. Evaluate each message in isolation using the same settings as the MaiChat check. These checks remove exact message overlap. Shared topics, phrases and writing styles can still affect results.
+
+The SMS collection is described by [Chen and Kan](https://arxiv.org/abs/1112.2468). The empathy corpus is described by [Rashkin et al.](https://aclanthology.org/P19-1534/). If a conversation source enters future training, reserve entire conversations and speakers for testing and retire any scores based on training examples.
