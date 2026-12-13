@@ -139,6 +139,17 @@ public final class Editor {
         return apply(beforeCursor, new Edit(remove, text), true);
     }
 
+    /** A final transcript is external text. It must not count as typed training data. */
+    public Edit dictate(String beforeCursor, String transcript) {
+        String words = transcript.trim();
+        if (literal || words.isEmpty()) return Edit.NONE;
+        reset();
+        String gap = needsSeparator(beforeCursor, "") && Character.isLetterOrDigit(words.codePointAt(0))
+                ? SPACE : "";
+        pendingSpace = true;
+        return apply(beforeCursor, new Edit(0, gap + words), false);
+    }
+
     public Edit accept(String beforeCursor, int index) {
         align(beforeCursor);
         if (index < 0 || index >= SUGGESTION_SLOTS || literal) {
@@ -253,7 +264,8 @@ public final class Editor {
                 && !WordText.sentenceStart(beforeCursor.substring(0, beforeCursor.length() - prefix.length()));
         boolean ordinary = WordText.ordinaryPrefix(beforeCursor, prefix);
         boolean eligible = autoCorrect && ordinary && !dismissedCorrections.contains(folded);
-        Spelling proposal = eligible ? predictor.correction(prefix, personal, touches) : Spelling.NONE;
+        // A separate Space lookup must never silently commit a losing repair.
+        Spelling proposal = eligible && !prefix.isEmpty() ? offers(beforeCursor).repair : Spelling.NONE;
         if (!proposal.automatic || (possibleName && !proposal.word.startsWith("I'"))) {
             stage(beforeCursor, prefix.length(), prefix);
             Edit.Event event = ordinary && WordText.learnable(prefix) ? Edit.Event.WORD_COMMIT : Edit.Event.NONE;

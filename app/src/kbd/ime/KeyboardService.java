@@ -24,6 +24,8 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     private Profile profile;
     private Predictor predictor;
     private Typing typing;
+    private VoiceInput voice;
+    private boolean voiceAvailable;
     private PracticeSession practice;
     private TypingSession test;
     private boolean practiceConnected;
@@ -41,16 +43,19 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     @Override public void onCreate() {
         super.onCreate();
         profile = new Profile(this);
+        voice = new VoiceInput(this, this::render, this::dictate);
         String data = getSharedPreferences(LANGUAGE, MODE_PRIVATE).getString(MODEL, "");
         predictor = data.isEmpty() ? new Predictor() : Predictor.decode(data);
         LanguageAssets.install(this, predictor, this::render);
     }
 
     @Override public View onCreateInputView() {
+        voice.cancel();
         Ui ui = new Ui(this);
         InputView root = new InputView(this, getWindow().getWindow().getWindowManager());
         root.setBackgroundColor(Ui.INK);
         strip = new SuggestionRow(this, this::accept);
+        strip.setVoiceAction(this::toggleVoice);
         autofill = new AutofillStrip(this, strip);
         if (pendingAutofill != null) {
             autofill.show(pendingAutofill);
@@ -92,6 +97,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     }
 
     @Override public void onStartInput(EditorInfo info, boolean restarting) {
+        voice.cancel();
         super.onStartInput(info, restarting);
         if (test != null) test.connected(false);
         test = TypingSession.match(this, info);
@@ -116,6 +122,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
                                             int candidatesStart, int candidatesEnd) {
         super.onUpdateSelection(oldStart, oldEnd, start, end, candidatesStart, candidatesEnd);
         if (typing == null) return;
+        if (start != oldStart || end != oldEnd) voice.cancel();
         DiagnosticRecording live = recording();
         if (live != null && (start != oldStart || end != oldEnd)) {
             live.event("selection", Integer.toString(start), Integer.toString(end));
@@ -125,18 +132,23 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     }
 
     @Override public void onStartInputView(EditorInfo info, boolean restarting) {
+        voice.cancel();
         super.onStartInputView(info, restarting);
+        // Service availability is a platform query. Keep it off the keystroke path.
+        voiceAvailable = voice.available();
         connectSession(true);
         if (board != null) loadLayout();
     }
 
     @Override public void onFinishInputView(boolean finishingInput) {
+        voice.cancel();
         connectSession(false);
         if (board != null && practice != null) board.reset();
         super.onFinishInputView(finishingInput);
     }
 
     @Override public void onFinishInput() {
+        voice.cancel();
         connectSession(false);
         practice = null;
         test = null;
@@ -160,10 +172,31 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     }
 
     @Override public void onWindowHidden() {
+        voice.cancel();
         connectSession(false);
         if (board != null && practice != null) board.reset();
         persist();
         super.onWindowHidden();
+    }
+
+    @Override public void onDestroy() {
+        voice.cancel();
+        super.onDestroy();
+    }
+
+    private boolean canDictate() {
+        return voiceAvailable && practice == null && test == null && typing != null && typing.canDictate();
+    }
+
+    private void toggleVoice() {
+        if (isInputViewShown() && canDictate()) voice.toggle();
+    }
+
+    private void dictate(String transcript) {
+        if (!isInputViewShown() || !canDictate()) return;
+        repairs.reset();
+        typing.dictate(transcript);
+        render();
     }
 
     private void persist() {
@@ -196,6 +229,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
 
     private void render() {
         if (board == null) return;
+        strip.voiceState(canDictate(), voice.active(), voice.finishing());
         if (practice != null || typing == null) {
             board.setShifted(false);
             strip.render(practice == null ? EMPTY_STRIP : PRACTICE_STRIP, false);
@@ -211,6 +245,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
 
     private void accept(int index) {
         if (typing == null) return;
+        voice.cancel();
         repairs.reset();
         DiagnosticRecording live = recording();
         if (index == 0 && typing.canRedo()) {
@@ -229,6 +264,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     }
 
     @Override public void key(String key, float x, float y) {
+        voice.cancel();
         if (practice != null) {
             if (practiceConnected && practice.active()) practice.tap(key, x, y);
             return;
@@ -248,6 +284,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
 
     @Override public void moveCursor(int steps) {
         if (typing == null) return;
+        voice.cancel();
         repairs.reset();
         DiagnosticRecording live = recording();
         if (live != null) live.event("move", Integer.toString(steps));
@@ -257,6 +294,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
 
     @Override public void deleteWord() {
         if (typing == null) return;
+        voice.cancel();
         repairs.reset();
         DiagnosticRecording live = recording();
         if (live != null) live.event("deleteWord");
@@ -277,6 +315,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
 
     @Override public boolean onInlineSuggestionsResponse(InlineSuggestionsResponse response) {
         if (typing == null || test != null) return false;
+        if (!response.getInlineSuggestions().isEmpty()) voice.cancel();
         if (autofill != null) return autofill.show(response);
         pendingAutofill = response;
         return !response.getInlineSuggestions().isEmpty();

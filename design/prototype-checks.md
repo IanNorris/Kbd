@@ -94,3 +94,10 @@ Use synthetic exports with a sender, another person, an assistant, tool output, 
 4. Check the suggestion labels at touch down and release, the chosen slot, committed edit and undo. Export to a local folder and compare the desktop timeline with the on-device review. Discard and return to the test. The recording should be gone.
 5. Check that only explicitly kept retry words reappear as prompts. Clear them and reopen the test. Timing and retry candidates are hints about user intent and may need interpretation.
 6. Try `kmfotmwtion` at the centres of the keys. A strong candidate is `information`. Space must leave the spelling alone. Tapping the suggestion then Backspace should restore the exact original.
+
+## On-device voice typing
+
+1. Use **Try keyboard** on a phone with a local speech service and language installed. Check that the centre suggestion stays centred when the microphone appears and that the right suggestion still accepts taps.
+2. Deny microphone permission and check that ordinary typing continues. Grant access, return to the editor and tap the microphone again. Check for the listening state. Dictate in airplane mode and verify that only the final result appears, once. Try a pause and a manual stop.
+3. While listening, type a letter, switch apps, move the cursor or hide the keyboard. Repeat with the cancel button during finishing. Check that late transcripts cannot reach either field and microphone use ends.
+4. Check passwords, addresses, guided practice, free typing tests and diagnostic tests for a hidden microphone. Verify inline autofill still occupies the full strip. On Android 11 or a device without an on-device provider the three suggestion slots should occupy the full row.

@@ -33,6 +33,8 @@ The engine under `engine/src` has no Android imports. The input method and setup
 ## Input method and portable modules
 
 - [KeyboardService](app/src/kbd/ime/KeyboardService.java) coordinates Android input sessions, the active map, deferred repairs, word history and autofill. [SuggestionRow](app/src/kbd/ime/SuggestionRow.java) displays three single-line slots and Redo.
+- [VoiceInput](app/src/kbd/ime/VoiceInput.java) owns one on-device recognition session. [MicrophonePermission](app/src/kbd/app/MicrophonePermission.java) requests microphone access from a foreground activity. [MicrophoneButton](app/src/kbd/ime/MicrophoneButton.java) shows the available action inside the right suggestion slot.
+- [VoiceInputTest](app/voice-test/kbd/ime/VoiceInputTest.java) exercises permission, cancellation, timeout and stale callbacks with isolated Android test doubles. Only the JVM voice test compiles these doubles.
 - [InputView](app/src/kbd/ime/InputView.java) reserves the overlapping portion of Android's navigation bar below the IME's calibrated keyboard and manual gap. [BottomClearance](app/src/kbd/ime/BottomClearance.java) calculates the overlap from window and input edges.
 - The [keyboard view map](design/keys-map.md) covers drawing, touches, cursor dragging, the long-press picker and the inline autofill host.
 - The [spatial map](design/spatial-map.md) covers geometry, sequence alignment, learning, evaluation and the replay format. [Replay](engine/cli/kbd/cli/Replay.java) runs the evaluation on Linux.

@@ -73,7 +73,7 @@ final class TouchWord {
         return margins;
     }
 
-    private boolean aligned(String prefix) {
+    boolean aligned(String prefix) {
         if (map == null || length == 0 || length > MAX_LENGTH) return false;
         if (sampleCount == map.samples() && matches(prefix)) return true;
         clear();

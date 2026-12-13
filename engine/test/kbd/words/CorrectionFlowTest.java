@@ -59,7 +59,9 @@ public final class CorrectionFlowTest {
         equal("hand", editor.suggestions("on the other ")[CENTER]);
         equal("system", editor.suggestions("operating ")[CENTER]);
         equal("supply", editor.suggestions("a power su")[CENTER]);
-        for (String[] pair : new String[][] {{"docunetn", "document"}, {"infprnarion", "information"},
+        boundaryCompletion(predictor);
+        for (String[] pair : new String[][] {{"crrwtef", "created"}, {"thiifh", "though"}, {"efen", "even"},
+                {"docunetn", "document"}, {"infprnarion", "information"},
                 {"diffrentt", "different"}, {"kmfotmwtion", "information"}}) {
             editor = new Editor(predictor, APP, false, false);
             String text = taps(editor, pair[0]);
@@ -72,6 +74,24 @@ public final class CorrectionFlowTest {
             equal(pair[0], edit(pair[1], editor.backspace(pair[1])));
             equal(pair[0], editor.suggestions(pair[0])[CENTER]);
         }
+    }
+
+    private static void boundaryCompletion(Predictor predictor) {
+        SpatialModel map = new SpatialModel();
+        KeyLayout.Key first = KeyLayout.key("T");
+        KeyLayout.Key second = KeyLayout.key("I");
+        float towardsNeighbour = 0.45f;
+        Editor editor = new Editor(predictor, APP, false, false);
+        String prior = "manages ";
+        String text = edit(prior, editor.type(prior, "t", map, first.centerX(), first.centerY()));
+        text = edit(text, editor.type(text, "i", map, second.centerX() + towardsNeighbour, second.centerY()));
+        String[] choices = editor.suggestions(text);
+        equal("ti", choices[LEFT]);
+        equal("to", choices[CENTER]);
+        equal("time", choices[RIGHT]);
+        equal(text + " ", edit(text, editor.type(text, " ")));
+        editor.reset();
+        equal("time", editor.suggestions(text)[CENTER]);
     }
 
     private static WordLexicon syntheticLexicon() {

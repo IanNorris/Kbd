@@ -187,6 +187,22 @@ public final class Typing {
         return sensitive;
     }
 
+    boolean canDictate() {
+        return connection != null && !literal && test == null && !selected();
+    }
+
+    void dictate(String transcript) {
+        if (!canDictate()) return;
+        String before = textBeforeCursor();
+        if (before == null) {
+            directCommit(transcript);
+        } else {
+            apply(before, editor.dictate(before, transcript));
+        }
+        shiftOverride = null;
+        lastShift = 0;
+    }
+
     public boolean canLearnTouches() {
         return connection != null && touchLearning && !selected();
     }

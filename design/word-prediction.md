@@ -77,3 +77,26 @@ When earlier searches return no viable offer for at least ten typed letters, loo
 Use a banded alignment with a cost of 105 for gaps and 75 for an adjacent swap. A substitution starts at 22, adds 44 per key unit of lost edge margin and another 38 per unit beyond the first. Substitutions cap at the cost of two gaps. Use the actual tap coordinates and the active map when all letters still align. Otherwise use the centres of the recognised keys on the stock layout. Divide total cost by the longer length. Offer a candidate only at or below 28 with a lead of at least four over the runner-up. These values are heuristics. They allow more slips on long words and give close boundary taps more leeway. Users must tap to accept.
 
 In the stock dictionary test, 64 frequent targets per length from 10 through 12 were corrupted at four or five distinct positions with adjacent-key substitutions. Kbd 0.1.9 recovered zero in each set. The new centre suggestion recovered 141/192 with four misses and 29/192 with five. Neither group triggered Space changes. All 384 synthetic unknown controls stayed intact. The separate deletion-plus-neighbour set still had 13 incorrect Space changes in both versions. These tests use geometry without live taps and measure a specific synthetic error distribution. Use `kbd.cli.RescueBenchmark` with a stock `.kwd` to reproduce them.
+
+## Joint scoring in 0.2.0
+
+The editor uses the same ranking for suggestions and Space. Exact spellings, deliberate casing, curated corrections, contractions, protected fields and previously dismissed choices retain their safeguards. For an unknown word without a live completion, the ranker compares earlier spelling and rescue proposals, the character decoder, nearby spellings, common words sharing the first two letters and likely continuations. A mistake in the first letter does not exclude a contextual candidate.
+
+A candidate earns six times the natural log of one plus its dictionary count, capped at 500 observations. A matching character prediction adds ten points. The initial repair gets three. The stock Markov model and learned shared and per-app continuations contribute up to twelve. Subtract the keyboard alignment cost divided by the longer word length. The search allows up to 29 cost units per letter for inputs through five letters and 35 for longer inputs. Prefix ranges above 2,048 entries are skipped. Each ranking uses at most 120,000 alignment cells. An incomplete search cannot approve an automatic change. Only an already eligible automatic proposal can retain that status, with a lead of at least five points.
+
+When a completion is available, a competing contextual word must have the same length as the input, a strong language score and a recorded tap close to a key boundary. It must beat the best completion after the alignment penalty. This choice requires a tap. A clear strike at the key centre keeps ordinary completion.
+
+### Stock dictionary comparison
+
+Run `kbd.cli.RescueBenchmark mixed.kwd 256` on each checkout with the same dictionary. These are synthetic errors on common words. The expanded sample overlaps the smaller sample used to tune the weights. It measures the algorithms on these cases and does not estimate an individual's accuracy.
+
+| Error | Cases | 0.1.11 centre | 0.2.0 centre | 0.2.0 any slot |
+| --- | ---: | ---: | ---: | ---: |
+| Two neighbouring substitutions | 1,378 | 1,362 | 1,358 | 1,371 |
+| Three neighbouring substitutions | 1,378 | 1,100 | 1,137 | 1,154 |
+| Four neighbouring substitutions on long words | 610 | 421 | 463 | 472 |
+| Five neighbouring substitutions on long words | 610 | 50 | 90 | 93 |
+| Missing letter and neighbouring substitution | 1,378 | 681 | 801 | 876 |
+| Unchanged unknown control | 1,536 | 1,536 | 1,535 | 1,536 |
+
+Each build made 52 incorrect Space changes across the typo groups, including 48 in the missing-letter group. Neither changed an unknown control on Space. The test uses stock geometry without physical taps or preceding context. The packaged-model regression tests separately exercise physical taps, near-boundary contextual choices, Space and undo.

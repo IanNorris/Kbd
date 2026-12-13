@@ -54,9 +54,16 @@ Use **Refine Shift and inner keys** to practise at your saved height and gap. Ei
 - When there is no clear touch prediction, Kbd checks for one missing or extra letter, including doubles. Try `keybord`, `keyboarrd` or `helllo`. With the language pack it can also recover two nearby key misses such as `lpcsl` → `local`. When two spellings look plausible, the second can appear on the right.
 - Kbd restores missing apostrophes in suggested repairs. Try `Ijst` and tap **Isn't** in the centre. Space leaves this uncertain spelling alone.
 - If ordinary suggestions run out, Kbd can suggest longer words despite several near misses. For ten or more typed letters it also weighs how far the taps landed from the intended keys relative to the word length. Try `docunetn` → `document` or `infprnarion` → `information`. These extra suggestions require a tap.
+- Touch position, dictionary frequency, character predictions and likely next words now compete when repairing a typo. A tap near the edge of a key can bring a likely short word into the centre, with the longer completion on the right. New guesses require a tap. The original stays on the left.
 - Space applies confident corrections. Immediate Backspace restores the exact original. Disable **Auto-correct on Space** in settings to keep tap-to-accept suggestions. Learned spellings stay unchanged on Space.
 - Hold **?123** for emoji. Double-tap Shift for caps lock.
 - Turn on **Show touch boundaries** to see where taps change from one key to another.
+
+### On-device voice typing
+
+In an ordinary text field, tap the microphone at the right of the suggestion row. On first use, grant microphone permission and tap the mic again to start. Speak, then pause or tap the stop square. Kbd inserts the final result once. Tap the cross while finishing to discard it. Typing, moving the cursor or switching fields cancels the session.
+
+Kbd uses [Android's on-device speech recogniser](https://developer.android.com/reference/android/speech/SpeechRecognizer#createOnDeviceSpeechRecognizer(android.content.Context)) on Android 12 and later. It uses the device language. The microphone appears only if Android reports an on-device service. The service may also need an offline language download. Kbd has no online fallback and stores no audio. It excludes passwords, URL and email fields, selections, guided practice, measured tests and the standalone preview. Use **Try keyboard** to try dictation.
 
 ### Learning and privacy
 

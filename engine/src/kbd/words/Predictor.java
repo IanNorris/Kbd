@@ -76,7 +76,7 @@ public final class Predictor {
         }
     }
 
-    synchronized Spelling correction(String prefix, boolean personal, TouchWord touches) {
+    private Spelling initialRepair(String prefix, boolean personal, TouchWord touches) {
         Spelling proposal = Spelling.choose(prefix, STOCK, lexicon, touches, decoder);
         if (!personal || proposal == Spelling.NONE) return proposal;
         String folded = WordText.fold(prefix);
@@ -112,14 +112,55 @@ public final class Predictor {
             String display = LOWERCASE_STOCK.contains(word) ? word : STOCK.getOrDefault(word, word);
             completion(candidates, display).score += score;
         });
-        Spelling repair = dismissed || prefix.isEmpty() ? Spelling.NONE : correction(prefix, personal, touches);
-        if (!dismissed && candidates.isEmpty() && WordText.ordinaryAsciiCase(prefix)) {
-            repair = rescue(folded, repair, next, touches);
-        }
-        if (!personal || !repair.literalFirst || !shared.terms("").containsKey(folded)) {
-            repair = next.rank(repair, prefix);
-        }
+        Spelling repair = dismissed || prefix.isEmpty() ? Spelling.NONE
+                : rankRepair(prefix, folded, candidates, touches, next, context, personal, app);
         return arrange(candidates, repair, previous, prefix, dismissed, personal, context, app);
+    }
+
+    private Spelling rankRepair(String prefix, String folded, Map<String, Candidate> candidates,
+                                TouchWord touches, NextWords next, List<String> context,
+                                boolean personal, LanguageModel app) {
+        Spelling primary = initialRepair(prefix, personal, touches);
+        if (personal && primary.literalFirst && shared.terms("").containsKey(folded)) return primary;
+        if (!WordText.ordinaryAsciiCase(prefix) || primary.literalFirst || primary.word.contains("'")
+                || LanguageSeed.CORRECTIONS.containsKey(folded) || candidates.containsKey(folded)
+                || lexicon.frequency(folded) > 0 || MessagingTerms.contains(folded)) {
+            return next.rank(primary, prefix);
+        }
+        if (!candidates.isEmpty()) {
+            if (primary != Spelling.NONE || context.isEmpty() || !touches.aligned(folded)) return primary;
+            int strongest = 0;
+            for (Candidate candidate : candidates.values()) strongest = Math.max(strongest, candidate.score);
+            return RepairRanking.againstCompletion(folded, touches, strongest,
+                    repairContext(context, next, personal, app));
+        }
+        if (lexicon.size() == 0) return next.rank(primary, prefix);
+        primary = rescue(folded, primary, next, touches);
+        return RepairRanking.rank(folded, lexicon, touches, primary,
+                touches.candidate(prefix, decoder), repairContext(context, next, personal, app));
+    }
+
+    private Map<String, Integer> repairContext(List<String> context, NextWords next,
+                                               boolean personal, LanguageModel app) {
+        // A wrong first key must not filter out the intended continuation.
+        Map<String, Integer> scores = new HashMap<>();
+        next.score("", (word, score) -> scores.put(word, score));
+        if (personal) {
+            addContinuations(scores, context, shared, PERSONAL_WEIGHTS);
+            if (app != null) addContinuations(scores, context, app, APP_WEIGHTS);
+        }
+        return scores;
+    }
+
+    private static void addContinuations(Map<String, Integer> scores, List<String> context,
+                                         LanguageModel model, int[] weights) {
+        for (int order = 1; order <= context.size(); order++) {
+            String key = WordText.contextKey(context, order);
+            for (Map.Entry<String, Integer> term : model.terms(key).entrySet()) {
+                int weight = termScore(term.getValue(), weights[order], true);
+                scores.merge(WordText.fold(term.getKey()), weight, Integer::sum);
+            }
+        }
     }
 
     private Spelling rescue(String source, Spelling primary, NextWords next, TouchWord touches) {
@@ -129,7 +170,7 @@ public final class Predictor {
                 || lexicon.frequency(primary.word) >= Spelling.COMMON_COUNT || STOCK.containsKey(primary.word))) return primary;
         if (lexicon.frequency(source) > 0 || STOCK.containsKey(source)) return primary;
         String word = TypoRescue.find(source, lexicon, next.expected());
-        if (word.isEmpty() && primary == Spelling.NONE) word = LongWordRescue.find(source, lexicon, touches);
+        if (word.isEmpty()) word = LongWordRescue.find(source, lexicon, touches);
         return word.isEmpty() ? primary : new Spelling(word, false, false, primary.word);
     }
 
@@ -319,15 +360,16 @@ public final class Predictor {
             Candidate candidate = prefix.isEmpty() || !personal
                     ? candidates.computeIfAbsent(folded, ignored -> new Candidate(word))
                     : completion(candidates, word);
-            int countWeight = Integer.SIZE - Integer.numberOfLeadingZeros(entry.getValue());
-            candidate.score += countWeight * weight;
+            candidate.score += termScore(entry.getValue(), weight, personal && continuation);
             if (personal && !continuation && !prefix.isEmpty()) {
-                candidate.sideBonus += countWeight * SIDE_FREQUENCY_WEIGHT;
-            }
-            if (personal && continuation && entry.getValue() >= MIN_PHRASE_OBSERVATIONS) {
-                candidate.score += REPEAT_BONUS;
+                candidate.sideBonus += termScore(entry.getValue(), SIDE_FREQUENCY_WEIGHT, false);
             }
         }
+    }
+
+    private static int termScore(int observations, int weight, boolean personalContinuation) {
+        int score = (Integer.SIZE - Integer.numberOfLeadingZeros(observations)) * weight;
+        return personalContinuation && observations >= MIN_PHRASE_OBSERVATIONS ? score + REPEAT_BONUS : score;
     }
 
     private static LanguageModel seed(String words, String[] sentences) {

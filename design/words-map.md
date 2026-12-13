@@ -30,7 +30,9 @@
 | [DictionaryRepair.java](../engine/src/kbd/words/DictionaryRepair.java) | Compares length changes with nearby-key candidates and decides when Space can commit a repair. |
 | [NumberRowRepair.java](../engine/src/kbd/words/NumberRowRepair.java) | Checks accidental number-row taps against a bounded subset of the dictionary. |
 | [CorrectionFlowTest.java](../engine/test/kbd/words/CorrectionFlowTest.java) | Exercises suggestion slots, physical taps, acceptance, Space, undo and fallback settings with synthetic or packaged language assets. |
-| [Spelling.java](../engine/src/kbd/words/Spelling.java) | Ranks known swaps ahead of uncertain touch alternatives and decides which proposals can be automatic. |
+| [RepairRanking.java](../engine/src/kbd/words/RepairRanking.java) | Scores competing repairs and compares strong contextual words with completions on near-boundary taps. [RepairRankingTest](../engine/test/kbd/words/RepairRankingTest.java) covers evidence, ambiguity, input guards and budgets. |
+| [DictationTest.java](../engine/test/kbd/words/DictationTest.java) | Checks spacing and separation of dictated text from typed training data. |
+| [Spelling.java](../engine/src/kbd/words/Spelling.java) | Generates the initial spelling proposal and determines eligibility for automatic changes. The joint ranker can withhold an automatic change. |
 | [WordsTest.java](../engine/test/kbd/words/WordsTest.java) | Exercises the portable engine on the JVM with synthetic editing and learning sequences. |
 
 The editor adds up to three frequent prefix matches to the contextual and personalised predictions. The dictionary uses binary search to bound the prefix range. Exact words retain the middle slot unless a curated spelling rule applies. An unambiguous contraction such as `im` gets a central offer even if a previous version learned the unpunctuated form. Previously learned forms require a tap. Ambiguous contractions such as `well` normally keep the original in the middle. [Strong contextual evidence](word-prediction.md) can move the contraction into the centre. Space preserves the original either way.

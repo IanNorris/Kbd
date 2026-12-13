@@ -1,8 +1,16 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="uk.kbd.adaptive" android:versionCode="12" android:versionName="0.1.11">
+    package="uk.kbd.adaptive" android:versionCode="13" android:versionName="0.2.0">
     <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="35"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
+    <queries>
+        <intent><action android:name="android.speech.RecognitionService"/></intent>
+    </queries>
     <application android:theme="@style/AppTheme" android:label="Kbd"
         android:icon="@drawable/keyboard" android:allowBackup="false" android:usesCleartextTraffic="false">
+        <activity android:name="kbd.app.MicrophonePermission" android:exported="false"
+            android:taskAffinity="" android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
         <activity android:name="kbd.app.Setup" android:exported="true" android:screenOrientation="portrait">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

@@ -19,3 +19,10 @@ while read -r file; do
   echo "Testing ${name//\//.}"
   java -ea -cp "$work" "${name//\//.}"
 done < <(find engine/test app/test -name '*Test.java' | sort)
+
+# Isolate the speech service doubles from the engine tests and Android SDK.
+find app/voice-test -name '*.java' > "$work/voice-sources"
+printf '%s\n' app/src/kbd/ime/VoiceInput.java app/src/kbd/app/MicrophonePermission.java >> "$work/voice-sources"
+javac --release 8 -encoding UTF-8 -d "$work/voice" @"$work/voice-sources"
+echo "Testing kbd.ime.VoiceInputTest"
+java -ea -cp "$work/voice" kbd.ime.VoiceInputTest

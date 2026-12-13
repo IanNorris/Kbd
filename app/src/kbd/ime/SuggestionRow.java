@@ -4,20 +4,26 @@ import android.content.Context;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.MotionEvent;
-import kbd.keys.KeyboardView;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.function.IntConsumer;
 import kbd.app.Ui;
+import kbd.keys.KeyboardView;
+import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 
 public final class SuggestionRow extends LinearLayout {
-    private static final int CENTER = 1, COUNT = 3;
+    private static final int CENTER = 1, RIGHT = 2, COUNT = 3;
     private final TextView[] slots = new TextView[COUNT];
+    private final MicrophoneButton microphone;
+    private MicrophoneButton.State voice = MicrophoneButton.State.READY;
 
     public SuggestionRow(Context context, IntConsumer accept) {
         super(context);
         Ui ui = new Ui(context);
         setBackgroundColor(Ui.PAPER);
+        microphone = new MicrophoneButton(context);
+        microphone.setVisibility(GONE);
         for (int index = 0; index < COUNT; index++) {
             final int slot = index;
             TextView text = ui.label("", 16, slot == CENTER ? Ui.BLUE : Ui.TEXT);
@@ -26,8 +32,29 @@ public final class SuggestionRow extends LinearLayout {
             text.setEllipsize(TextUtils.TruncateAt.END);
             text.setOnClickListener(v -> accept.accept(slot));
             slots[slot] = text;
-            ui.equal(this, text);
+            if (slot == RIGHT) {
+                // Keep the outer thirds equal so showing the mic never moves the center slot.
+                LinearLayout right = ui.line();
+                right.addView(text, new LayoutParams(0, MATCH_PARENT, 1));
+                right.addView(microphone, new LayoutParams(ui.dp(Ui.STRIP_DP), MATCH_PARENT));
+                ui.equal(this, right);
+            } else {
+                ui.equal(this, text);
+            }
         }
+    }
+
+    void setVoiceAction(Runnable toggle) {
+        microphone.setOnClickListener(v -> toggle.run());
+    }
+
+    void voiceState(boolean visible, boolean active, boolean finishing) {
+        voice = finishing ? MicrophoneButton.State.FINISHING
+            : active ? MicrophoneButton.State.LISTENING : MicrophoneButton.State.READY;
+        microphone.setState(voice);
+        microphone.setVisibility(visible ? VISIBLE : GONE);
+        slots[CENTER].setAccessibilityLiveRegion(voice == MicrophoneButton.State.READY
+            ? View.ACCESSIBILITY_LIVE_REGION_NONE : View.ACCESSIBILITY_LIVE_REGION_POLITE);
     }
 
     public void setDiagnosticListener(KeyboardView.DiagnosticListener listener) {
@@ -49,9 +76,15 @@ public final class SuggestionRow extends LinearLayout {
 
     public void render(String[] items, boolean redo) {
         for (int index = 0; index < COUNT; index++) {
-            String value = redo && index == 0 ? "↻ Redo" : items[index];
-            slots[index].setText(value.replace("\n", "↵ "));
-            slots[index].setEnabled(!value.isEmpty());
+            String value = slotText(items, redo, index);
+            slots[index].setText(value);
+            slots[index].setEnabled(voice == MicrophoneButton.State.READY && !value.isEmpty());
         }
+    }
+
+    private String slotText(String[] items, boolean redo, int index) {
+        if (voice != MicrophoneButton.State.READY) return index == CENTER ? voice.status : "";
+        if (redo && index == 0) return "↻ Redo";
+        return items[index].replace("\n", "↵ ");
     }
 }
