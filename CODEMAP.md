@@ -75,6 +75,8 @@ The build runs `python3 scripts/key-sounds.py DIRECTORY` to generate the bundled
 
 [AndroidManifest.xml](app/AndroidManifest.xml) registers the launcher and bound input method. [ime.xml](app/res/xml/ime.xml) declares English and inline suggestions. [build.sh](build.sh) compiles, packages, signs and verifies the APK. [scripts/env.sh](scripts/env.sh) configures the SDK and temp paths, and [scripts/dependencies.sh](scripts/dependencies.sh) pins the AndroidX inputs. [test.sh](test.sh) discovers standalone JVM test entry points in the engine and keyboard tests. [replay.sh](replay.sh) compiles and invokes the Linux CLI.
 
+[Android APK](.github/workflows/android.yml) verifies pull requests, builds installable artifacts on main and publishes versioned releases on request. [Signing and release notes](design/github-builds.md) explain the separate build identities.
+
 ## Promo
 
 [Promo production notes](promo/README.md) map the [timed script](promo/SCRIPT.md), Android demo editor and capture tools to the frame renderer, musical tap mix and final proof sheet. None of the demo editor or movie tooling is compiled into Kbd.

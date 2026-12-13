@@ -2,6 +2,12 @@
 
 Kbd is an offline Android keyboard prototype for measuring how touch calibration affects everyday typing. The prediction and touch engines run on a plain JVM. This repository contains the Android input method, a setup and testing app, and a Linux replay tool.
 
+## Get an APK
+
+The [Android APK workflow](https://github.com/IanNorris/Kbd/actions/workflows/android.yml) tests and signs a downloadable **Kbd.apk** on each push to main. Select a successful run and open Artifacts. [Releases](https://github.com/IanNorris/Kbd/releases) are published separately. See [build and release instructions](design/github-builds.md).
+
+GitHub builds use the built-in vocabulary. The optional larger language pack is local to the development build. The two builds use different signing certificates. Keep using the same signing identity for updates to preserve calibration and history.
+
 ## Try Kbd
 
 Install `dist/Kbd.apk` on Android 11 or later. For an update, install over the existing app to keep your saved layouts. Open **Kbd** from the launcher. **Preview without enabling** is a standalone demonstration with temporary word learning.
@@ -82,7 +88,7 @@ Kbd uses [Android's on-device speech recogniser](https://developer.android.com/r
 
 ### Learning and privacy
 
-Kbd declares no internet permission. The system keyboard stores personal word counts and per-app transitions in app-private preferences. The original layout stays fixed. On saved layouts a quick Backspace and nearby replacement can adjust touch statistics for subsequent input sessions. Incognito pauses personal learning. Password fields identified by Android bypass language context reads. Host apps can mislabel fields. Use test data for initial trials.
+Kbd declares no internet permission. The system keyboard stores personal word counts and per-app transitions in app-private preferences. The original layout stays fixed. On saved layouts a quick Backspace and nearby replacement can adjust touch statistics for subsequent input sessions. **Incognito · pause local training** stops personal learning. Network access stays off in either mode. Password fields identified by Android bypass language context reads. Host apps can mislabel fields. Use test data for initial trials.
 
 Under the selected layout in settings, **Export replay** saves a file and **Share replay** opens Android’s share sheet. Both use the same unencrypted .kbd format. The file contains the fitted touch statistics and the timed validation taps. Focused rounds also include the previous touch map for comparison. Normal typing text and language history are excluded. Treat the file as personal data. This export is for analysis and cannot restore a profile. Uninstalling the app clears its data. Encrypted recovery is still planned.
 

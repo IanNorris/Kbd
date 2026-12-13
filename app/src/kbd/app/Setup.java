@@ -176,7 +176,7 @@ public final class Setup extends Activity {
         ui.add(body, setting("Musical key sounds", profile.keySounds(), profile::setKeySounds), 0);
         ui.add(body, setting("Auto-correct on Space", profile.autoCorrect(), profile::setAutoCorrect), 0);
         ui.add(body, ui.label("For corrections, the middle shows the suggestion and the left keeps your spelling. Backspace undoes a correction.", 14, Ui.MUTED), 2);
-        ui.add(body, setting("Incognito · pause word learning", profile.incognito(), profile::setIncognito), 0);
+        ui.add(body, setting("Incognito · pause local training", profile.incognito(), profile::setIncognito), 0);
         ui.add(body, setting("Remember domains and email addresses", profile.rememberAddresses(),
             profile::setRememberAddresses), 0);
         ui.add(body, ui.label("After two uses Kbd can suggest addresses on this device. Incognito pauses this history.", 14, Ui.MUTED), 2);
