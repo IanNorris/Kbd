@@ -114,6 +114,25 @@ public final class Trial {
         return taps.get(index);
     }
 
+    List<Tap> retainedTaps() {
+        List<Tap> retained = new ArrayList<>(active.size());
+        for (Attempt attempt : active) {
+            retained.add(attempt.tap);
+        }
+        return retained;
+    }
+
+    String[] intendedByRetainedTap() {
+        String[] intended = new String[active.size()];
+        int[] matches = alignment().matches();
+        for (int action = 0; action < matches.length; action++) {
+            if (matches[action] >= 0) {
+                intended[matches[action]] = expected.get(action);
+            }
+        }
+        return intended;
+    }
+
     /** Index immediately after the last confidently aligned prompt character. */
     public int progress() {
         return characterEnds.get(alignment().progressActions());
@@ -181,7 +200,7 @@ public final class Trial {
         return result;
     }
 
-    private static String recognize(SpatialModel model, Tap tap) {
+    static String recognize(SpatialModel model, Tap tap) {
         if (QUESTION_MARK.equals(tap.key)) {
             return QUESTION_MARK;
         }

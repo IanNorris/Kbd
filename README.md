@@ -47,6 +47,10 @@ Use a JDK 17 environment, Android SDK platform 35 and build tools 35.0.0. Set `A
 
 Only the APK build needs the Android SDK. The first build downloads three checksum-pinned AndroidX packages from Google Maven into `build/deps`. Further builds reuse the cache. Build and test scratch space stays under `build/`. The APK is aligned and signed locally. Keep both files in `.local/` private and backed up together. Their signing identity is required to install updates without uninstalling. Another checkout creates its own identity by default.
 
+## Offline character prediction
+
+The [character model experiment](design/characters.md) trains small English, technical and pooled models from local ZIM archives. Run `./replay-characters.sh MODEL.kch FILE.kbd` on Linux to compare spatial recognition with letter sequencing on the same taps. These models are experimental and the Android keyboard does not load them.
+
 ## Scope
 
 This is a portrait-first test build. It uses one English wide-Space preset, a small English and technical vocabulary, a limited spelling table and a variable-order Markov predictor. The validation phrases compare recognition on the same taps. They cannot establish whether visibly moving key labels changes typing behaviour. Test different layouts in separate live rounds.

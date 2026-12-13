@@ -6,6 +6,5 @@ cd "$(dirname "$0")"
 source scripts/env.sh
 work=$(mktemp -d "$PWD/build/tmp/replay.XXXXXX")
 trap 'rm -rf "$work"' EXIT
-find engine/src engine/cli -name '*.java' > "$work/sources"
-javac --release 8 -encoding UTF-8 -d "$work" @"$work/sources"
-java -cp "$work" kbd.cli.Replay "$input"
+bash scripts/compile-engine.sh "$work"
+java -cp "$work/classes" kbd.cli.Replay "$input"

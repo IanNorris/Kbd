@@ -19,3 +19,8 @@ result
 
 # Guided touch exports
 *.kbd
+
+# Local language archives, model binaries and intermediate documents
+*.zim
+*.kch
+/training/__pycache__/

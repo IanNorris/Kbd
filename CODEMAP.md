@@ -31,6 +31,22 @@ The engine under `engine/src` has no Android imports. The input method and setup
 - The [spatial map](design/spatial-map.md) covers geometry, sequence alignment, learning, evaluation and the replay format. [Replay](engine/cli/kbd/cli/Replay.java) runs the evaluation on Linux.
 - The [word engine map](design/words-map.md) covers prediction, tokenisation, undo and the Android input connection.
 
+## Offline character experiment
+
+The [training and evaluation guide](design/characters.md) describes the pipeline and its limits. The Android typing path has no dependency on a trained model.
+
+| File | Responsibility |
+| --- | --- |
+| [train-characters.sh](train-characters.sh) | Runs local extraction, training and evaluation |
+| [zim_prose.cpp](training/zim_prose.cpp) and [html_prose.hpp](training/html_prose.hpp) | Selects archive entries and extracts paragraph text |
+| [sample.py](training/sample.py) | Selects sources and splits deduplicated documents |
+| [EnglishTokens](engine/cli/kbd/cli/EnglishTokens.java) and [TrainCharacters](engine/cli/kbd/cli/TrainCharacters.java) | Finds words in prose and writes a model atomically |
+| [CharacterModel](engine/src/kbd/chars/CharacterModel.java) | Counts, smooths and quantizes letter transitions and scores spellings |
+| [TouchDecoder](engine/src/kbd/chars/TouchDecoder.java) | Searches nearby letter alternatives with spatial penalties |
+| [CharacterBenchmark](engine/cli/kbd/cli/CharacterBenchmark.java) | Measures held-out letter probabilities and seeded synthetic touch errors |
+| [CharacterReplay](engine/cli/kbd/spatial/CharacterReplay.java) | Uses the fitted tap map to find letter runs and scores decoded changes against replay alignment |
+| [compile-engine.sh](scripts/compile-engine.sh) | Compiles the Java engine and desktop CLIs for training and both replay scripts |
+
 ## Build and verification
 
 [AndroidManifest.xml](app/AndroidManifest.xml) registers the launcher and bound input method. [ime.xml](app/res/xml/ime.xml) declares English and inline suggestions. [build.sh](build.sh) compiles, packages, signs and verifies the APK. [scripts/env.sh](scripts/env.sh) configures the SDK and temp paths, and [scripts/dependencies.sh](scripts/dependencies.sh) pins the AndroidX inputs. [test.sh](test.sh) discovers standalone JVM test entry points in the engine and keyboard tests. [replay.sh](replay.sh) compiles and invokes the Linux CLI.

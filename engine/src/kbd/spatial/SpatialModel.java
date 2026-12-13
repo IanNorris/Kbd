@@ -38,9 +38,9 @@ public final class SpatialModel {
             return stock;
         }
         String best = stock;
-        double bestScore = stock == null ? 0 : score(KeyLayout.key(stock), x, y);
+        double bestScore = stock == null ? 0 : margin(KeyLayout.key(stock), x, y);
         for (KeyLayout.Key key : KeyLayout.keys()) {
-            double score = score(key, x, y);
+            double score = margin(key, x, y);
             if (score > bestScore) {
                 best = key.name;
                 bestScore = score;
@@ -71,7 +71,8 @@ public final class SpatialModel {
         return sampleCount;
     }
 
-    private double score(KeyLayout.Key key, float x, float y) {
+    /** Signed distance to the learned key edge in grid units, positive inside. */
+    public double margin(KeyLayout.Key key, float x, float y) {
         LandingStats stats = landings.get(key.name);
         if (stats == null) {
             return key.margin(x, y);
