@@ -45,7 +45,7 @@ final class BackupPage {
         ui.add(body, ui.label("Save a copy", 19, Ui.MINT), 20);
         CheckBox settings = choice(body, "Keyboard settings");
         CheckBox training = choice(body, TRAINING);
-        ui.add(body, ui.label("Training includes dated layouts, learned touch maps, personal and app-specific predictions, imported word counts and phrases, personal typo pairs, learned line continuations, email addresses, domains and emoji favourites. Test recordings and validation replays stay separate.", 15, Ui.MUTED), 4);
+        ui.add(body, ui.label("Training includes dated layouts, learned touch maps, personal and app-specific predictions, imported word counts and phrases, personal typo pairs, learned line continuations, email addresses, domains and emoji favourites. Try keyboard recordings are excluded.", 15, Ui.MUTED), 4);
         CheckBox protect = choice(body, "Protect with a password");
         ui.add(body, ui.label("Without a password, anyone with the file can read your data.", 15, Ui.MUTED), 4);
         ui.add(body, ui.button("Export backup", true, () -> {
@@ -177,7 +177,7 @@ final class BackupPage {
         CheckBox training = data.containsKey(BackupData.COUNT) ? choice(fields, TRAINING) : null;
         if (training != null) {
             ui.add(fields, ui.label("Saved layouts in file · " + data.get(BackupData.COUNT)
-                + "\nReplacing training also removes the validation replays linked to your current layouts.",
+                + "\nReplacing training also removes any validation replays from older versions.",
                 15, Ui.MUTED), 4);
         }
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle("Replace selected data?")

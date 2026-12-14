@@ -10,7 +10,6 @@ import kbd.keys.ToneVolume;
 import kbd.keys.SoundSettings;
 import kbd.keys.SoundSettings.Mode;
 import kbd.spatial.SpatialModel;
-import kbd.spatial.ReplayFile;
 import kbd.words.Predictor;
 import static kbd.app.BackupData.*;
 
@@ -18,6 +17,10 @@ import static kbd.app.BackupData.*;
 public final class Profile {
     public static final int DEFAULT_ROW = BackupData.DEFAULT_ROW, MIN_ROW = BackupData.MIN_ROW,
         MAX_ROW = BackupData.MAX_ROW, MAX_GAP = BackupData.MAX_GAP;
+    private static final String LAYOUT_VISITED = "layout-visited";
+    private static final String GRIP_COMPLETE = "grip-calibration-complete";
+    private static final String PRACTICE_COMPLETE = "guided-practice-complete";
+    private static final String REFINE_COMPLETE = "refinement-complete";
     static final String RESTORED = "restore-generation";
     static final ReentrantLock LANGUAGE_WRITE = new ReentrantLock();
     final SharedPreferences store;
@@ -75,7 +78,28 @@ public final class Profile {
     public int row() { return store.getInt("row" + current(), DEFAULT_ROW); }
     public int gap() { return store.getInt("gap" + current(), 0); }
     public long date() { return store.getLong("date" + current(), 0); }
-    public String replay() { return store.getString("test" + current(), ""); }
+
+    // Upgrades with saved layouts have already completed setup without the visit flag.
+    boolean needsLayoutSetup() { return count() == 0 && !store.getBoolean(LAYOUT_VISITED, false); }
+    void markLayoutVisited() { store.edit().putBoolean(LAYOUT_VISITED, true).apply(); }
+
+    boolean gripComplete() { return store.getBoolean(GRIP_COMPLETE, false); }
+    void finishGrip() { store.edit().putBoolean(GRIP_COMPLETE, true).apply(); }
+
+    boolean practiceComplete(boolean refining) {
+        if (store.getBoolean(refining ? REFINE_COMPLETE : PRACTICE_COMPLETE, false)) return true;
+        // Earlier installs and restored layouts can show completion from their fitted maps.
+        for (int index = count(); index > 0; index--) {
+            boolean hasComparison = !store.getString("comparison" + index, "").isEmpty();
+            if (refining == hasComparison && model(index).samples() > 0) return true;
+        }
+        return false;
+    }
+
+    void finishPractice(boolean refining) {
+        store.edit().putBoolean(refining ? REFINE_COMPLETE : PRACTICE_COMPLETE, true).apply();
+    }
+
     public boolean diagnostic() { return store.getBoolean(DIAGNOSTIC, false); }
     public boolean commaLeftOfSpace() { return store.getBoolean(COMMA_LEFT_OF_SPACE, false); }
     public boolean keyHaptics() { return store.getBoolean(KEY_HAPTICS, false); }
@@ -140,18 +164,14 @@ public final class Profile {
     }
 
     public void rememberRepairs(int index, SpatialModel adjusted) {
-        // Preserve revision zero as a fixed baseline and the original validation map for replay.
+        // Preserve revision zero as a fixed baseline and keep the original fitted map in history.
         if (index > 0 && index == current()) {
             store.edit().putString("adjusted" + index, adjusted.encode()).apply();
         }
     }
 
-    SpatialModel validationModel() { return model(current()); }
-
-    SpatialModel comparisonModel() { return comparisonModel(current()); }
-
-    private SpatialModel comparisonModel(int index) {
-        String saved = store.getString("comparison" + index, "");
+    SpatialModel comparisonModel() {
+        String saved = store.getString("comparison" + current(), "");
         return saved.isEmpty() ? null : SpatialModel.decode(saved);
     }
 
@@ -160,21 +180,17 @@ public final class Profile {
         return saved.isEmpty() ? new SpatialModel() : SpatialModel.decode(saved);
     }
 
-    public String export(int index) {
-        return ReplayFile.encode(model(index), store.getString("test" + index, ""), comparisonModel(index));
-    }
-
     public void select(int index) {
         if (index >= 0 && index <= count()) store.edit().putInt(CURRENT, index).apply();
     }
 
-    public void save(int row, int gap, SpatialModel model, String replay, SpatialModel comparison) {
+    void save(int row, int gap, SpatialModel model, SpatialModel comparison) {
         int index = count() + 1;
         // A previous layout can keep learning, so freeze the map used for this comparison.
         store.edit().putInt(CURRENT, index).putInt(COUNT, index)
             .putLong("date" + index, System.currentTimeMillis())
             .putInt("row" + index, row).putInt("gap" + index, gap)
             .putString("comparison" + index, comparison == null ? "" : comparison.encode())
-            .putString("map" + index, model.encode()).putString("test" + index, replay).apply();
+            .putString("map" + index, model.encode()).apply();
     }
 }

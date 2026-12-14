@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="uk.kbd.adaptive" android:versionCode="27" android:versionName="0.2.14">
+    package="uk.kbd.adaptive" android:versionCode="28" android:versionName="0.2.15">
     <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="35"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
@@ -22,7 +22,5 @@
             <intent-filter><action android:name="android.view.InputMethod"/></intent-filter>
             <meta-data android:name="android.view.im" android:resource="@xml/ime"/>
         </service>
-        <provider android:name="kbd.app.ReplayProvider" android:authorities="uk.kbd.adaptive.replay"
-            android:exported="false" android:grantUriPermissions="true"/>
     </application>
 </manifest>

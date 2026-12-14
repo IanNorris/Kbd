@@ -99,7 +99,7 @@ During calibration and normal use, learn from clear manual fixes, including late
 
 Measure missed spaces and Shift taps alongside the opposite errors, such as a real N becoming Space or A becoming Shift. Also track wrong changes to valid words, undo frequency, center suggestion accuracy, typing speed, and time from tap to updated suggestions.
 
-Use guided exercises for saved diagnostic replays. Keep the prompt, touch positions and times, layout version, automatic actions, edits and model versions together. Replays must be read-only and removable. Compare recognition using identical recorded taps. To measure whether seeing warped keys helps, run separate live trials with matched prompts and the same recognition model.
+Use guided exercises for comparing recognition on identical validation taps. Save fitted layouts without validation traces. Keep replay inside Try keyboard, separate from ordinary typing. Warn before exporting a recording and discard the in-memory session on exit. To measure whether seeing warped keys helps, run separate live trials with matched prompts and the same recognition model.
 
 ## Layout history
 

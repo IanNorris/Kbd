@@ -11,6 +11,8 @@ public final class Ui {
     public static final int INK = 0xff10192b, PAPER = 0xff0b1220, TEXT = 0xfff0f5ff,
         MUTED = 0xffb3c2da, BLUE = 0xff98c4ff, MINT = 0xffa1e8d3, PANEL = 0xff1c2c44;
     public static final int STRIP_DP = 48;
+    private static final int PANEL_RADIUS_DP = 14;
+    private static final int DIVIDER_COLOR = 0xff26344b;
     private static final int ROW_COUNT = 5;
     private final Context context;
 
@@ -22,6 +24,26 @@ public final class Ui {
 
     public LinearLayout stack() { return layout(LinearLayout.VERTICAL); }
     public LinearLayout line() { return layout(LinearLayout.HORIZONTAL); }
+
+    LinearLayout panel(int insetDp) {
+        LinearLayout panel = stack();
+        int inset = dp(insetDp);
+        panel.setPadding(inset, inset, inset, inset);
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(INK);
+        background.setCornerRadius(dp(PANEL_RADIUS_DP));
+        panel.setBackground(background);
+        panel.setClipToOutline(true);
+        return panel;
+    }
+
+    void divider(LinearLayout body, int insetDp) {
+        View rule = new View(context);
+        rule.setBackgroundColor(DIVIDER_COLOR);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(MATCH_PARENT, dp(1));
+        params.leftMargin = params.rightMargin = dp(insetDp);
+        body.addView(rule, params);
+    }
 
     private LinearLayout layout(int orientation) {
         LinearLayout layout = new LinearLayout(context);

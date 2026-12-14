@@ -7,15 +7,17 @@ final class Geometry {
     private final Setup activity;
     private final Ui ui;
     private final Profile profile;
+    private final Runnable back;
     private final BoardPage preview;
     private SeekBar row;
     private SeekBar gap;
     private TextView rowLabel;
     private TextView gapLabel;
 
-    Geometry(Setup activity) {
+    Geometry(Setup activity, Profile profile, Runnable back) {
         this.activity = activity;
-        profile = new Profile(activity);
+        this.profile = profile;
+        this.back = back;
         ui = new Ui(activity);
         preview = new BoardPage(activity);
     }
@@ -42,23 +44,23 @@ final class Geometry {
         gap = slider(gapLabel, 0, Profile.MAX_GAP, bottom);
         LinearLayout actions = ui.line();
         ui.equal(actions, ui.button(calibrating ? "Retry grip" : "Cancel", false, () -> {
-            if (calibrating) new Anchors(activity).start();
-            else activity.home();
+            if (calibrating) new Anchors(activity, profile, back).start();
+            else back.run();
         }));
         ui.equal(actions, ui.button(calibrating ? "Practise" : "Save layout", true, () -> {
-            if (calibrating) new Guided(activity, row.getProgress(), gap.getProgress()).start();
+            if (calibrating) new Guided(activity, profile, back, row.getProgress(), gap.getProgress()).start();
             else save();
         }));
         ui.add(content, actions, 12);
         if (calibrating) ui.add(content, ui.label("Practice opens the Android keyboard. Select Kbd to record taps at its real position.", 14, Ui.MUTED), 10);
         resize();
         activity.show(preview.page);
+        activity.onPageBack(back);
     }
 
     private void save() {
-        profile.save(row.getProgress(), gap.getProgress(), profile.model(), profile.replay(),
-            profile.comparisonModel());
-        activity.home();
+        profile.save(row.getProgress(), gap.getProgress(), profile.model(), profile.comparisonModel());
+        back.run();
     }
 
     private SeekBar slider(TextView title, int min, int max, int value) {

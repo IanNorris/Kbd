@@ -29,7 +29,7 @@ For each row, repeat a tap one unit below the target, on target and 120 units ab
 
 - Hold Shift, tap and release a letter, then release Shift. Only the first letter should be capitalised. Repeat with Shift released first and in guided practice.
 - Run **Refine Shift and inner keys** on a saved layout. On “What time is it Mr. Wolf?” use the dot picker for **?**. Check the report for missed Shift and both directions of D and F confusion. Compare both maps against the same taps.
-- Export an unsaved trial before choosing **Keep current layout**. Verify the trial on Linux and confirm that the settings export still contains the original saved round. After accepting a new layout, use **Previous** and **Next** to check filenames and results. Compare a shared attachment with the same exported file byte for byte. Cancelling either picker should leave the layout unchanged.
+- On a clean install, check that Layouts appears first. Enable and select Kbd. Both check marks should refresh on return. Check Back from grip calibration, height adjustment and practice. Save a layout, switch with **Previous** and **Next**, then relaunch. Confirm settings opens with prediction insights and that layout history contains no replay actions.
 
 Check the transition from preview to practice using a non-default gap. The practice keyboard must be the selected Android input method. Hide and reopen it, change keyboard, leave the app to type elsewhere, then return. Confirm only Kbd taps from the exercise advance the prompt. The previous profile should remain active in other apps. After saving, compare the bottom edge of the keys in **Try keyboard** and another app with matching screen orientation and system navigation.
 
@@ -78,21 +78,21 @@ The [local article sample](technical-sources.json) lists 16 distinct technical p
 
 Use synthetic exports with a sender, another person, an assistant, tool output, duplicate messages and a quoted reply. Only selected, user-authored passages should contribute. Reimporting the same export should not inflate counts. Removing the import should remove its contribution while retaining independent typing history.
 
-## Free typing test
+## Try keyboard counts
 
-1. Turn on **Auto-correct on Space**, open **Free typing test** and select Kbd. Check the connected indicator. Both rates start with a dash. If personal vocabulary already protects the test spelling, use Incognito.
+1. Turn on **Auto-correct on Space**, open **Try keyboard** and select Kbd. Check the connected indicator. Both rates start with a dash. If personal vocabulary already protects the test spelling, use Incognito.
 2. Type `teh` and Space. Check for the corrected spelling and one automatic change in one commit. Immediately tap Backspace. Check that the original returns and the override rate reaches 100%. Recommit with Space. The dismissed change should stay dismissed, with one correction in two commits.
-3. Reset. Type `dont`, tap the middle correction and press Backspace. Finish. Expect one tapped correction, one centre tap, one suggestion undo and zero automatic corrections. Start a new test and tap the original on the left instead. Expect one kept spelling. Tapping Space immediately after a suggestion should leave the commit count unchanged.
+3. Choose **Review** and **Try again**. Type `dont`, tap the middle correction and press Backspace. Choose **Review**. Expect one tapped correction, one centre tap, one suggestion undo and zero automatic corrections. Start a new test and tap the original on the left instead. Expect one kept spelling. Tapping Space immediately after a suggestion should leave the commit count unchanged.
 4. Type any text. Use a comma flick, Shift, Enter, cursor movement, held delete and Redo. These actions should not register overrides. Switch to a different app and back. Verify that its edits did not affect the test. Try another keyboard in the test and check that the status indicates disconnection.
-5. Finish and export counts. Check the file starts with `kbd-typing-stats-1`. It should contain only aggregates, version and switches. Cancel a second export and check that the review remains. Open a new test and check the field and scores are clear.
+5. Choose **Review** and export counts. Check the file starts with `kbd-typing-stats-1`. It should contain only aggregates, version and switches. Cancel a second export and check that the review remains. Open a new test and check the field and scores are clear.
 
-## Diagnostic test
+## Try keyboard replay
 
-1. Choose **Diagnostic test**. Check that the warning appears before the field. Cancel and confirm that the free test still exports counts only.
-2. Start recording. Type a word, wait a second, then flick down on the dot. Tap a prediction, undo it and finish the word differently. Also test overlapping thumbs, Shift and a held delete followed by Redo.
+1. Open **Try keyboard**. Verify that the field receives focus and shows recording status immediately. Choose **Review** and **Export diagnostic file**. Check for a warning about deleted text and suggestions before the document picker. Cancel and verify the same review is still available.
+2. Choose **Try again**. Type a word, wait a second, then flick down on the dot. Tap a prediction, undo it and finish the word differently. Also test overlapping thumbs, Shift and a held delete followed by Redo.
 3. Switch to another app, type a distinctive dummy word and return to the diagnostic. Check that the trace excludes the other app's input. Use made-up text throughout. Finish the recording and inspect the timeline. Check that **Next pause** finds the delay before the comma, including when a suggestion refresh occurred mid-pause.
 4. Check the suggestion labels at touch down and release, the chosen slot, committed edit and undo. Export to a local folder and compare the desktop timeline with the on-device review. Discard and return to the test. The recording should be gone.
-5. Check that only explicitly kept retry words reappear as prompts. Clear them and reopen the test. Timing and retry candidates are hints about user intent and may need interpretation.
+5. Check that retry prompts from an attempt disappear on exit. Reopen Try keyboard. Confirm the editor, counts and timeline start fresh.
 6. Try `kmfotmwtion` at the centres of the keys. A strong candidate is `information`. Space must leave the spelling alone. Tapping the suggestion then Backspace should restore the exact original.
 
 ## On-device voice typing
@@ -100,7 +100,7 @@ Use synthetic exports with a sender, another person, an assistant, tool output, 
 1. Use **Try keyboard** on a phone with a local speech service and language installed. Check that the centre suggestion stays centred when the microphone appears and that the right suggestion still accepts taps.
 2. Deny microphone permission and check that ordinary typing continues. Grant access, return to the editor and tap the microphone again. Check for the listening state. Dictate in airplane mode and verify that only the final result appears, once. Try a pause and a manual stop.
 3. While listening, type a letter, switch apps, move the cursor or hide the keyboard. Repeat with the cancel button during finishing. Check that late transcripts cannot reach either field and microphone use ends.
-4. Check passwords, addresses, guided practice, free typing tests and diagnostic tests for a hidden microphone. Verify inline autofill still occupies the full strip. In ordinary prose on Android 11 or a device without an on-device provider, tap the mic for an explanation. Compare it with the **Voice typing** status in settings.
+4. Check that passwords, addresses and guided practice hide the microphone. Open **Voice typing** and check that it shows speech recognition status and microphone access. On Android 13 or later with an available service, check offline language status. If a language is available for download, verify the download requires a tap. Confirm the Android assistant settings never open.
 
 ## Controls and emoji
 
@@ -134,5 +134,5 @@ Use synthetic exports with a sender, another person, an assistant, tool output, 
 ## Adaptive correction in 0.2.11
 
 - On a disposable profile enable **Auto-correct on Space** and **Adapt to typing speed**. Type at least 12 ordinary words of three or more letters in a learning-enabled app. Include some completions with three physical letters. Hide the keyboard and open **Typing speed** to verify the learned gap.
-- In **Free typing test** type `tset` normally, slowly and slowly again. Use Space after the first two, then tap the centre suggestion for the last one. Expect `test tset test` and one entry under **Kept for slower typing**. Pause for several seconds before Space on a normal attempt and expect normal correction. Verify the test did not update the baseline.
+- In **Try keyboard** type `tset` normally, slowly and slowly again. Use Space after the first two, then tap the centre suggestion for the last one. Expect `test tset test` and one entry under **Kept for slower typing**. Pause for several seconds before Space on a normal attempt and expect normal correction. Verify the test did not update the baseline.
 - Disable adaptation and repeat. Re-enable it and confirm the estimate survived. Reset typing speed and check for 0 of 12 while saved spellings and calibration remain. Verify a training backup restores the estimate independently of the settings switch.

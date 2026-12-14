@@ -55,6 +55,14 @@ final class DictionaryPage {
         ui.add(body, title, 18);
         ui.add(body, ui.label("Hold the centre suggestion to type one word literally. Tap Literal to exit early.",
             15, Ui.MUTED), 6);
+        LinearLayout training = ui.line();
+        ui.equal(training, ui.button("Import training text", false, () -> {
+            if (!busy) activity.importText();
+        }));
+        ui.equal(training, ui.button("Personal typos", false, () -> {
+            if (!busy) new TypoPage(activity, profile).show();
+        }));
+        ui.add(body, training, 12);
         add = ui.button("Add a word", true, () -> edit(null));
         ui.add(body, add, 16);
         clear = ui.button("Clear correction feedback", false, this::confirmClear);

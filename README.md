@@ -10,19 +10,19 @@ GitHub builds use the built-in vocabulary. The optional larger language pack is 
 
 ## Try Kbd
 
-Install `dist/Kbd.apk` on Android 11 or later. For an update, install over the existing app to keep your saved layouts. Open **Kbd** from the launcher. **Preview without enabling** is a standalone demonstration with temporary word learning.
+Install `dist/Kbd.apk` on Android 11 or later. Install over your existing build to keep your saved layouts. The first launch opens **Layout and setup**. Enable Kbd in Android and select it as your keyboard. Check marks track the current Android setup and completed exercises. **Preview without enabling** runs a separate demonstration.
 
-1. Select **Start calibration**. Hold the phone naturally and tap each prompted key on the blank screen. Use whichever thumb feels natural for Space.
-2. Check row height and the empty gap below the keys. Adjust either slider, then tap **Practise**. To keep an existing height and gap, use **Practise at current height** from the home screen. This starts a fresh calibration without overwriting the previous one.
+1. Select **Start grip calibration**. Hold the phone naturally and tap each prompted key on the blank screen. Use whichever thumb feels natural for Space.
+2. Check row height and the empty gap below the keys. Adjust either slider, then tap **Practise**. To keep an existing height and gap, use **Practise at current height** in **Layout and setup**. This starts a fresh calibration without overwriting the previous one.
 3. Type each phrase by feel, including capitals, spaces and the final punctuation. Press Shift explicitly even at the beginning. The prompt shows progress while hiding your actual input. Use **Next** after each phrase or **Retry** to repeat it.
-4. After 20 training phrases and seven validation phrases, compare recognition errors. Choose **Use this layout** to save the fit. You can step through earlier versions from the home screen.
+4. After 20 training phrases and seven validation phrases, compare recognition errors. Choose **Use this layout** to save the fit. You can step through earlier versions under **Layout history**.
 5. Use **Try keyboard** for a scratchpad with the selected Android keyboard. Select Kbd to test its actual placement and gestures.
 
 Practice and validation both use the system keyboard. Enable Kbd in Android and select it in the keyboard picker when prompted. Only the active Kbd exercise can receive calibration taps. Other apps continue to use the saved profile while you try a new height. The gap control adds space above Android's navigation area.
 
-### Free typing test
+### Try keyboard
 
-Open **Free typing test**, check that Kbd is connected and type whatever you like. **Reset** clears the field and starts fresh. **Finish** discards the text and shows the session totals. **Export counts** saves a small `kbd-typing-stats.kbd` file with aggregate counts, rates, version and settings. The test pauses touch and word learning. Saved vocabulary can still influence suggestions unless Incognito is on.
+Open **Try keyboard** on the main screen. Kbd starts a temporary recording when it connects to this field. Type a made-up example and choose **Review** to see correction rates and a replay. **Try again** discards the attempt and starts fresh. **Export counts** saves a small `kbd-typing-stats.kbd` file with aggregate counts, rates, version and settings. Learning and everyday counts are paused. Saved vocabulary can still influence suggestions unless Incognito is on.
 
 - The correction rate counts automatic Space changes divided by word commits. A commit is a word ended with Space or a suggestion tap, including an exact spelling or a phrase. A final word left in progress or ended only with punctuation is outside this measure.
 - The override rate counts automatic changes immediately undone with Backspace divided by all automatic changes. A dash means there is no denominator yet.
@@ -35,21 +35,21 @@ Open **Free typing test**, check that Kbd is connected and type whatever you lik
 
 The device-wide savings total does not store typed text or app IDs. It pauses in Incognito and skips password and address fields, literal input, tests, dictation, and fields that prohibit learning. **Clear typing counts** erases the savings and comparison counts without changing the keyboard’s learning.
 
-Open **Prediction insights** and enable **Record prediction counts**. Type normally in your apps, then come back and choose **All apps** or an individual app. Kbd shows the share of sampled words that each model could offer in the centre and anywhere on the strip. The centre card counts words that personalisation gained and lost compared with stock. A few words can swing a small sample.
+Prediction insights appear at the top of the main screen. Under **Privacy**, enable **Record prediction counts**. Type normally in your apps, then come back and choose **All apps** or an individual app. Kbd shows the share of sampled words that each model could offer in the centre and anywhere on the strip. The centre card counts words that personalisation gained and lost compared with stock. A few words can swing a small sample.
 
 Both models try the same words from zero to three correct letters, stopping before the last letter. Kbd compares built-in predictions with the personal history saved when the keyboard opened. It samples uninterrupted English letter taps followed by Space, using up to three preceding manually typed words. It skips accepted completions, automatic corrections and words edited mid-entry.
 
 Prediction comparison and recording savings by app start off and pause in Incognito. The comparison runs locally in the background and skips samples when busy. Kbd saves app identifiers and counts for up to 32 recent apps per measure, outside backups. Turning recording off keeps existing results.
 
-### Diagnostic test
+### Replay a Try keyboard session
 
-Use **Diagnostic test** to demonstrate a problem with Kbd. Read the warning, select **Start recording**, then type in the dedicated field. Check that the recording indicator is visible. Tap **Finish** and **View and replay timeline** to play at the original pace or tap an event to seek. **Next pause** jumps to a gap of at least half a second. Shorter gaps are recorded too.
+In **Try keyboard**, choose **Review** and **Replay timeline**. Play at the original pace or tap an event to seek. **Next pause** jumps to a gap of at least half a second. Shorter gaps are recorded too.
 
-**Anyone with the exported file can see your typing, including deleted text and personal suggestions. Only share it with people you trust.** Avoid secrets. **Export diagnostic file** writes an unencrypted `kbd-diagnostic.kbd` through the Android document picker. The recording stays in memory until you leave the test. Keep the app open during export. Closing or recreating the activity can lose the recording. The test stops recording at 12,000 events or 1,800 KiB.
+**Anyone with the exported file can see your typing, including deleted text and personal suggestions. Only share it with people you trust.** Avoid secrets. After a warning and your confirmation, **Export diagnostic file** writes an unencrypted `kbd-diagnostic.kbd` through the Android document picker. The recording stays in memory until you leave the test. Keep the app open during export. Closing or recreating the activity can lose the recording. The test stops recording at 12,000 events or 1,800 KiB.
 
-The timeline tracks Kbd touch starts and releases, interpreted keys, flicks, cursor actions, changed suggestion rows, choices and successful edits. It includes the active spatial map, settings, and any chosen test prompt. It records relative timing, including gaps between touches. It cannot tell why someone paused or capture a thumb hovering over the screen. It does not record continuous movement, other keyboards, hardware typing or the contents of other apps. Normal typing and the counts-only test have no diagnostic recorder.
+The timeline tracks Kbd touch starts and releases, interpreted keys, flicks, cursor actions, changed suggestion rows, choices and successful edits. It includes the active spatial map, settings, and any chosen test prompt. It records relative timing, including gaps between touches. It cannot tell why someone paused or capture a thumb hovering over the screen. It does not record continuous movement, other keyboards, hardware typing or the contents of other apps. Everyday typing stays outside the recorder.
 
-When you correct a word in this test, the review can offer it as a possible retry. Use **Keep** to save an individual word on this device. Up to eight saved words can serve as prompts for later diagnostic recordings. Use **Forget** on review or **Clear saved words** on the start page. Kbd does not mine your everyday typing for test prompts.
+The review can offer corrected words as retry prompts for the current session. Kbd discards them when you leave. The recording stays in memory unless you explicitly export it.
 
 To review an export on Linux, run `./replay-diagnostic.sh private/replays/kbd-diagnostic.kbd`. Add `--timed` before the file name for original timing. The command prints sensitive text in your terminal.
 
@@ -59,7 +59,7 @@ Use **Refine Shift and inner keys** to practise at your saved height and gap. Ei
 
 ### Typing
 
-- Open **Long-press delay** to follow Android or choose 80–1,000 ms. Try **Quick · 170 ms** and use **−1 ms** or **+1 ms** to fine-tune. Try a few slow taps on **Test key** to see the measured duration and outcome before saving. This sets the first hold for key alternatives, Space, Backspace, settings and the centre shortcut. Backspace keeps its usual acceleration.
+- Open **Layout and setup → Long-press delay** to follow Android or choose 80–1,000 ms. Try **Quick · 170 ms** and use **−1 ms** or **+1 ms** to fine-tune. Try a few slow taps on **Test key** to see the measured duration and outcome before saving. This sets the first hold for key alternatives, Space, Backspace, settings and the centre shortcut. Backspace keeps its usual acceleration.
 - Hold Space and drag left or right to move the cursor. A horizontal swipe also moves it.
 - Hold a number until the tick, then release for its corner symbol. **Hold 3 for £**. Slide to a different choice before lifting for fractions or other alternatives. You can also tap **?123** and then **£** at the left of the row with Backspace. Hold the backtick beside it for `~`.
 - In **Try keyboard** or another app, start on the dot. Tap for a period. Flick **right for ?**, **left for !**, down for a comma or up for an apostrophe. Release to insert. Hold for the punctuation picker. Guided calibration accepts the dot picker for the question mark and disables flicks.
@@ -94,7 +94,7 @@ Open **Typing speed** to see progress or the usual gap in milliseconds. You can 
 
 ### Multiline suggestions
 
-Turn on **Learn line continuations** in settings. In a normal multiline field, type `Cheers,`, press Enter, type `Ava` and press Enter again. Repeat that pair three times in the same app. The next time you type `Cheers,`, the centre can show **↵ Ava**. Tap once to replace the automatic gap with a newline and the name. Immediate Backspace undoes both. If you press Enter yourself, you can still complete a matching prefix.
+Turn on **Learn line continuations** in **Typing and prediction**. In a normal multiline field, type `Cheers,`, press Enter, type `Ava` and press Enter again. Repeat that pair three times in the same app. The next time you type `Cheers,`, the centre can show **↵ Ava**. Tap once to replace the automatic gap with a newline and the name. Immediate Backspace undoes both. If you press Enter yourself, you can still complete a matching prefix.
 
 Kbd learns two adjacent short lines at a time. Each can contain up to four words. The case must match and the same continuation must account for at least 90% of eligible examples. An accepted line does not reinforce itself. Use an app that permits personal learning. Practice, test areas, address fields, passwords and Incognito keep this feature off.
 
@@ -102,7 +102,7 @@ This feature starts off. When enabled, Kbd stores short follow-up lines locally 
 
 ### Import training text
 
-Choose **Import training text** and select a local UTF-8 `.txt` file containing your own messages, one per line. Leave a blank line between unrelated conversations. For example,
+Choose **Personal dictionary → Import training text** and select a local UTF-8 `.txt` file containing your own messages, one per line. Leave a blank line between unrelated conversations. For example,
 
 ```text
 On my way
@@ -120,7 +120,7 @@ Files can contain up to 16 MiB, 250,000 usable words and 16,384 UTF-16 units per
 
 ### Personal typos
 
-Open **Personal typos** and enable **Learn personal typos**. When you fix the last word manually and press Space, Kbd can save the two spellings and a count. After three consistent examples it can offer the replacement in the centre. One conflicting replacement suspends that rule. A personal rule alone never triggers automatic replacement on Space.
+Open **Personal dictionary → Personal typos** and enable **Learn personal typos**. When you fix the last word manually and press Space, Kbd can save the two spellings and a count. After three consistent examples it can offer the replacement in the centre. One conflicting replacement suspends that rule. A personal rule alone never triggers automatic replacement on Space.
 
 Kbd looks for a neighbouring key, swapped letters or a single added or missing letter in ordinary English spellings. For example, type `ambeint`, delete `eint`, type `ient` and press Space. Changes of mind can look like corrections. Use **Forget** to remove a pair, or **Clear all pairs** to start again. Switching learning off keeps the pairs and disables their suggestions.
 
@@ -149,7 +149,7 @@ Tap **Search emoji** at the bottom and use the small keyboard to search offline 
 
 ### Musical key sounds
 
-Turn on **Musical key sounds** and choose one of three styles.
+Open **Musical keys**, turn on **Musical key sounds** and choose one of three styles.
 
 - **Classic melodies** starts with Bach’s Toccata and Fugue in D minor. Tap **Choose classic melodies** and tick one tune to loop it, or several to cycle through them in list order. Tap **Save** to apply your choices. Other choices include *In the Hall of the Mountain King*, *Für Elise*, *Turkish March*, *The Entertainer*, *Twinkle, Twinkle, Little Star*, *Ode to Joy* and *Frère Jacques*.
 - **Kbd trailer** loops the 44-note lead from Open Source Input.
@@ -167,21 +167,21 @@ You can pause for hours, switch apps or hide the keyboard and pick up on the nex
 
 In **Backup and restore**, choose settings, training or both. Training includes layout history, touch refinements, saved and learned words, typing speed, correction feedback, personal typo pairs, imported word and sequence counts, phrases, app-specific predictions, address history and emoji favourites. **Export backup** uses Android’s file picker. Password protection starts enabled. Save the password somewhere safe. Kbd cannot recover it. Anyone with an unencrypted file can read it.
 
-Choose **Open backup** and enter the password if prompted. Review the sections and saved layout count, then select **Replace** to overwrite just those sections. Export a copy first if you want to keep your current data. Replacing training removes the validation replays for the old layouts. Export any replays you want separately. Backups exclude prediction and keystroke counts, replays, diagnostic recordings and typing tests. See the [format and restore checks](design/backup.md).
+Choose **Open backup** and enter the password if prompted. Review the sections and saved layout count, then select **Replace** to overwrite just those sections. Export a copy first if you want to keep your current data. Replacing training removes legacy validation replays from earlier versions. Backups exclude prediction and keystroke counts, replays, diagnostic recordings and typing tests. See the [format and restore checks](design/backup.md).
 
 ### On-device voice typing
 
 In an ordinary text field, tap the microphone at the right of the suggestion row. On first use, grant microphone permission and tap the mic again to start. Speak, then pause or tap the stop square. Kbd inserts the final result once. Tap the cross while finishing to discard it. Typing, moving the cursor or switching fields cancels the session.
 
-Kbd uses [Android's on-device speech recogniser](https://developer.android.com/reference/android/speech/SpeechRecognizer#createOnDeviceSpeechRecognizer(android.content.Context)) on Android 12 and later. It uses the device language. If Android reports no on-device service, tapping the mic explains what is missing. In Kbd settings, **Voice typing** shows the provider and permission status. **Voice input settings** opens Android’s controls. The service may also need an offline language download. Kbd has no online fallback and stores no audio. It excludes passwords, URL and email fields, selections, guided practice, measured tests and the standalone preview. Use **Try keyboard** to try dictation. Inline autofill can temporarily take the place of the suggestion row.
+Kbd uses [Android’s on-device speech recogniser](https://developer.android.com/reference/android/speech/SpeechRecognizer#createOnDeviceSpeechRecognizer(android.content.Context)) on Android 12 and later with the device language. **Voice typing** shows service and microphone status. On Android 13 and later, **Check offline language** asks the recogniser which languages are installed. If it lists your language as available, you can request a download through Android. A download can use mobile data. Kbd stores no audio and has no online fallback. The microphone stays hidden in passwords, URL and email fields, selections, guided practice and the standalone preview. Inline autofill can temporarily occupy the suggestion row. Dictated text in **Try keyboard** can appear in its diagnostic export.
 
 ### Learning and privacy
 
 Kbd declares no internet permission. The system keyboard stores personal word counts and per-app transitions in app-private preferences. The original layout stays fixed. On saved layouts a quick Backspace and nearby replacement can adjust touch statistics for subsequent input sessions. **Incognito · pause local training** stops personal learning. Network access stays off in either mode. Password fields identified by Android bypass language context reads. Host apps can mislabel fields. Use test data for initial trials.
 
-Under the selected layout in settings, **Export replay** saves a file and **Share replay** opens Android’s share sheet. Both use the same unencrypted .kbd format. The file contains the fitted touch statistics and the timed validation taps. Focused rounds also include the previous touch map for comparison. Normal typing text and language history are excluded. Treat the file as personal data. This export is for analysis and cannot restore a profile. Uninstalling the app clears its data. Use [Backup and restore](#backup-and-restore) to save an encrypted copy of your settings and training.
+Calibration uses the same validation taps for each map during review. Saving a layout keeps the fitted map and geometry. From 0.2.15 onwards, Kbd no longer saves validation replays with layouts or stages share attachments. An upgrade leaves older saved records untouched.
 
-You can also export or share a trial from the results screen before deciding whether to keep the layout. If your phone can write to the desktop checkout, save the file under `private/replays/` for local analysis. Git ignores this directory.
+For a diagnostic recording, use **Try keyboard**. If your phone can write to the desktop checkout, keep exported examples under `private/replays/`. Git ignores that directory. Use [Backup and restore](#backup-and-restore) for an encrypted copy of settings and training.
 
 ## Build and test
 
@@ -190,7 +190,7 @@ Use a JDK 17 environment, Android SDK platform 35 and build tools 35.0.0. Set `A
 ```sh
 ./test.sh
 ./build.sh
-./replay.sh /path/to/kbd-validation-1.kbd
+./replay-diagnostic.sh /path/to/kbd-diagnostic.kbd
 ```
 
 The APK build needs the Android SDK. When platform 35 is available, the test script also checks the Google Keep field flags using its constants. The first build downloads three checksum-pinned AndroidX packages from Google Maven into `build/deps`. Further builds reuse the cache. Build and test scratch space stays under `build/`. The APK is aligned and signed locally. Keep both files in `.local/` private and backed up together. Their signing identity is required to install updates without uninstalling. Another checkout creates its own identity by default.

@@ -35,7 +35,7 @@ final class TypoPage {
         int inset = ui.dp(22);
         body.setPadding(inset, inset, inset, inset);
         body.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS);
-        ui.add(body, ui.button("Back to settings", false, activity::home), 0);
+        ui.add(body, ui.button("Back to dictionary", false, activity::dictionary), 0);
         TextView title = ui.label("Personal typos", 28, Ui.TEXT);
         title.setAccessibilityHeading(true);
         ui.add(body, title, 18);
@@ -63,6 +63,7 @@ final class TypoPage {
         };
         scroll.addView(body);
         activity.show(scroll);
+        activity.onPageBack(activity::dictionary);
         refresh(null);
     }
 

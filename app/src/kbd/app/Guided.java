@@ -28,6 +28,8 @@ final class Guided implements KeyboardView.Listener {
     private final Practice practice;
     private final boolean refining;
     private final Setup activity;
+    private final Profile profile;
+    private final Runnable back;
     private final int row, gap;
     private final ScrollView screen;
     private final EditText editor;
@@ -37,18 +39,20 @@ final class Guided implements KeyboardView.Listener {
     private final Button next, showKeyboard;
     private boolean open, connected, imeVisible;
 
-    Guided(Setup activity, int row, int gap) {
-        this(activity, row, gap, new Practice());
+    Guided(Setup activity, Profile profile, Runnable back, int row, int gap) {
+        this(activity, profile, back, row, gap, new Practice());
     }
 
-    static Guided refine(Setup activity, Profile profile) {
-        return new Guided(activity, profile.row(), profile.gap(), Practice.refine(profile.model()));
+    static Guided refine(Setup activity, Profile profile, Runnable back) {
+        return new Guided(activity, profile, back, profile.row(), profile.gap(), Practice.refine(profile.model()));
     }
 
-    private Guided(Setup activity, int row, int gap, Practice practice) {
+    private Guided(Setup activity, Profile profile, Runnable back, int row, int gap, Practice practice) {
         this.practice = practice;
         refining = practice.previousModel() != null;
         this.activity = activity;
+        this.profile = profile;
+        this.back = back;
         this.row = row;
         this.gap = gap;
         Ui ui = new Ui(activity);
@@ -126,6 +130,7 @@ final class Guided implements KeyboardView.Listener {
         session.attach();
         update();
         activity.show(screen);
+        activity.onPageBack(back);
         focusKeyboard();
     }
 
@@ -197,7 +202,8 @@ final class Guided implements KeyboardView.Listener {
         practice.next();
         if (practice.complete()) {
             close();
-            new Results(activity).review(row, gap, practice);
+            profile.finishPractice(refining);
+            new Results(activity, profile, back).review(row, gap, practice);
         } else {
             update();
             focusKeyboard();

@@ -53,11 +53,11 @@ public final class Typing {
     private int selectionEnd;
 
     public Typing(InputConnection connection, EditorInfo info, Predictor predictor, boolean incognito, boolean literal) {
-        this(connection, info, predictor, incognito, literal, null, false);
+        this(connection, info, predictor, incognito, literal, null);
     }
 
     Typing(InputConnection connection, EditorInfo info, Predictor predictor, boolean incognito,
-           boolean literal, TypingSession test, boolean scratchpad) {
+           boolean literal, TypingSession test) {
         this.connection = connection;
         this.info = info;
         int inputType = info == null ? InputType.TYPE_NULL : info.inputType;
@@ -65,7 +65,7 @@ public final class Typing {
         sensitive = rawKeys || password(inputType);
         boolean text = (inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT;
         address = text && addressVariation(inputType);
-        prose = text && !sensitive && !literal && !address && test == null;
+        prose = text && !sensitive && !literal && !address;
         String appId = info == null ? null : info.packageName;
         boolean keepNote = KeepNotes.needsSuggestions(appId, inputType);
         boolean suppressSuggestions = (inputType & InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0;
@@ -74,10 +74,10 @@ public final class Typing {
         this.test = this.literal ? null : test;
         boolean allowHistory = !incognito && !this.literal
                 && (options & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) == 0;
-        boolean learn = allowHistory && test == null && !scratchpad && !keepNote;
+        boolean learn = allowHistory && test == null && !keepNote;
         personalHistory = learn && !this.literal;
         // Tests can read suggestions from the local profile without training on the exercise.
-        boolean readOnly = ((this.test != null || scratchpad) && !this.literal && !incognito)
+        boolean readOnly = (this.test != null && !this.literal && !incognito)
             || (keepNote && allowHistory);
         editor = readOnly ? Editor.withPersonalHistory(predictor, appId)
                 : new Editor(predictor, appId, this.literal, learn);
@@ -297,7 +297,7 @@ public final class Typing {
     }
 
     boolean canDictate() {
-        return connection != null && prose && test == null && !selected() && !literalWord();
+        return connection != null && prose && (test == null || test.active()) && !selected() && !literalWord();
     }
 
     void dictate(String transcript) {

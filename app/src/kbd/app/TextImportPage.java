@@ -47,7 +47,7 @@ final class TextImportPage {
         int pad = ui.dp(22);
         body.setPadding(pad, pad, pad, pad);
         body.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS);
-        action(body, "Back to settings", false, this::leave, 0);
+        action(body, "Back to dictionary", false, this::leave, 0);
         TextView title = ui.label("Import training text", 28, Ui.TEXT);
         title.setAccessibilityHeading(true);
         ui.add(body, title, 18);
@@ -153,7 +153,7 @@ final class TextImportPage {
     private void leave() {
         if (mode == Mode.SAVING) return;
         discard();
-        activity.home();
+        activity.dictionary();
     }
 
     private void cancel() {

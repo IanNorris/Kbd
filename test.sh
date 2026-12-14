@@ -6,9 +6,9 @@ work=$(mktemp -d "$PWD/build/tmp/test.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 find engine app/test -name '*.java' > "$work/sources"
 echo "app/src/kbd/app/ValidationSummary.java" >> "$work/sources"
+echo "app/src/kbd/app/SpeechLanguage.java" >> "$work/sources"
 echo "app/src/kbd/app/BackupData.java" >> "$work/sources"
 echo "app/src/kbd/app/DiagnosticRecording.java" >> "$work/sources"
-echo "app/src/kbd/app/ReplayShareStore.java" >> "$work/sources"
 echo "app/src/kbd/ime/BottomClearance.java" >> "$work/sources"
 for file in HoldDelay KeyPress KeyboardLayout KeyNotes SoundSettings ToneVolume MelodyNotes Toccata MelodySession MelodySequence TrailerMelody ClassicMelodies MelodyTiming KeyboardPicker ShiftChord EmojiCatalogue EmojiUsage EmojiSession; do
   echo "app/src/kbd/keys/$file.java" >> "$work/sources"

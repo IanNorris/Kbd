@@ -6,7 +6,11 @@ The engine under `engine/src` has no Android imports. The input method and setup
 
 | File | Responsibility |
 | --- | --- |
-| [Setup](app/src/kbd/app/Setup.java) | Launcher, settings, Android keyboard picker, history navigation and document picker |
+| [Setup](app/src/kbd/app/Setup.java) | First launch, page navigation, Android keyboard picker and document picker |
+| [SettingsHome](app/src/kbd/app/SettingsHome.java) | Dashboard, settings navigation, Incognito and prediction recording |
+| [LayoutPage](app/src/kbd/app/LayoutPage.java) | Android setup and exercise checks, layout controls, practice entry points and dated layout history |
+| [TypingSettings](app/src/kbd/app/TypingSettings.java) | Correction, pace, line learning, address options and shortcuts |
+| [MusicalKeysPage](app/src/kbd/app/MusicalKeysPage.java) | Tone volume, sound styles and playlist choices |
 | [PaceDialog](app/src/kbd/app/PaceDialog.java) | Shows warm-up progress or the usual gap between letters. Resets the timing estimate in the current profile. |
 | [DictionaryPage](app/src/kbd/app/DictionaryPage.java) | Search, save, edit and forget vocabulary, or clear spelling feedback. [Profile](app/src/kbd/app/Profile.java) guards updates against concurrent IME saves and restores. |
 | [TextImportPage](app/src/kbd/app/TextImportPage.java) | Local file selection, count preview and independent replacement or removal of [text training](engine/src/kbd/words/TextTraining.java). |
@@ -16,21 +20,17 @@ The engine under `engine/src` has no Android imports. The input method and setup
 | [BoardPage](app/src/kbd/app/BoardPage.java) | Shared scrollable panel above a bottom-aligned keyboard |
 | [Geometry](app/src/kbd/app/Geometry.java) | Preview and manual height and gap adjustment |
 | [Guided](app/src/kbd/app/Guided.java) | Focused Android exercise field, prompt progress and validation |
-| [FreeTypingTest](app/src/kbd/app/FreeTypingTest.java) | Shows live rates, reviews counts and exports the test summary |
-| [DiagnosticTest](app/src/kbd/app/DiagnosticTest.java) and [DiagnosticExamples](app/src/kbd/app/DiagnosticExamples.java) | Start with a warning, review, export or discard the trace, manage explicitly saved retry prompts |
+| [TypingCounts](app/src/kbd/app/TypingCounts.java) | Try keyboard rates, definitions and counts-only export |
 | [DiagnosticRecording](app/src/kbd/app/DiagnosticRecording.java) | Records timing between touches, visible suggestions and applied edits for a dedicated test |
 | [DiagnosticPlayer](app/src/kbd/app/DiagnosticPlayer.java) | Seek and replay recorded events and the suggestion strip on Android |
 | [DiagnosticTrace](engine/src/kbd/diagnostics/DiagnosticTrace.java) and [DiagnosticReplay](engine/cli/kbd/cli/DiagnosticReplay.java) | Bounded file format and [desktop timeline player](replay-diagnostic.sh) |
 | [RetypeExamples](engine/src/kbd/diagnostics/RetypeExamples.java) | Finds possible single-word retries for review after manual edits or undo |
 | [TypingSession](app/src/kbd/app/TypingSession.java) | Matches the active test field to Kbd and forwards successful edits to the counters |
 | [PracticeSession](app/src/kbd/app/PracticeSession.java) | Matches the current exercise field to the input service and forwards only active practice taps |
-| [LiveTyping](app/src/kbd/app/LiveTyping.java) | Scratchpad using the actual selected Android keyboard |
+| [LiveTyping](app/src/kbd/app/LiveTyping.java) | Hosts the Try keyboard editor, review, replay, temporary retry prompts and diagnostic export confirmation |
 | [ValidationSummary](app/src/kbd/app/ValidationSummary.java) | Compares the two maps on the same taps, with directional errors for Shift, D, F and Space |
 | [Results](app/src/kbd/app/Results.java) | Comparison and decision to save a layout |
 | [Profile](app/src/kbd/app/Profile.java) | Dated geometry revisions, frozen validation maps and separate touch refinements |
-| [ReplayShare](app/src/kbd/app/ReplayShare.java) | Opens Android's chooser for the selected layout’s replay |
-| [ReplayShareStore](app/src/kbd/app/ReplayShareStore.java) | Stages a bounded set of replay attachments in the private cache |
-| [ReplayProvider](app/src/kbd/app/ReplayProvider.java) | Provides temporary read access to a selected attachment |
 | [ReplayExport](app/src/kbd/app/ReplayExport.java) | Writes the selected replay or test summary using Android’s document provider |
 | [Sandbox](app/src/kbd/app/Sandbox.java) | Optional in-app preview using an in-memory predictor |
 
@@ -39,7 +39,7 @@ The engine under `engine/src` has no Android imports. The input method and setup
 - [KeyboardService](app/src/kbd/ime/KeyboardService.java) coordinates Android input sessions, the active map, deferred repairs, word history and autofill. [SuggestionRow](app/src/kbd/ime/SuggestionRow.java) displays three single-line slots and Redo, and handles the centre hold for literal typing.
 - [KeepNotes](app/src/kbd/ime/KeepNotes.java) identifies Keep prose fields that suppress suggestions. [Typing](app/src/kbd/ime/Typing.java) enables read-only predictions there. [KeepNotesTest](app/android-test/kbd/ime/KeepNotesTest.java) checks the package, flags and protected field exclusions.
 - [VoiceInput](app/src/kbd/ime/VoiceInput.java) owns one on-device recognition session. [MicrophonePermission](app/src/kbd/app/MicrophonePermission.java) requests microphone access from a foreground activity. [MicrophoneButton](app/src/kbd/ime/MicrophoneButton.java) shows the available action inside the right suggestion slot.
-- [VoiceSettings](app/src/kbd/app/VoiceSettings.java) reports on-device recognition availability and microphone permission, and links to Android voice settings.
+- [VoiceSettings](app/src/kbd/app/VoiceSettings.java) shows dictation and permission status. [SpeechPack](app/src/kbd/app/SpeechPack.java) checks the on-device provider and requests downloads. [SpeechLanguage](app/src/kbd/app/SpeechLanguage.java) matches the device locale to the reported languages.
 - [VoiceInputTest](app/voice-test/kbd/ime/VoiceInputTest.java) exercises permission, cancellation, timeout and stale callbacks with isolated Android test doubles. Only the JVM voice test compiles these doubles.
 - [InputView](app/src/kbd/ime/InputView.java) reserves the overlapping portion of Android's navigation bar below the IME's calibrated keyboard and manual gap. [BottomClearance](app/src/kbd/ime/BottomClearance.java) calculates the overlap from window and input edges.
 - The [keyboard view map](design/keys-map.md) covers drawing, touches, cursor dragging, the long-press picker and the inline autofill host.

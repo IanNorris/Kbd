@@ -1,5 +1,6 @@
 package kbd.app;
 
+import android.content.Context;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
@@ -16,7 +17,6 @@ final class DiagnosticPlayer {
     private static final int INSET_DP = 12;
     private static final int CONTROLS_DP = 48;
     private static final int PROMINENT_GAP_MS = 500;
-    private final Setup activity;
     private final Ui ui;
     private final DiagnosticTrace trace;
     private final ListView list;
@@ -29,17 +29,16 @@ final class DiagnosticPlayer {
     private long origin;
     private boolean playing;
 
-    DiagnosticPlayer(Setup activity, DiagnosticTrace trace) {
-        this.activity = activity;
+    DiagnosticPlayer(Context context, DiagnosticTrace trace) {
         this.trace = trace;
-        ui = new Ui(activity);
-        list = new ListView(activity);
+        ui = new Ui(context);
+        list = new ListView(context);
         play = ui.button("Play", true, this::toggle);
         current = ui.label("", 16, Ui.MINT);
         offers = ui.label("", 16, Ui.BLUE);
     }
 
-    void show(Runnable back) {
+    View page(Runnable back) {
         LinearLayout page = ui.stack();
         int inset = ui.dp(INSET_DP);
         page.setPadding(inset, inset, inset, inset);
@@ -60,11 +59,13 @@ final class DiagnosticPlayer {
         page.addView(list, new LinearLayout.LayoutParams(MATCH_PARENT, 0, 1));
         page.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(View view) {}
-            @Override public void onViewDetachedFromWindow(View view) { stop(); }
+            @Override public void onViewDetachedFromWindow(View view) {
+                view.removeOnAttachStateChangeListener(this);
+                stop();
+            }
         });
-        activity.show(page);
-        activity.onPageBack(back);
         select(0, true);
+        return page;
     }
 
     private void nextPause() {

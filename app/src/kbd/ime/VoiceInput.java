@@ -96,12 +96,17 @@ public final class VoiceInput {
         session = started;
         started.recognizer.setRecognitionListener(started);
         started.armTimeout(RESPONSE_TIMEOUT_MS);
-        started.recognizer.startListening(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+        started.recognizer.startListening(recognitionRequest());
+    }
+
+    // Language availability and downloads must use the same request as dictation.
+    public static Intent recognitionRequest() {
+        return new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
                 .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
                 .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
-                .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1));
+                .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
     }
 
     private void stop(Session current) {

@@ -25,6 +25,7 @@ final class Sandbox implements KeyboardView.Listener {
     private final Setup activity;
     private final Ui ui;
     private final Profile profile;
+    private final Runnable back;
     private final KeyboardView keyboard;
     private final SuggestionRow strip;
     private final View gap;
@@ -34,10 +35,11 @@ final class Sandbox implements KeyboardView.Listener {
     private int previousStart;
     private int previousEnd;
 
-    Sandbox(Setup activity) {
+    Sandbox(Setup activity, Profile profile, Runnable back) {
         this.activity = activity;
+        this.profile = profile;
+        this.back = back;
         ui = new Ui(activity);
-        profile = new Profile(activity);
         keyboard = new KeyboardView(activity);
         strip = new SuggestionRow(activity, this::accept, this::toggleLiteral);
         gap = new View(activity);
@@ -58,6 +60,7 @@ final class Sandbox implements KeyboardView.Listener {
         keyboard.setListener(this);
         LinearLayout page = buildPage();
         activity.show(page);
+        activity.onPageBack(back);
         scratchpad.requestFocus();
 
         EditorInfo info = new EditorInfo();
@@ -100,7 +103,7 @@ final class Sandbox implements KeyboardView.Listener {
         header.setGravity(Gravity.CENTER_VERTICAL);
         int inset = ui.dp(EDITOR_MARGIN_DP);
         header.setPadding(inset, 0, inset, 0);
-        header.addView(ui.button("Back", false, activity::home), WRAP_CONTENT, MATCH_PARENT);
+        header.addView(ui.button("Back", false, back), WRAP_CONTENT, MATCH_PARENT);
         LinearLayout.LayoutParams title = new LinearLayout.LayoutParams(0, MATCH_PARENT, 1);
         title.leftMargin = inset;
         header.addView(ui.label("In-app preview", 21, Ui.TEXT), title);

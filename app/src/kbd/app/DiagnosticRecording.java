@@ -7,7 +7,7 @@ import kbd.diagnostics.DiagnosticTrace;
 import kbd.diagnostics.RetypeExamples;
 import kbd.words.Edit;
 
-/** Exists only between explicit start and review in the diagnostic test. */
+/** The in-memory recording of one Try keyboard attempt. */
 public final class DiagnosticRecording {
     private static final int REDO_SLOT = 0;
     private final DiagnosticTrace trace;

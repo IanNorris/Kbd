@@ -155,8 +155,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
             board.reset();
         }
         typing = practice == null && info != null
-            ? new Typing(getCurrentInputConnection(), info, predictor, profile.incognito(), false, test,
-                TypingSession.scratchpad(this, info)) : null;
+            ? new Typing(getCurrentInputConnection(), info, predictor, profile.incognito(), false, test) : null;
         updateKeySounds();
         refreshAddressBook();
         if (board != null) board.setEmojiLearning(typing != null && typing.allowsPersonalHistory());
@@ -285,7 +284,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     }
 
     private boolean canDictate() {
-        return practice == null && test == null && typing != null && typing.canDictate();
+        return practice == null && typing != null && typing.canDictate();
     }
 
     private void toggleVoice() {

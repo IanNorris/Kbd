@@ -141,7 +141,7 @@ Android supplies the release time for each physical letter, matching the order i
 
 The first 12 eligible commits build an estimate. The early updates move quickly, then converge more slowly. Once ready, the running estimate changes by one eighth of the difference from the latest word, with that difference limited to half the estimate in either direction. A word gets protection when its median gap is both at least 1.65 times the usual gap and at least 75 ms longer. For a 120 ms baseline the cutoff is 198 ms. These are initial tuning choices. Compare outcomes on a physical device before tuning further.
 
-The predictor stores only the capped count and aggregate gap. The shared model updates after the host confirms an edit. **Try keyboard**, the free typing test and the dedicated diagnostic test can read an existing baseline without modifying it. The diagnostic test still records its own touch timeline with explicit consent.
+The predictor stores only the capped count and aggregate gap. The shared model updates after the host confirms an edit. **Try keyboard** can read an existing baseline without modifying it. It records a temporary timeline inside the test and asks for confirmation when you choose to export it.
 
 ## App weighting and prediction insights in 0.2.13
 

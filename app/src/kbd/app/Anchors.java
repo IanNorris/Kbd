@@ -12,6 +12,8 @@ final class Anchors {
     private static final int ROUNDS = 3;
     private static final String[] LANDMARKS = {"T", "P", "A", "Shift", "Enter", "Space", "Space"};
     private final Setup activity;
+    private final Profile profile;
+    private final Runnable back;
     private final Ui ui;
     private final AnchorFit fit = new AnchorFit();
     private final List<String> prompts = new ArrayList<>();
@@ -19,8 +21,10 @@ final class Anchors {
     private TextView target;
     private int index;
 
-    Anchors(Setup activity) {
+    Anchors(Setup activity, Profile profile, Runnable back) {
         this.activity = activity;
+        this.profile = profile;
+        this.back = back;
         ui = new Ui(activity);
         for (int round = 0; round < ROUNDS; round++) {
             List<String> keys = new ArrayList<>(Arrays.asList(LANDMARKS));
@@ -36,7 +40,7 @@ final class Anchors {
         LinearLayout controls = ui.line();
         progress = ui.label("", 14, Ui.MINT);
         ui.equal(controls, progress);
-        ui.equal(controls, ui.button("Skip to preview", false, () -> new Geometry(activity).preview(null)));
+        ui.equal(controls, ui.button("Skip to preview", false, () -> preview(null)));
         ui.add(page, controls, 0);
         TextView guide = ui.label("Hold your phone naturally. Tap where you expect this key. Use either thumb for Space.", 17, Ui.MUTED);
         guide.setGravity(Gravity.CENTER);
@@ -48,13 +52,19 @@ final class Anchors {
             if (event.getActionMasked() == MotionEvent.ACTION_UP && index < prompts.size()) {
                 fit.add(prompts.get(index++), v.getHeight() - event.getY());
                 v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                if (index == prompts.size()) new Geometry(activity).preview(fit);
+                if (index == prompts.size()) preview(fit);
                 else refresh();
             }
             return true;
         });
         refresh();
         activity.show(page);
+        activity.onPageBack(back);
+    }
+
+    private void preview(AnchorFit taps) {
+        if (taps != null && taps.valid()) profile.finishGrip();
+        new Geometry(activity, profile, back).preview(taps);
     }
 
     private void refresh() {
