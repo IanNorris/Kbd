@@ -50,6 +50,7 @@ public final class Editor {
     private Rejection pendingRejection;
     private Edit pendingRejectionEdit;
     private Lesson lesson;
+    private TypoEdits typoEdits;
     private final StringBuilder deleted = new StringBuilder();
     private boolean deletingWords;
 
@@ -71,6 +72,11 @@ public final class Editor {
     }
 
     public void setAutoCorrect(boolean enabled) { autoCorrect = enabled; }
+
+    public void setLearnTypos(boolean enabled) {
+        if (!enabled || !learn) typoEdits = null;
+        else if (typoEdits == null) typoEdits = new TypoEdits();
+    }
 
     public void setPredictionObserver(BiConsumer<String, String> observer) {
         sample = learn && !addressMode && observer != null ? new PredictionSample(observer) : null;
@@ -108,6 +114,7 @@ public final class Editor {
         if (lines != null) lines.reset();
         if (sample != null) sample.reset();
         clearTouches();
+        clearTypoEdits();
         shiftedSegment = -1;
         // Stop offering an undo for the previous word and retain its pending separator.
         clearUndo();
@@ -131,6 +138,7 @@ public final class Editor {
         int boundary = JoinedToken.shiftPosition(beforeCursor);
         if (boundary < 0) return;
         interruptPace();
+        clearTypoEdits();
         shiftedSegment = boundary;
         pendingSpace = false;
         lesson = null;
@@ -231,6 +239,15 @@ public final class Editor {
     public Edit type(String beforeCursor, String text, SpatialModel map, float x, float y,
                      boolean whitespaceAfter, long tapTimeMs) {
         align(beforeCursor);
+        Edit edit = typeAligned(beforeCursor, text, map, x, y, whitespaceAfter, tapTimeMs);
+        if (typoEdits != null && !literalWord && !addressMode && !text.isEmpty()) {
+            typoEdits.type(beforeCursor, text, edit);
+        }
+        return edit;
+    }
+
+    private Edit typeAligned(String beforeCursor, String text, SpatialModel map, float x, float y,
+                             boolean whitespaceAfter, long tapTimeMs) {
         if (text.isEmpty()) {
             return Edit.NONE;
         }
@@ -324,6 +341,7 @@ public final class Editor {
         if (index < 0 || index >= SUGGESTION_SLOTS || literal || literalWord) {
             return Edit.NONE;
         }
+        clearTypoEdits();
         JoinedToken joined = joinedToken(beforeCursor);
         if (joined != null) return acceptJoined(beforeCursor, index, joined);
         BoundaryOffer boundary = boundaryOffer(beforeCursor);
@@ -421,6 +439,7 @@ public final class Editor {
         align(beforeCursor);
         lesson = null;
         if (reverseLanguageEdit != null) {
+            clearTypoEdits();
             Edit reverse = reverseLanguageEdit;
             Rejection rejected = undoRejection;
             if (correctedPrefix != null) {
@@ -474,6 +493,7 @@ public final class Editor {
             return Edit.NONE;
         }
         Edit edit = new Edit(0, deleted.toString(), Edit.Event.REDO);
+        clearTypoEdits();
         clearEditActions();
         return apply(beforeCursor, edit, false);
     }
@@ -497,6 +517,7 @@ public final class Editor {
         }
         if (lines != null) lines.confirm(edit, expectedTail, ownedLength);
         if (learn && usesPace()) pace.confirm(edit, predictor.pace());
+        if (typoEdits != null) typoEdits.confirm(edit, predictor::observeTypo);
         if (pendingRejectionEdit != edit || pendingRejection == null) return;
         Rejection rejected = pendingRejection;
         clearPendingFeedback();
@@ -507,6 +528,7 @@ public final class Editor {
     public void reset() {
         clearTouches();
         clearEditActions();
+        clearTypoEdits();
         if (lines != null) lines.reset();
         if (sample != null) sample.reset();
         expectedTail = null;
@@ -581,7 +603,9 @@ public final class Editor {
             return Edit.NONE;
         }
         deleted.insert(0, beforeCursor.substring(start));
-        return apply(beforeCursor, new Edit(beforeCursor.length() - start, "", event), false);
+        Edit edit = new Edit(beforeCursor.length() - start, "", event);
+        if (typoEdits != null && !literalWord && !addressMode) typoEdits.delete(beforeCursor, edit);
+        return apply(beforeCursor, edit, false);
     }
 
     private void stage(String beforeCursor, int prefixLength, String text) {
@@ -624,6 +648,11 @@ public final class Editor {
 
     private boolean matches(String beforeCursor) {
         return expectedTail == null || beforeCursor.endsWith(expectedTail);
+    }
+
+    /** Whether the host reports the tail from the last edit made by this editor. */
+    public boolean followsEdit(String beforeCursor) {
+        return expectedTail != null && matches(beforeCursor);
     }
 
     private Edit apply(String beforeCursor, Edit edit, boolean ownedInsert) {
@@ -670,6 +699,10 @@ public final class Editor {
         pace.clearWord();
         touches.clear();
         boundaryTouches.clear();
+    }
+
+    private void clearTypoEdits() {
+        if (typoEdits != null) typoEdits.reset();
     }
 
     private static boolean needsSeparator(String before, String prefix) {

@@ -9,6 +9,8 @@ The engine under `engine/src` has no Android imports. The input method and setup
 | [Setup](app/src/kbd/app/Setup.java) | Launcher, settings, Android keyboard picker, history navigation and document picker |
 | [PaceDialog](app/src/kbd/app/PaceDialog.java) | Shows warm-up progress or the usual gap between letters. Resets the timing estimate in the current profile. |
 | [DictionaryPage](app/src/kbd/app/DictionaryPage.java) | Search, save, edit and forget vocabulary, or clear spelling feedback. [Profile](app/src/kbd/app/Profile.java) guards updates against concurrent IME saves and restores. |
+| [TextImportPage](app/src/kbd/app/TextImportPage.java) | Local file selection, count preview and independent replacement or removal of [text training](engine/src/kbd/words/TextTraining.java). |
+| [TypoPage](app/src/kbd/app/TypoPage.java) | Opt-in control, review, removal and plain-text export of a [spelling pair snapshot](engine/src/kbd/words/TypoReport.java). |
 | [Ui](app/src/kbd/app/Ui.java) | Shared controls, density conversions and keyboard sizing |
 | [Anchors](app/src/kbd/app/Anchors.java) | Blank-screen prompts and bottom-relative tap measurements |
 | [BoardPage](app/src/kbd/app/BoardPage.java) | Shared scrollable panel above a bottom-aligned keyboard |
@@ -58,6 +60,8 @@ The engine under `engine/src` has no Android imports. The input method and setup
 ## Prediction insights
 
 [PredictionSample](engine/src/kbd/words/PredictionSample.java) identifies manually typed words after successful commits. [InsightSampler](app/src/kbd/ime/InsightSampler.java) evaluates them off the typing thread. The [comparison](engine/src/kbd/words/PredictionComparison.java) shares its exact offer search with the [desktop benchmark](engine/cli/kbd/cli/KeystrokeBenchmark.java). [InsightStore](app/src/kbd/app/InsightStore.java) gates observations and persists [per-app counts](engine/src/kbd/words/InsightCounts.java) outside the profile. [PredictionInsights](app/src/kbd/app/PredictionInsights.java) selects an app and [PredictionInsightResults](app/src/kbd/app/PredictionInsightResults.java) displays its [totals](engine/src/kbd/words/PredictionTotals.java).
+
+[KeystrokeSavings](engine/src/kbd/words/KeystrokeSavings.java) estimates action costs from committed edits in [Typing](app/src/kbd/ime/Typing.java). [InsightStore](app/src/kbd/app/InsightStore.java) batches a device total and optional [per-app savings](engine/src/kbd/words/AppSavings.java). [KeystrokeSavingsTest](engine/test/kbd/words/KeystrokeSavingsTest.java) covers undo, automatic gaps, retyping and app data.
 
 ## Profile backups
 

@@ -11,8 +11,10 @@ import android.widget.Switch;
 import android.widget.TextView;
 import java.text.Collator;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import kbd.words.PredictionTotals;
 
 import static android.view.WindowManager.LayoutParams.FLAG_SECURE;
@@ -23,6 +25,7 @@ final class PredictionInsights {
     private static final int CONTROL_HEIGHT_DP = 48;
     private static final float DISABLED_ALPHA = 0.45f;
     private static final AppChoice ALL_APPS = new AppChoice("", "All apps");
+    private static final PredictionTotals NO_PREDICTIONS = new PredictionTotals(0, 0, 0, 0, 0, 0, 0);
 
     private final Setup activity;
     private final Profile profile;
@@ -36,6 +39,8 @@ final class PredictionInsights {
     private Button choose;
     private Button clear;
     private TextView empty;
+    private TextView globalSavings;
+    private TextView appSavings;
     private AlertDialog dialog;
 
     PredictionInsights(Setup activity, Profile profile) {
@@ -56,8 +61,17 @@ final class PredictionInsights {
         TextView title = ui.label("Prediction insights", 28, Ui.TEXT);
         title.setAccessibilityHeading(true);
         ui.add(body, title, 18);
-        ui.add(body, ui.label("Compare early suggestions for words you type by hand and finish with Space.",
-            15, Ui.MUTED), 6);
+
+        TextView savingsTitle = ui.label("Estimated net keystrokes saved", 20, Ui.TEXT);
+        savingsTitle.setAccessibilityHeading(true);
+        ui.add(body, savingsTitle, 14);
+        globalSavings = ui.label("", 25, Ui.MINT);
+        globalSavings.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        ui.add(body, globalSavings, 2);
+        ui.add(body, ui.label("Completions and automatic spaces can save taps. Undo cancels the saving and costs two taps. Fixing the last word by hand costs the discarded taps and deletion gestures.",
+            14, Ui.MUTED), 4);
+        ui.add(body, ui.label("Kbd keeps this total on this device without typed text or app IDs. Incognito pauses counting.",
+            14, Ui.MUTED), 4);
 
         record = new Switch(activity);
         record.setText("Record prediction counts");
@@ -68,10 +82,10 @@ final class PredictionInsights {
             store.setEnabled(enabled);
             refresh();
         });
-        ui.add(body, record, 10);
-        ui.add(body, ui.label("This feature saves app IDs and counts on this device. It saves no typed text. Incognito pauses counting. Backups exclude these stats.",
+        ui.add(body, record, 14);
+        ui.add(body, ui.label("Compare early suggestions for words you type by hand and finish with Space. This also records net savings by app. Kbd saves app IDs and counts on this device and excludes these stats from backups.",
             14, Ui.MUTED), 2);
-        paused = ui.label("Recording is paused while Incognito is on.", 14, Ui.MINT);
+        paused = ui.label("Counting is paused while Incognito is on.", 14, Ui.MINT);
         ui.add(body, paused, 6);
 
         TextView filterLabel = ui.label("Results for", 17, Ui.TEXT);
@@ -82,10 +96,12 @@ final class PredictionInsights {
         choose.setEllipsize(TextUtils.TruncateAt.END);
         filterLabel.setLabelFor(choose.getId());
         ui.add(body, choose, 4);
+        appSavings = ui.label("", 16, Ui.MINT);
+        ui.add(body, appSavings, 8);
         empty = ui.label("", 15, Ui.MUTED);
         ui.add(body, empty, 8);
         ui.add(body, results.view(), 8);
-        clear = ui.button("Clear prediction counts", false, this::confirmClear);
+        clear = ui.button("Clear typing counts", false, this::confirmClear);
         ui.add(body, clear, 16);
 
         ScrollView page = new ScrollView(activity) {
@@ -107,9 +123,12 @@ final class PredictionInsights {
 
     private void refresh() {
         Map<String, PredictionTotals> saved = store.snapshot();
+        Map<String, Long> savings = store.savingsByApp();
+        long lifetime = store.savedKeystrokes();
+        globalSavings.setText(results.savings(lifetime) + " · All apps");
         boolean incognito = profile.incognito();
-        paused.setVisibility(incognito && record.isChecked() ? View.VISIBLE : View.GONE);
-        apps = appChoices(saved);
+        paused.setVisibility(incognito ? View.VISIBLE : View.GONE);
+        apps = appChoices(saved, savings);
         AppChoice selected = ALL_APPS;
         for (AppChoice app : apps) {
             if (app.id.equals(selectedId)) selected = app;
@@ -117,14 +136,18 @@ final class PredictionInsights {
         selectedId = selected.id;
         choose.setText(selected.label);
         enabled(choose, apps.size() > 1);
-        enabled(clear, !saved.isEmpty());
+        enabled(clear, !saved.isEmpty() || store.hasSavings());
+
+        Long appSaved = savings.get(selected.id);
+        appSavings.setVisibility(appSaved == null ? View.GONE : View.VISIBLE);
+        if (appSaved != null) appSavings.setText(results.savings(appSaved) + " estimated net keystrokes saved while recording");
 
         PredictionTotals counts;
         if (selected == ALL_APPS) {
-            counts = new PredictionTotals(0, 0, 0, 0, 0, 0, 0);
+            counts = NO_PREDICTIONS;
             for (PredictionTotals app : saved.values()) counts = counts.plus(app);
         } else {
-            counts = saved.get(selected.id);
+            counts = saved.getOrDefault(selected.id, NO_PREDICTIONS);
         }
         boolean hasResults = counts.words > 0;
         empty.setVisibility(hasResults ? View.GONE : View.VISIBLE);
@@ -138,12 +161,12 @@ final class PredictionInsights {
         return "Type normally in an app, then return here to see your results.";
     }
 
-    private List<AppChoice> appChoices(Map<String, PredictionTotals> saved) {
+    private List<AppChoice> appChoices(Map<String, PredictionTotals> saved, Map<String, Long> savings) {
         PackageManager packages = activity.getPackageManager();
         List<AppChoice> choices = new ArrayList<>();
-        for (Map.Entry<String, PredictionTotals> entry : saved.entrySet()) {
-            if (entry.getValue().words == 0) continue;
-            String id = entry.getKey();
+        Set<String> ids = new LinkedHashSet<>(saved.keySet());
+        ids.addAll(savings.keySet());
+        for (String id : ids) {
             String label = id;
             try {
                 String installed = packages.getApplicationLabel(packages.getApplicationInfo(id, 0)).toString().trim();
@@ -180,8 +203,8 @@ final class PredictionInsights {
 
     private void confirmClear() {
         showPrivate(new AlertDialog.Builder(activity)
-            .setTitle("Clear prediction counts?")
-            .setMessage("This deletes the prediction counts for every app.")
+            .setTitle("Clear typing counts?")
+            .setMessage("This clears the device’s keystroke savings and prediction counts for every app.")
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Clear counts", (confirmation, which) -> {
                 store.clear();

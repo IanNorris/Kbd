@@ -150,3 +150,33 @@ Once an app has local history, a candidate with fewer than three observations in
 [Prediction insights](../README.md#prediction-insights) estimates offer availability on the same manually typed words using a separate predictor loaded from the saved history at input view start. Space must succeed before a word can be sampled. The input thread tracks lengths and passes at most three recent eligible words and a target to a single background worker without a queue. Each offer is compared case-insensitively and counted at most once. A gain requires a personal centre match with no stock centre match. A loss reverses those roles.
 
 The unit of analysis is a sampled word. Accepting suggestions changes which words a user types manually, so counts cannot establish a causal speed improvement. The dashboard records no text, touch positions or timestamps. A change to the opt-in or a reset invalidates outstanding results. The oldest app is evicted when a 33rd app contributes a sample. Each app starts a fresh count after a million samples.
+
+## Text import, recurring typos and net keystrokes in 0.2.14
+
+[Import training text](../README.md#import-training-text) learns word frequencies, openings and up to three words of context. One newline keeps the current context. A blank or skipped line breaks it. The importer folds case, skips identifiers and rejects malformed files before applying any changes. The import shares the ordinary personal ranking weights and has its own storage budget. Later manual observations, including words committed from suggestions, stay in normal history when the user removes an import.
+
+[Personal typos](../README.md#personal-typos) tracks recent hand-typed words changed through Backspace or whole-word deletion. A confirmed Space after the corrected spelling records a qualifying pair. An undo, a suggestion, an unexpected context or moving the cursor interrupts the example. Kbd keeps up to 256 pairs with a maximum count of 10,000 each. A conflicting target suppresses the personal rule. Known words and saved prefixes retain their normal ranking. A matching ordinary automatic repair can still work on Space.
+
+### Repeat-error experiment
+
+[PersonalTypoBenchmark](../engine/cli/kbd/cli/PersonalTypoBenchmark.java) uses three internal edits per target, a missing letter, a doubled letter and a swap. It demonstrates each exact pair three times through the editor. Both comparisons use the same ordinary vocabulary history. The test supplies no touch positions. With the local mixed lexicon and Markov model, the centre slot gave these results.
+
+| Synthetic input | Rules disabled | Rules enabled |
+| --- | ---: | ---: |
+| Repeated errors on everyday and technical words | 70/72 | 71/72 |
+| Repeated errors on invented project names | 0/24 | 24/24 |
+| Correct spellings retained | 32/32 | 32/32 |
+
+This tests recall of rehearsed errors. It cannot estimate how often those errors recur in everyday typing, whether the intended target changes, or the effect on unseen mistakes.
+
+```sh
+mkdir -p build/typo-benchmark
+bash scripts/compile-engine.sh build/typo-benchmark
+java -cp build/typo-benchmark/classes kbd.cli.PersonalTypoBenchmark private/characters/mixed.kwd private/characters/mixed.kwm
+```
+
+### Net keystrokes
+
+The [savings estimator](../engine/src/kbd/words/KeystrokeSavings.java) compares confirmed edits against one tap per Unicode code point. A completion earns the number inserted less the prefix replaced and the tap taken. A pending automatic gap earns credit when used. An immediate undo cancels the original estimate and costs the original action and Backspace, for a net of −2. When retyping begins, the estimate charges the discarded manual taps and deletion gestures from the latest word. Deleting and retyping four letters with four individual Backspaces costs eight taps. A single hold to delete a four-letter word followed by retyping costs five.
+
+These are estimates. A change of mind can count as a typo. A cursor move or revision beyond the last word ends tracking. The device total is independent of the optional app breakdown and the sampled prediction comparison. Incognito and protected fields pause all three. The keystroke meter retains lengths and costs in memory and persists signed counts. The optional breakdown also saves app identifiers.

@@ -33,6 +33,7 @@ public final class Setup extends Activity {
     private Runnable pageBack;
     private VoiceSettings voiceSettings;
     private BackupPage backup;
+    private TextImportPage textImport;
 
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
@@ -77,10 +78,15 @@ public final class Setup extends Activity {
         requestExport("kbd-diagnostic.kbd", contents, true);
     }
 
-    private void requestExport(String filename, String contents, boolean diagnostic) {
-        privateExport = diagnostic;
+    void exportTypos(String contents) {
+        requestExport("kbd-typos.txt", contents, true);
+    }
+
+    private void requestExport(String filename, String contents, boolean sensitive) {
+        privateExport = sensitive;
         pendingExport = contents;
-        Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT).setType(ReplayProvider.MIME_TYPE)
+        Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .setType(filename.endsWith(".txt") ? "text/plain" : ReplayProvider.MIME_TYPE)
             .addCategory(Intent.CATEGORY_OPENABLE)
             .putExtra(Intent.EXTRA_TITLE, filename);
         try {
@@ -116,6 +122,7 @@ public final class Setup extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (textImport != null && textImport.result(request, result, data)) return;
         if (request != SAVE_REPLAY) {
             if (backup != null) backup.result(request, result, data);
             else Toast.makeText(this, "File selection interrupted. Please try again.", Toast.LENGTH_SHORT).show();
@@ -162,6 +169,7 @@ public final class Setup extends Activity {
 
     void home() {
         backup = null;
+        textImport = null;
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         LinearLayout body = ui.stack();
         int inset = ui.dp(22);
@@ -196,6 +204,11 @@ public final class Setup extends Activity {
         ui.add(body, setting("Adapt to typing speed", profile.adaptivePace(), profile::setAdaptivePace), 0);
         ui.add(body, ui.button("Typing speed", false, () -> new PaceDialog(this, profile).show()), 2);
         ui.add(body, ui.button("Personal dictionary", false, () -> new DictionaryPage(this, profile).show()), 8);
+        ui.add(body, ui.button("Import training text", false, () -> {
+            textImport = new TextImportPage(this, profile);
+            textImport.show();
+        }), 8);
+        ui.add(body, ui.button("Personal typos", false, () -> new TypoPage(this, profile).show()), 8);
         ui.add(body, setting("Incognito · pause local training", profile.incognito(), profile::setIncognito), 0);
         ui.add(body, setting("Learn line continuations", profile.learnLines(), profile::setLearnLines), 0);
         ui.add(body, ui.label("Type the same two lines three times in one app. Kbd can then offer"
@@ -262,7 +275,7 @@ public final class Setup extends Activity {
             }).show();
     }
 
-    private Switch setting(String name, boolean value, java.util.function.Consumer<Boolean> change) {
+    Switch setting(String name, boolean value, java.util.function.Consumer<Boolean> change) {
         Switch control = new Switch(this);
         control.setText(name);
         control.setTextSize(16);

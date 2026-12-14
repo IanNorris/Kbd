@@ -45,7 +45,7 @@ final class BackupPage {
         ui.add(body, ui.label("Save a copy", 19, Ui.MINT), 20);
         CheckBox settings = choice(body, "Keyboard settings");
         CheckBox training = choice(body, TRAINING);
-        ui.add(body, ui.label("Training includes dated layouts, learned touch maps, personal and app-specific predictions, learned line continuations, email addresses, domains and emoji favourites. Test recordings and validation replays stay separate.", 15, Ui.MUTED), 4);
+        ui.add(body, ui.label("Training includes dated layouts, learned touch maps, personal and app-specific predictions, imported word counts and phrases, personal typo pairs, learned line continuations, email addresses, domains and emoji favourites. Test recordings and validation replays stay separate.", 15, Ui.MUTED), 4);
         CheckBox protect = choice(body, "Protect with a password");
         ui.add(body, ui.label("Without a password, anyone with the file can read your data.", 15, Ui.MUTED), 4);
         ui.add(body, ui.button("Export backup", true, () -> {

@@ -22,8 +22,10 @@ public final class Predictor {
     // These tags are outside the base64 alphabet used by legacy app fields.
     private static final String SAVED_RECORD = "!word";
     private static final String REJECTION_RECORD = "!reject";
+    private static final String TRAINING_RECORD = "!training";
+    private static final String TYPO_RECORD = "!typo";
     private static final String PACE_RECORD = "!pace";
-    private static final int MAX_SHARED_ENTRIES = 3072;
+    static final int MAX_SHARED_ENTRIES = 3072;
     private static final int MAX_APP_ENTRIES = 768;
     private static final int MAX_APPS = 16;
     private static final int MAX_APP_ID_LENGTH = 160;
@@ -60,6 +62,9 @@ public final class Predictor {
     private static final LanguageModel BOUNDARY = seed("", LanguageSeed.BOUNDARY_SENTENCES);
     private static final LanguageModel[] BOUNDARY_SEEDS = {GENERAL, TECHNICAL, BOUNDARY};
 
+    private final PersonalTypos typos = new PersonalTypos();
+    private boolean personalTypos;
+    private LanguageModel imported = new LanguageModel(MAX_SHARED_ENTRIES);
     private final LanguageModel shared = new LanguageModel(MAX_SHARED_ENTRIES);
     private final Map<String, LanguageModel> apps = new LinkedHashMap<>(MAX_APPS, 0.75f, true);
     private final PersonalDictionary dictionary = new PersonalDictionary();
@@ -81,9 +86,9 @@ public final class Predictor {
         return dictionary.words();
     }
 
-    /** Returns the app IDs for the retained per-app word models. */
     public synchronized List<String> learnedWords() {
         Map<String, Integer> spellings = new HashMap<>(shared.terms(""));
+        imported.terms("").forEach((word, count) -> spellings.merge(word, count, Integer::sum));
         for (LanguageModel app : apps.values()) {
             app.terms("").forEach((word, count) -> spellings.merge(word, count, Integer::sum));
         }
@@ -115,12 +120,42 @@ public final class Predictor {
         String folded = WordText.fold(word);
         boolean changed = dictionary.remove(folded);
         changed |= rejections.forget(folded);
+        changed |= typos.forget(folded);
+        changed |= imported.forget(folded);
         changed |= lines.forget(folded);
         changed |= shared.forget(folded);
         for (LanguageModel app : apps.values()) changed |= app.forget(folded);
         apps.values().removeIf(app -> app.entries().isEmpty());
         return changed;
     }
+
+    public synchronized void replaceTraining(TextTraining training) {
+        // The same import may be previewed or applied to multiple independent predictors.
+        LanguageModel copy = new LanguageModel(MAX_SHARED_ENTRIES);
+        training.model().entries().forEach((context, terms) ->
+                terms.forEach((word, count) -> copy.set(context, word, count)));
+        imported = copy;
+    }
+
+    public synchronized boolean hasTraining() { return !imported.entries().isEmpty(); }
+
+    public synchronized void clearTraining() { imported = new LanguageModel(MAX_SHARED_ENTRIES); }
+
+    public synchronized void setPersonalTypos(boolean enabled) { personalTypos = enabled; }
+
+    synchronized void observeTypo(String original, String replacement) {
+        typos.record(original, replacement);
+    }
+
+    public synchronized int typoCount() { return typos.size(); }
+
+    public synchronized TypoReport typoReport() { return new TypoReport(typos); }
+
+    public synchronized boolean removeTypo(String original, String replacement) {
+        return typos.remove(original, replacement);
+    }
+
+    public synchronized void clearTypos() { typos.clear(); }
 
     public synchronized int rejectionCount() {
         return rejections.size();
@@ -193,17 +228,26 @@ public final class Predictor {
         return STOCK.containsKey(folded) || MessagingTerms.contains(folded) || lexicon.frequency(folded) > 0
                 || !Contractions.offer(folded).isEmpty()
                 || (personal && (dictionary.get(folded) != null
-                || shared.terms("").containsKey(word) || shared.terms("").containsKey(folded)));
+                || shared.terms("").containsKey(word) || shared.terms("").containsKey(folded)
+                || imported.terms("").containsKey(word) || imported.terms("").containsKey(folded)));
     }
 
     /** Returns a repair for an eligible tap token, or an empty string to keep the literal. */
     synchronized String boundaryRepair(String appId, boolean personal, String previous, String source,
                                        int spaceIndex, boolean shiftEdge) {
         if (source == null || !BoundaryRanking.plausible(source.length(), spaceIndex, shiftEdge)) return "";
-        if (personal && hasSavedPrefix(source)) return "";
+        if (personal && (hasSavedPrefix(source) || !personalRepair(source).isEmpty())) return "";
         BoundaryRanking ranking = new BoundaryRanking(lexicon, markov, STOCK, LOWERCASE_STOCK,
                 personal ? shared : null, personal ? apps.get(appId) : null, BOUNDARY_SEEDS);
         return ranking.repair(WordText.context(previous), source, spaceIndex, shiftEdge);
+    }
+
+    private String personalRepair(String prefix) {
+        if (!personalTypos || !WordText.ordinaryAsciiCase(prefix)) return "";
+        String correction = typos.correction(prefix);
+        // A correction of a valid word may be a change of mind. Keep those pairs for review only.
+        if (correction.isEmpty() || isKnownWord(prefix, true) || hasSavedPrefix(prefix)) return "";
+        return correction;
     }
 
     private Spelling initialRepair(String prefix, boolean personal, TouchWord touches) {
@@ -211,6 +255,15 @@ public final class Predictor {
         if (!personal || proposal == Spelling.NONE) return proposal;
         String folded = WordText.fold(prefix);
         boolean completion = dictionary.hasPrefix(folded);
+        if (imported.terms("").containsKey(folded)) return proposal.forLearnedWord();
+        if (!completion) {
+            for (String word : imported.terms("").keySet()) {
+                if (word.startsWith(folded)) {
+                    completion = true;
+                    break;
+                }
+            }
+        }
         for (String word : shared.terms("").keySet()) {
             String learned = WordText.fold(word);
             if (learned.equals(folded)) return proposal.forLearnedWord();
@@ -232,6 +285,7 @@ public final class Predictor {
         LanguageModel app = personal ? apps.get(appId) : null;
         if (personal) {
             addScores(candidates, shared, context, folded, PERSONAL_WEIGHTS, Evidence.SHARED);
+            if (hasTraining()) addScores(candidates, imported, context, folded, PERSONAL_WEIGHTS, Evidence.SHARED);
             if (app != null) {
                 addScores(candidates, app, context, folded, APP_WEIGHTS, Evidence.APP);
             }
@@ -247,6 +301,13 @@ public final class Predictor {
         boolean exactSaved = personal && dictionary.get(folded) != null;
         Spelling repair = dismissed || exactSaved || prefix.isEmpty() ? Spelling.NONE
                 : rankRepair(prefix, folded, candidates, touches, next, context, personal, app);
+        if (personal && !dismissed && !exactSaved && !prefix.isEmpty()) {
+            String correction = personalRepair(prefix);
+            // Don't demote a matching, independently justified Space correction to tap-only.
+            if (!correction.isEmpty() && (!correction.equals(repair.word) || repair.literalFirst)) {
+                repair = new Spelling(correction, false, false, "");
+            }
+        }
         boolean rejected = personal && !repair.word.isEmpty() && rejections.tapOnly(prefix, repair.word);
         if (rejected) repair = new Spelling(repair.word, false, true, repair.alternative);
         return arrange(candidates, repair, previous, prefix, dismissed, personal, exactSaved || rejected, context, app);
@@ -256,7 +317,8 @@ public final class Predictor {
                                 TouchWord touches, NextWords next, List<String> context,
                                 boolean personal, LanguageModel app) {
         Spelling primary = initialRepair(prefix, personal, touches);
-        if (personal && primary.literalFirst && shared.terms("").containsKey(folded)) return primary;
+        if (personal && primary.literalFirst && (shared.terms("").containsKey(folded)
+                || imported.terms("").containsKey(folded))) return primary;
         if (!WordText.ordinaryAsciiCase(prefix) || primary.literalFirst || primary.word.contains("'")
                 || LanguageSeed.CORRECTIONS.containsKey(folded) || candidates.containsKey(folded)
                 || lexicon.frequency(folded) > 0 || MessagingTerms.contains(folded)) {
@@ -282,6 +344,7 @@ public final class Predictor {
         next.score("", (word, score) -> scores.put(word, score));
         if (personal) {
             addContinuations(scores, context, shared, PERSONAL_WEIGHTS);
+            if (hasTraining()) addContinuations(scores, context, imported, PERSONAL_WEIGHTS);
             if (app != null) addContinuations(scores, context, app, APP_WEIGHTS);
         }
         return scores;
@@ -367,7 +430,10 @@ public final class Predictor {
     public synchronized String encode() {
         StringBuilder output = new StringBuilder(FORMAT).append('\n');
         encodeModel(output, "", shared);
-        apps.forEach((appId, model) -> encodeModel(output, appId, model));
+        apps.forEach((appId, model) -> encodeModel(output, base64(appId), model));
+        encodeModel(output, TRAINING_RECORD, imported);
+        typos.forEach((original, replacement, count) ->
+                appendRecord(output, TYPO_RECORD, base64(original), replacement, count));
         for (String word : dictionary.words()) appendRecord(output, SAVED_RECORD, "", word, 1);
         rejections.forEach((original, correction, count) ->
                 appendRecord(output, REJECTION_RECORD, base64(original), correction, count));
@@ -436,6 +502,8 @@ public final class Predictor {
                     return appOffer;
                 }
             }
+            String fromFile = confident(imported.terms(key));
+            if (!fromFile.isEmpty()) return fromFile;
         }
         return "";
     }
@@ -565,8 +633,7 @@ public final class Predictor {
         }
     }
 
-    private static void encodeModel(StringBuilder output, String appId, LanguageModel model) {
-        String app = base64(appId);
+    private static void encodeModel(StringBuilder output, String app, LanguageModel model) {
         model.entries().forEach((context, terms) -> {
             String key = base64(context);
             terms.forEach((word, count) -> appendRecord(output, app, key, word, count));
@@ -609,11 +676,18 @@ public final class Predictor {
                 rejections.restore(unbase64(parts[1]), word, count);
                 return;
             }
-            String app = unbase64(parts[0]);
+            if (TYPO_RECORD.equals(parts[0])) {
+                typos.restore(unbase64(parts[1]), word, count);
+                return;
+            }
+            boolean training = TRAINING_RECORD.equals(parts[0]);
+            String app = training ? "" : unbase64(parts[0]);
             String context = unbase64(parts[1]);
+            if (training && !WordText.fold(word).equals(word)) return;
             if ((app.isEmpty() || validApp(app)) && WordText.learnable(word)
                     && validContext(context) && count > 0 && count <= LanguageModel.MAXIMUM_COUNT) {
-                (app.isEmpty() ? shared : modelFor(app)).set(context, word, count);
+                LanguageModel target = training ? imported : app.isEmpty() ? shared : modelFor(app);
+                target.set(context, word, count);
             }
         } catch (IllegalArgumentException ignored) {
             // A damaged line should leave the rest of the local model usable.

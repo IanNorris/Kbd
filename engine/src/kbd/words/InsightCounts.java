@@ -9,7 +9,7 @@ public final class InsightCounts {
     static final int MAX_APPS = 32;
     static final int MAX_WORDS_PER_APP = 1_000_000;
     private static final String FORMAT = "kbd-insights-1\n";
-    private static final int MAX_PACKAGE_LENGTH = 255;
+    static final int MAX_PACKAGE_LENGTH = 255;
     private static final int COUNT_FIELDS = 7;
     private static final int COUNT_FIELD_WIDTH = Integer.toString(MAX_WORDS_PER_APP).length();
     private static final int MAX_ROW_LENGTH = MAX_PACKAGE_LENGTH + COUNT_FIELDS * (COUNT_FIELD_WIDTH + 1) + 1;
@@ -63,7 +63,7 @@ public final class InsightCounts {
         }
     }
 
-    private static boolean validApp(String appId) {
+    static boolean validApp(String appId) {
         return appId != null && !appId.isEmpty() && appId.length() <= MAX_PACKAGE_LENGTH
             && PACKAGE_ID.matcher(appId).matches();
     }

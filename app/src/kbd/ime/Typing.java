@@ -9,12 +9,14 @@ import android.view.inputmethod.InputConnection;
 import java.util.ArrayDeque;
 import java.util.Locale;
 import kbd.app.DiagnosticRecording;
+import kbd.app.InsightStore;
 import kbd.app.TypingSession;
 import kbd.spatial.SpatialModel;
 import kbd.words.AddressBook;
 import kbd.words.AddressRecorder;
 import kbd.words.Edit;
 import kbd.words.Editor;
+import kbd.words.KeystrokeSavings;
 import kbd.words.Predictor;
 
 public final class Typing {
@@ -41,6 +43,8 @@ public final class Typing {
     private final boolean prose;
     private AddressRecorder addresses;
     private final boolean personalHistory;
+    private InsightStore.SavingsSession savingsSession;
+    private KeystrokeSavings savings;
     private final ArrayDeque<Integer> expectedSelections = new ArrayDeque<>();
     private boolean capsLock;
     private Boolean shiftOverride;
@@ -122,9 +126,30 @@ public final class Typing {
         editor.setPredictionObserver(null);
     }
 
+    void beginSavings(InsightStore store) {
+        endSavings();
+        if (personalHistory && prose && info != null) {
+            savingsSession = store.beginSavings(info.packageName);
+            if (savingsSession != null) savings = new KeystrokeSavings();
+        }
+    }
+
+    void endSavings() {
+        if (savingsSession != null) savingsSession.end();
+        savingsSession = null;
+        savings = null;
+    }
+
     void setLearnLines(boolean enabled) {
         boolean multiline = info != null && (info.inputType & InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0;
         editor.setLearnLines(enabled && personalHistory && prose && multiline);
+    }
+
+    // Read-only trials can show the rules. The Editor still gates access to personal history.
+    boolean allowsTypoSuggestions() { return !address && !literal; }
+
+    void setLearnTypos(boolean enabled) {
+        editor.setLearnTypos(enabled && personalHistory && prose);
     }
 
     public void setAdaptivePace(boolean enabled) {
@@ -144,6 +169,7 @@ public final class Typing {
     public void toggleLiteral() {
         if (!canToggleLiteral()) return;
         if (addresses != null) addresses.reset();
+        resetSavingsContext();
         editor.setLiteralWord(!literalWord());
         shiftOverride = null;
         lastShift = 0;
@@ -194,11 +220,14 @@ public final class Typing {
             directBackspace();
             return;
         }
-        apply(before, editor.deleteWord(before));
+        KeystrokeSavings meter = savingsFor(before);
+        Edit edit = editor.deleteWord(before);
+        if (apply(before, edit) && meter != null) meter.deleteWord(before, edit);
     }
 
     public void finishDelete() {
         editor.finishDelete();
+        if (savings != null) savings.finishDelete();
     }
 
     public void redo() {
@@ -210,6 +239,7 @@ public final class Typing {
             reset();
             return;
         }
+        resetSavingsContext();
         apply(before, editor.redo(before));
     }
 
@@ -244,8 +274,10 @@ public final class Typing {
         if (literal || selected()) return 0;
         String before = textBeforeCursor();
         if (before == null) return 0;
+        KeystrokeSavings meter = savingsFor(before);
         Edit edit = editor.accept(before, index);
         boolean committed = apply(before, edit);
+        if (committed && meter != null) savingsSession.record(meter.accept(before, edit));
         shiftOverride = null;
         lastShift = 0;
         return committed ? edit.completionSteps(before) : 0;
@@ -253,6 +285,7 @@ public final class Typing {
 
     public void reset() {
         editor.reset();
+        resetSavingsContext();
         if (addresses != null) addresses.reset();
         expectedSelections.clear();
         DiagnosticRecording recording = test == null ? null : test.recording();
@@ -270,6 +303,7 @@ public final class Typing {
     void dictate(String transcript) {
         if (!canDictate()) return;
         if (addresses != null) addresses.reset();
+        resetSavingsContext();
         String before = textBeforeCursor();
         if (before == null || literal) {
             directCommit(transcript);
@@ -323,10 +357,15 @@ public final class Typing {
         }
         // Avoid a second InputConnection round trip on ordinary letter taps.
         boolean protectedWord = literalWord();
+        KeystrokeSavings meter = savingsFor(before);
         boolean separator = !protectedWord && !literal && !address
             && Editor.isSpacingPunctuation(text) && whitespaceAfterCursor();
         Edit edit = editor.type(before, text, map, x, y, separator, tapTimeMs);
-        apply(before, edit, !protectedWord, !protectedWord && tapTimeMs != Editor.UNTIMED);
+        boolean committed = apply(before, edit, !protectedWord, !protectedWord && tapTimeMs != Editor.UNTIMED);
+        // A Space tap can explicitly pay for an already-present gap without changing the field.
+        if (meter != null && (committed || (edit.remove == 0 && edit.insert.isEmpty() && " ".equals(text)))) {
+            savingsSession.record(meter.type(before, edit, text));
+        }
     }
 
     private boolean whitespaceAfterCursor() {
@@ -346,7 +385,19 @@ public final class Typing {
             directBackspace();
             return;
         }
-        apply(before, editor.backspace(before));
+        KeystrokeSavings meter = savingsFor(before);
+        Edit edit = editor.backspace(before);
+        if (apply(before, edit) && meter != null) savingsSession.record(meter.backspace(before, edit));
+    }
+
+    private KeystrokeSavings savingsFor(String before) {
+        if (savings == null || literalWord()) return null;
+        if (!editor.followsEdit(before)) savings.resetContext();
+        return savings;
+    }
+
+    private void resetSavingsContext() {
+        if (savings != null) savings.resetContext();
     }
 
     private void directBackspace() {
@@ -462,7 +513,10 @@ public final class Typing {
             shiftOverride = !shifted();
             if (shiftOverride && !literal && !literalWord() && !selected()) {
                 String before = textBeforeCursor();
-                if (before != null) editor.shiftBoundary(before);
+                if (before != null) {
+                    savingsFor(before);
+                    editor.shiftBoundary(before);
+                }
             }
             lastShift = now;
         }

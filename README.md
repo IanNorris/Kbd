@@ -31,11 +31,15 @@ Open **Free typing test**, check that Kbd is connected and type whatever you lik
 
 ### Prediction insights
 
+**Estimated net keystrokes saved** is counted during eligible everyday typing. A confirmed suggestion counts the characters it inserts minus the characters it replaces and one tap. Automatic spaces count when used. Undoing a suggestion or correction removes its earlier estimate and charges the two actions. Deleting and retyping the most recent hand-typed word charges the discarded taps and the deletion gestures. A held Backspace is one gesture. A negative total means Kbd observed more extra taps than saved taps.
+
+The device-wide savings total does not store typed text or app IDs. It pauses in Incognito and skips password and address fields, literal input, tests, dictation, and fields that prohibit learning. **Clear typing counts** erases the savings and comparison counts without changing the keyboard’s learning.
+
 Open **Prediction insights** and enable **Record prediction counts**. Type normally in your apps, then come back and choose **All apps** or an individual app. Kbd shows the share of sampled words that each model could offer in the centre and anywhere on the strip. The centre card counts words that personalisation gained and lost compared with stock. A few words can swing a small sample.
 
-Both models try the same words from zero to three correct letters, stopping before the last letter. Kbd compares built-in predictions with the personal history saved when the keyboard opened. It samples uninterrupted English letter taps followed by Space, using up to three preceding manually typed words. It skips accepted completions, automatic corrections and words edited mid-entry. The result estimates early offers. Measuring time or taps saved would require a different test.
+Both models try the same words from zero to three correct letters, stopping before the last letter. Kbd compares built-in predictions with the personal history saved when the keyboard opened. It samples uninterrupted English letter taps followed by Space, using up to three preceding manually typed words. It skips accepted completions, automatic corrections and words edited mid-entry.
 
-Counting starts off and pauses in Incognito. It skips password and address fields, literal words, practice, tests and apps that prohibit learning. The comparison runs locally in the background and skips samples when busy. The dashboard saves only app identifiers and counts for the 32 most recently sampled apps, outside backups. Turning it off keeps existing results. **Clear prediction counts** erases all dashboard totals without changing the keyboard's learning.
+Prediction comparison and recording savings by app start off and pause in Incognito. The comparison runs locally in the background and skips samples when busy. Kbd saves app identifiers and counts for up to 32 recent apps per measure, outside backups. Turning recording off keeps existing results.
 
 ### Diagnostic test
 
@@ -96,6 +100,32 @@ Kbd learns two adjacent short lines at a time. Each can contain up to four words
 
 This feature starts off. When enabled, Kbd stores short follow-up lines locally from the first observation. Training backups can contain them. Turning it off pauses use and learning. **Clear learned lines** removes the device's stored continuations. Existing backup files remain unchanged.
 
+### Import training text
+
+Choose **Import training text** and select a local UTF-8 `.txt` file containing your own messages, one per line. Leave a blank line between unrelated conversations. For example,
+
+```text
+On my way
+See you in ten
+
+Build is green
+Ready for review
+```
+
+Kbd can learn that “way” leads into “See”. The blank line prevents it learning that “ten” leads into “Build”. Remove timestamps, sender names, quoted messages and secrets yourself. The importer skips lines that resemble credentials, links, addresses or long numbers, but it can miss sensitive text.
+
+Check the counts, then choose **Apply training**. Kbd retains word and sequence counts in one shared, replaceable import. Suggestions and training backups can reveal these words. **Remove imported training** keeps the vocabulary learned through typing. To combine multiple sources, put them in one file with a blank line between sources.
+
+Files can contain up to 16 MiB, 250,000 usable words and 16,384 UTF-16 units per line. The model retains up to 3,072 words and 3,072 openings or transitions. Older entries can be evicted, so put recent material last.
+
+### Personal typos
+
+Open **Personal typos** and enable **Learn personal typos**. When you fix the last word manually and press Space, Kbd can save the two spellings and a count. After three consistent examples it can offer the replacement in the centre. One conflicting replacement suspends that rule. A personal rule alone never triggers automatic replacement on Space.
+
+Kbd looks for a neighbouring key, swapped letters or a single added or missing letter in ordinary English spellings. For example, type `ambeint`, delete `eint`, type `ient` and press Space. Changes of mind can look like corrections. Use **Forget** to remove a pair, or **Clear all pairs** to start again. Switching learning off keeps the pairs and disables their suggestions.
+
+**Export typo pairs** saves a tab-separated plain-text file with the two spellings and frequency for each pair. Review all rows first. Only share it with people you trust. The export excludes app names, timestamps and surrounding messages.
+
 ### Personal dictionary and literal typing
 
 In **Personal dictionary**, choose **Add a word** to save a spelling like `iOS`, `D’Arcy` or `GetWithIt`. Enter one word of up to 32 characters using letters and internal apostrophes. Saved completions keep their casing. Space leaves an exact spelling alone. Search across saved and learned words. Tap a saved word to edit or forget it, or a learned word to forget it. Forgetting removes its personal history across apps, including phrases and correction feedback for that word. The stock dictionary can still suggest common words.
@@ -135,9 +165,9 @@ You can pause for hours, switch apps or hide the keyboard and pick up on the nex
 
 ### Backup and restore
 
-In **Backup and restore**, choose settings, training or both. Training includes layout history, touch refinements, saved and learned words, typing speed, correction feedback, phrases, app-specific predictions, address history and emoji favourites. **Export backup** uses Android’s file picker. Password protection starts enabled. Save the password somewhere safe. Kbd cannot recover it. Anyone with an unencrypted file can read it.
+In **Backup and restore**, choose settings, training or both. Training includes layout history, touch refinements, saved and learned words, typing speed, correction feedback, personal typo pairs, imported word and sequence counts, phrases, app-specific predictions, address history and emoji favourites. **Export backup** uses Android’s file picker. Password protection starts enabled. Save the password somewhere safe. Kbd cannot recover it. Anyone with an unencrypted file can read it.
 
-Choose **Open backup** and enter the password if prompted. Review the sections and saved layout count, then select **Replace** to overwrite just those sections. Export a copy first if you want to keep your current data. Replacing training removes the validation replays for the old layouts. Export any replays you want separately. Backups exclude replays, diagnostic recordings and typing tests. See the [format and restore checks](design/backup.md).
+Choose **Open backup** and enter the password if prompted. Review the sections and saved layout count, then select **Replace** to overwrite just those sections. Export a copy first if you want to keep your current data. Replacing training removes the validation replays for the old layouts. Export any replays you want separately. Backups exclude prediction and keystroke counts, replays, diagnostic recordings and typing tests. See the [format and restore checks](design/backup.md).
 
 ### On-device voice typing
 
@@ -173,6 +203,6 @@ The [character model experiment](design/characters.md) trains small English, tec
 
 This is a portrait-first test build. It uses one English wide-Space preset, a variable-order word predictor, a spelling table and optional local letter probabilities and word frequencies. The validation phrases compare recognition on the same taps. They cannot establish whether visibly moving key labels changes typing behaviour. Test different layouts in separate live rounds.
 
-The [design](DESIGN.md) describes the broader product. Full layout editing, swipe-to-select deletion, custom language packs, personal corpus imports, long snippets, automatic missing-space reconstruction, scheduled encrypted backups and a Linux input method remain future work. Inline Android autofill is implemented and needs device testing with Proton Pass.
+The [design](DESIGN.md) describes the broader product. Full layout editing, swipe-to-select deletion, custom language packs, long snippets, automatic missing-space reconstruction, scheduled encrypted backups and a Linux input method remain future work. Inline Android autofill is implemented and needs device testing with Proton Pass.
 
 See the [code map](CODEMAP.md) and [device test scenarios](design/prototype-checks.md). Original code is under the [MIT licence](LICENSE). AndroidX and the Unicode data retain their own [licences and notices](THIRD_PARTY_NOTICES.txt).

@@ -7,6 +7,7 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InlineSuggestionsRequest;
 import android.view.inputmethod.InlineSuggestionsResponse;
 import kbd.app.DiagnosticRecording;
+import kbd.app.InsightStore;
 import kbd.app.PracticeSession;
 import kbd.app.TypingSession;
 import kbd.app.Profile;
@@ -28,6 +29,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     private static final MelodySession MUSIC = new MelodySession();
     private Profile profile;
     private InsightSampler insights;
+    private InsightStore savings;
     private Predictor predictor;
     private Typing typing;
     private VoiceInput voice;
@@ -51,6 +53,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         super.onCreate();
         profile = new Profile(this);
         insights = new InsightSampler(this, profile);
+        savings = new InsightStore(this);
         voice = new VoiceInput(this, this::render, this::dictate);
         loadHistory();
     }
@@ -119,7 +122,14 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         render();
     }
 
+    private void endMeasurements() {
+        if (typing == null) return;
+        typing.endInsights();
+        typing.endSavings();
+    }
+
     @Override public void onStartInput(EditorInfo info, boolean restarting) {
+        endMeasurements();
         voice.cancel();
         if (generation != profile.generation()) {
             // A restore or a dictionary edit supersedes this editor's cached vocabulary.
@@ -163,6 +173,9 @@ public final class KeyboardService extends InputMethodService implements Keyboar
 
     private void updateTypingSettings() {
         if (typing == null) return;
+        boolean typos = profile.learnTypos() && !profile.incognito() && typing.allowsTypoSuggestions();
+        predictor.setPersonalTypos(typos);
+        typing.setLearnTypos(typos);
         typing.setAutoCorrect(profile.autoCorrect());
         typing.setLearnLines(profile.learnLines() && !profile.incognito());
         typing.setAdaptivePace(profile.adaptivePace() && !profile.incognito());
@@ -197,7 +210,10 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         voice.cancel();
         interruptPace();
         super.onStartInputView(info, restarting);
-        if (typing != null) typing.beginInsights(insights);
+        if (typing != null) {
+            typing.beginInsights(insights);
+            typing.beginSavings(savings);
+        }
         if (addresses == null || profile.incognito() || !profile.rememberAddresses()
                 || !profile.addressHistory().equals(loadedAddresses)) refreshAddressBook();
         connectSession(true);
@@ -205,7 +221,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     }
 
     @Override public void onFinishInputView(boolean finishingInput) {
-        if (typing != null) typing.endInsights();
+        endMeasurements();
         voice.cancel();
         interruptPace();
         connectSession(false);
@@ -217,6 +233,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     }
 
     @Override public void onFinishInput() {
+        endMeasurements();
         voice.cancel();
         finishHistory();
         connectSession(false);
@@ -258,6 +275,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     }
 
     @Override public void onDestroy() {
+        endMeasurements();
         voice.cancel();
         if (board != null) board.disableKeySounds();
         finishHistory();

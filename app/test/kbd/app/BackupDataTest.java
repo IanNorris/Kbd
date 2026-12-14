@@ -1,5 +1,7 @@
 package kbd.app;
 
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import kbd.backup.BackupFile;
@@ -10,6 +12,7 @@ import kbd.spatial.SpatialModel;
 import kbd.words.AddressBook;
 import kbd.words.Editor;
 import kbd.words.Predictor;
+import kbd.words.TextTraining;
 import static kbd.app.BackupData.*;
 
 public final class BackupDataTest {
@@ -23,6 +26,7 @@ public final class BackupDataTest {
         assert settings.get(AUTO).equals(true);
         assert settings.get(ADAPTIVE_PACE).equals(false);
         assert settings.get(LEARN_LINES).equals(true);
+        assert settings.get(LEARN_TYPOS).equals(true);
         assert settings.get(CLASSIC_SELECTION).equals(source.get(CLASSIC_SELECTION));
         assert settings.get(TONE_VOLUME).equals(source.get(TONE_VOLUME));
         assert settings.get(HOLD_DELAY).equals(source.get(HOLD_DELAY));
@@ -34,6 +38,7 @@ public final class BackupDataTest {
         assert !training.containsKey(SOFT_PIANO);
         assert !training.containsKey(ADAPTIVE_PACE);
         assert !training.containsKey(LEARN_LINES);
+        assert !training.containsKey(LEARN_TYPOS);
         assert !training.containsKey("test1") && !training.containsKey("unknown");
         assert !training.containsKey("restore-generation");
         assert training.get("adjusted1").equals(source.get("adjusted1"));
@@ -47,6 +52,12 @@ public final class BackupDataTest {
         assert select(decoded, true, false).equals(settings);
         assert select(decoded, false, true).equals(training);
         Predictor restored = Predictor.decode((String) decoded.get(MODEL));
+        assert restored.hasTraining();
+        assert restored.learnedWords().contains("moonbeam");
+        assert restored.typoReport().export().contains("ambeint\tambient\t1");
+        restored.clearTraining();
+        assert !restored.learnedWords().contains("moonbeam");
+        assert restored.typoCount() == 1;
         assert restored.encode().contains("!line\t");
         assert restored.savedWords().contains("GetWithIt");
         assert restored.rejectionCount() == 1;
@@ -69,6 +80,7 @@ public final class BackupDataTest {
         legacy.remove(SOFT_PIANO);
         legacy.remove(ADAPTIVE_PACE);
         legacy.remove(LEARN_LINES);
+        legacy.remove(LEARN_TYPOS);
         legacy.remove(HOLD_DELAY);
         migrated = validate(legacy);
         assert migrated.get(CLASSIC_SELECTION).equals(ClassicMelodies.DEFAULT_SELECTION);
@@ -76,12 +88,14 @@ public final class BackupDataTest {
         assert migrated.get(SOFT_PIANO).equals(true);
         assert migrated.get(ADAPTIVE_PACE).equals(true);
         assert migrated.get(LEARN_LINES).equals(false);
+        assert migrated.get(LEARN_TYPOS).equals(false);
         assert migrated.get(HOLD_DELAY).equals(HoldDelay.DEVICE_DEFAULT_MS);
         assert !legacy.containsKey(CLASSIC_SELECTION);
         assert !legacy.containsKey(TONE_VOLUME);
         assert !legacy.containsKey(SOFT_PIANO);
         assert !legacy.containsKey(ADAPTIVE_PACE);
         assert !legacy.containsKey(LEARN_LINES);
+        assert !legacy.containsKey(LEARN_TYPOS);
         assert !legacy.containsKey(HOLD_DELAY);
         assert select(migrated, false, true).equals(training);
         Map<String, Object> beforeToneControls = new HashMap<>(settings);
@@ -98,6 +112,7 @@ public final class BackupDataTest {
         assert defaults.get(SOFT_PIANO).equals(true);
         assert defaults.get(ADAPTIVE_PACE).equals(true);
         assert defaults.get(LEARN_LINES).equals(false);
+        assert defaults.get(LEARN_TYPOS).equals(false);
         assert defaults.get(HOLD_DELAY).equals(HoldDelay.DEVICE_DEFAULT_MS);
         for (int delay : new int[]{HoldDelay.DEVICE_DEFAULT_MS, HoldDelay.MIN_MS, HoldDelay.MAX_MS}) {
             Map<String, Object> timed = new HashMap<>(settings);
@@ -131,6 +146,7 @@ public final class BackupDataTest {
         reject(training, SOFT_PIANO, true);
         reject(training, ADAPTIVE_PACE, true);
         reject(training, LEARN_LINES, true);
+        reject(training, LEARN_TYPOS, true);
         reject(settings, CLASSICS, "true");
         reject(settings, CLASSIC_SELECTION, 0);
         reject(settings, CLASSIC_SELECTION, -1);
@@ -148,7 +164,9 @@ public final class BackupDataTest {
         reject(settings, SOFT_PIANO, "true");
         reject(settings, ADAPTIVE_PACE, "true");
         reject(settings, LEARN_LINES, "true");
+        reject(settings, LEARN_TYPOS, "true");
         reject(settings, LEARN_LINES, 1);
+        reject(settings, LEARN_TYPOS, 1);
         reject(settings, KEY_HAPTICS, null);
         reject(legacy, KEY_HAPTICS, null);
         removeRevisions(source, source::remove);
@@ -157,7 +175,7 @@ public final class BackupDataTest {
         validate(select(new HashMap<>(), true, true));
     }
 
-    private static Map<String, Object> example() {
+    private static Map<String, Object> example() throws Exception {
         Map<String, Object> source = new HashMap<>();
         source.put(INCOGNITO, true);
         source.put(CLASSIC_SELECTION, ClassicMelodies.bit(0) | ClassicMelodies.bit(ClassicMelodies.count() - 1));
@@ -166,6 +184,7 @@ public final class BackupDataTest {
         source.put(SOFT_PIANO, false);
         source.put(ADAPTIVE_PACE, false);
         source.put(LEARN_LINES, true);
+        source.put(LEARN_TYPOS, true);
         source.put(CURRENT, 1);
         source.put(COUNT, 1);
         source.put("row1", DEFAULT_ROW);
@@ -199,9 +218,23 @@ public final class BackupDataTest {
         signOff.confirmEdit(signOff.type("Cheers,", "\n"));
         signOff.confirmEdit(signOff.type("Cheers,\n", "Ava"));
         signOff.finishLines();
+        model.replaceTraining(TextTraining.read(new ByteArrayInputStream(
+                "lunar\nmoonbeam".getBytes(StandardCharsets.UTF_8))));
+        Editor repair = new Editor(model, "chat", false, true);
+        repair.setLearnTypos(true);
+        enter(repair, "ambeint");
+        repair.confirmEdit(repair.deleteWord("ambeint"));
+        repair.finishDelete();
+        enter(repair, "ambient ");
         String pace = "!pace\t" + Predictor.PACE_WARMUP_WORDS + "\t160000\n";
         source.put(MODEL, Predictor.decode(model.encode() + pace).encode());
         return source;
+    }
+
+    private static void enter(Editor editor, String text) {
+        for (int index = 0; index < text.length(); index++) {
+            editor.confirmEdit(editor.type(text.substring(0, index), text.substring(index, index + 1)));
+        }
     }
 
     private static void reject(Map<String, Object> source, String key, Object value) {

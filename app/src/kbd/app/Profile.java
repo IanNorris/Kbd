@@ -121,6 +121,7 @@ public final class Profile {
     public boolean autoCorrect() { return store.getBoolean(AUTO, true); }
     public boolean adaptivePace() { return store.getBoolean(ADAPTIVE_PACE, true); }
     public boolean learnLines() { return store.getBoolean(LEARN_LINES, false); }
+    public boolean learnTypos() { return store.getBoolean(LEARN_TYPOS, false); }
     public boolean incognito() { return store.getBoolean(INCOGNITO, false); }
 
     public void setDiagnostic(boolean enabled) { store.edit().putBoolean(DIAGNOSTIC, enabled).apply(); }
@@ -130,6 +131,7 @@ public final class Profile {
     public void setAutoCorrect(boolean enabled) { store.edit().putBoolean(AUTO, enabled).apply(); }
     void setAdaptivePace(boolean enabled) { store.edit().putBoolean(ADAPTIVE_PACE, enabled).apply(); }
     void setLearnLines(boolean enabled) { store.edit().putBoolean(LEARN_LINES, enabled).apply(); }
+    void setLearnTypos(boolean enabled) { store.edit().putBoolean(LEARN_TYPOS, enabled).apply(); }
     public void setIncognito(boolean enabled) { store.edit().putBoolean(INCOGNITO, enabled).apply(); }
 
     public SpatialModel model() {

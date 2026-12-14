@@ -29,6 +29,10 @@ final class PredictionInsightResults {
 
     View view() { return panel; }
 
+    String savings(long saved) {
+        return (saved > 0 ? "+" : "") + number.format(saved);
+    }
+
     void show(PredictionTotals counts) {
         panel.removeAllViews();
         panel.setVisibility(counts.words == 0 ? View.GONE : View.VISIBLE);

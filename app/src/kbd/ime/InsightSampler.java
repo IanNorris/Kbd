@@ -59,6 +59,7 @@ final class InsightSampler {
             try {
                 if (snapshot == null) {
                     snapshot = Predictor.decode(history);
+                    snapshot.setPersonalTypos(profile.learnTypos());
                     history = null;
                 }
                 if (!LanguageAssets.installCached(snapshot)) return;
