@@ -27,6 +27,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     // The IME may rebuild its service and view while this process is still running.
     private static final MelodySession MUSIC = new MelodySession();
     private Profile profile;
+    private InsightSampler insights;
     private Predictor predictor;
     private Typing typing;
     private VoiceInput voice;
@@ -49,6 +50,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     @Override public void onCreate() {
         super.onCreate();
         profile = new Profile(this);
+        insights = new InsightSampler(this, profile);
         voice = new VoiceInput(this, this::render, this::dictate);
         loadHistory();
     }
@@ -195,6 +197,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         voice.cancel();
         interruptPace();
         super.onStartInputView(info, restarting);
+        if (typing != null) typing.beginInsights(insights);
         if (addresses == null || profile.incognito() || !profile.rememberAddresses()
                 || !profile.addressHistory().equals(loadedAddresses)) refreshAddressBook();
         connectSession(true);
@@ -202,6 +205,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
     }
 
     @Override public void onFinishInputView(boolean finishingInput) {
+        if (typing != null) typing.endInsights();
         voice.cancel();
         interruptPace();
         connectSession(false);
@@ -258,6 +262,7 @@ public final class KeyboardService extends InputMethodService implements Keyboar
         if (board != null) board.disableKeySounds();
         finishHistory();
         persist();
+        insights.close();
         super.onDestroy();
     }
 

@@ -29,6 +29,14 @@ Open **Free typing test**, check that Kbd is connected and type whatever you lik
 - **Kept for slower typing** counts Space commits where pace prevented an otherwise automatic correction. These count towards total words and appear in the export as `paceProtected`.
 - Tapped spelling fixes, explicit choices to keep the original, centre taps, suggestion undos and ordinary Backspaces are listed separately. Later edits cannot reliably identify an incorrect change. With no target sentence, the test measures behaviour and cannot determine typing accuracy.
 
+### Prediction insights
+
+Open **Prediction insights** and enable **Record prediction counts**. Type normally in your apps, then come back and choose **All apps** or an individual app. Kbd shows the share of sampled words that each model could offer in the centre and anywhere on the strip. The centre card counts words that personalisation gained and lost compared with stock. A few words can swing a small sample.
+
+Both models try the same words from zero to three correct letters, stopping before the last letter. Kbd compares built-in predictions with the personal history saved when the keyboard opened. It samples uninterrupted English letter taps followed by Space, using up to three preceding manually typed words. It skips accepted completions, automatic corrections and words edited mid-entry. The result estimates early offers. Measuring time or taps saved would require a different test.
+
+Counting starts off and pauses in Incognito. It skips password and address fields, literal words, practice, tests and apps that prohibit learning. The comparison runs locally in the background and skips samples when busy. The dashboard saves only app identifiers and counts for the 32 most recently sampled apps, outside backups. Turning it off keeps existing results. **Clear prediction counts** erases all dashboard totals without changing the keyboard's learning.
+
 ### Diagnostic test
 
 Use **Diagnostic test** to demonstrate a problem with Kbd. Read the warning, select **Start recording**, then type in the dedicated field. Check that the recording indicator is visible. Tap **Finish** and **View and replay timeline** to play at the original pace or tap an event to seek. **Next pause** jumps to a gap of at least half a second. Shorter gaps are recorded too.

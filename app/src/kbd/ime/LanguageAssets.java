@@ -22,7 +22,7 @@ public final class LanguageAssets {
     private static final String MARKOV_ASSET = "mixed.kwm";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final List<Consumer<Tools>> waiting = new ArrayList<>();
-    private static Tools cached;
+    private static volatile Tools cached;
 
     private LanguageAssets() {}
 
@@ -32,6 +32,14 @@ public final class LanguageAssets {
             predictor.setLanguageTools(tools.decoder, tools.lexicon, tools.markov);
             refresh.run();
         }));
+    }
+
+    /** A background comparison must use the same pack as the live keyboard. */
+    static boolean installCached(Predictor predictor) {
+        Tools tools = cached;
+        if (tools == null) return false;
+        predictor.setLanguageTools(tools.decoder, tools.lexicon, tools.markov);
+        return true;
     }
 
     private static void subscribe(AssetManager assets, Consumer<Tools> subscriber) {

@@ -112,6 +112,16 @@ public final class Typing {
         editor.setAutoCorrect(enabled);
     }
 
+    void beginInsights(InsightSampler sampler) {
+        if (personalHistory && prose && info != null) {
+            editor.setPredictionObserver(sampler.observer(info.packageName));
+        }
+    }
+
+    void endInsights() {
+        editor.setPredictionObserver(null);
+    }
+
     void setLearnLines(boolean enabled) {
         boolean multiline = info != null && (info.inputType & InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0;
         editor.setLearnLines(enabled && personalHistory && prose && multiline);
@@ -315,7 +325,8 @@ public final class Typing {
         boolean protectedWord = literalWord();
         boolean separator = !protectedWord && !literal && !address
             && Editor.isSpacingPunctuation(text) && whitespaceAfterCursor();
-        apply(before, editor.type(before, text, map, x, y, separator, tapTimeMs), !protectedWord);
+        Edit edit = editor.type(before, text, map, x, y, separator, tapTimeMs);
+        apply(before, edit, !protectedWord, !protectedWord && tapTimeMs != Editor.UNTIMED);
     }
 
     private boolean whitespaceAfterCursor() {
@@ -381,10 +392,10 @@ public final class Typing {
     }
 
     private boolean apply(String before, Edit edit) {
-        return apply(before, edit, !literalWord());
+        return apply(before, edit, !literalWord(), false);
     }
 
-    private boolean apply(String before, Edit edit, boolean recordAddress) {
+    private boolean apply(String before, Edit edit, boolean recordAddress, boolean physicalLetter) {
         if (edit.remove == 0 && edit.insert.isEmpty()) {
             return false;
         }
@@ -403,7 +414,7 @@ public final class Typing {
             }
             expectSelection(edit.remove, edit.insert.length());
             // Android can reject either half of a replacement. Only completed edits count.
-            editor.confirmEdit(edit);
+            editor.confirmEdit(edit, physicalLetter);
             if (test != null) test.record(before, edit);
             if (recordAddress && addresses != null) addresses.record(before, edit);
             return true;

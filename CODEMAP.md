@@ -55,6 +55,10 @@ The engine under `engine/src` has no Android imports. The input method and setup
 
 [KeyboardTouches](app/src/kbd/keys/KeyboardTouches.java) forwards physical release times through [KeyboardView](app/src/kbd/keys/KeyboardView.java) and [Typing](app/src/kbd/ime/Typing.java). [WordPace](engine/src/kbd/words/WordPace.java) measures an uninterrupted prefix. [TypingPace](engine/src/kbd/words/TypingPace.java) holds the shared estimate. [Editor](engine/src/kbd/words/Editor.java) checks it on Space and confirms each observation only after a successful edit. See the [word engine map](design/words-map.md).
 
+## Prediction insights
+
+[PredictionSample](engine/src/kbd/words/PredictionSample.java) identifies manually typed words after successful commits. [InsightSampler](app/src/kbd/ime/InsightSampler.java) evaluates them off the typing thread. The [comparison](engine/src/kbd/words/PredictionComparison.java) shares its exact offer search with the [desktop benchmark](engine/cli/kbd/cli/KeystrokeBenchmark.java). [InsightStore](app/src/kbd/app/InsightStore.java) gates observations and persists [per-app counts](engine/src/kbd/words/InsightCounts.java) outside the profile. [PredictionInsights](app/src/kbd/app/PredictionInsights.java) selects an app and [PredictionInsightResults](app/src/kbd/app/PredictionInsightResults.java) displays its [totals](engine/src/kbd/words/PredictionTotals.java).
+
 ## Profile backups
 
 [BackupPage](app/src/kbd/app/BackupPage.java) coordinates the document picker and review. [BackupPassword](app/src/kbd/app/BackupPassword.java) collects credentials. [BackupStore](app/src/kbd/app/BackupStore.java) snapshots and replaces selected profile sections. [BackupData](app/src/kbd/app/BackupData.java) validates transferable fields, and [BackupFile](engine/src/kbd/backup/BackupFile.java) handles the portable binary container. [Format and tests](design/backup.md).

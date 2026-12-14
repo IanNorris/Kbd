@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import kbd.spatial.SpatialModel;
 
 /** Per-editor prediction, correction and deletion state. */
@@ -41,6 +42,7 @@ public final class Editor {
     private Edit reverseLanguageEdit;
     private int reverseOwnedLength;
     private LineSession lines;
+    private PredictionSample sample;
     private boolean restoreGeneratedSpace;
     private boolean restorePendingSpace;
     private String correctedPrefix;
@@ -69,6 +71,10 @@ public final class Editor {
     }
 
     public void setAutoCorrect(boolean enabled) { autoCorrect = enabled; }
+
+    public void setPredictionObserver(BiConsumer<String, String> observer) {
+        sample = learn && !addressMode && observer != null ? new PredictionSample(observer) : null;
+    }
 
     public void setLearnLines(boolean enabled) {
         if (!enabled || !learn) lines = null;
@@ -100,6 +106,7 @@ public final class Editor {
         if (literal || addressMode || literalWord == enabled) return;
         literalWord = enabled;
         if (lines != null) lines.reset();
+        if (sample != null) sample.reset();
         clearTouches();
         shiftedSegment = -1;
         // Stop offering an undo for the previous word and retain its pending separator.
@@ -481,6 +488,13 @@ public final class Editor {
 
     /** The host confirms the exact edit after both halves of its replacement succeed. */
     public void confirmEdit(Edit edit) {
+        confirmEdit(edit, false);
+    }
+
+    public void confirmEdit(Edit edit, boolean physicalLetter) {
+        if (sample != null && !literalWord && !addressMode && expectedTail != null) {
+            sample.confirm(edit, physicalLetter, expectedTail, ownedLength);
+        }
         if (lines != null) lines.confirm(edit, expectedTail, ownedLength);
         if (learn && usesPace()) pace.confirm(edit, predictor.pace());
         if (pendingRejectionEdit != edit || pendingRejection == null) return;
@@ -494,6 +508,7 @@ public final class Editor {
         clearTouches();
         clearEditActions();
         if (lines != null) lines.reset();
+        if (sample != null) sample.reset();
         expectedTail = null;
         ownedLength = 0;
         shiftedSegment = -1;

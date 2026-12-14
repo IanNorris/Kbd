@@ -177,6 +177,7 @@ public final class Setup extends Activity {
             () -> new Guided(this, profile.row(), profile.gap()).start()), 8);
         ui.add(body, ui.button("Try keyboard", false, () -> new LiveTyping(this).start()), 8);
         ui.add(body, ui.button("Free typing test", true, () -> new FreeTypingTest(this).start()), 8);
+        ui.add(body, ui.button("Prediction insights", false, () -> new PredictionInsights(this, profile).show()), 8);
         ui.add(body, ui.button("Diagnostic test", false, () -> new DiagnosticTest(this).intro()), 8);
         ui.add(body, ui.button("Backup and restore", false, () -> {
             backup = new BackupPage(this, profile);

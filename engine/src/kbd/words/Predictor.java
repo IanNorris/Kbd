@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.NavigableMap;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.ToIntFunction;
 import java.nio.charset.StandardCharsets;
 import kbd.chars.TouchDecoder;
 
@@ -40,6 +41,8 @@ public final class Predictor {
     private static final int SPECIFIC_PREFIX_MULTIPLIER = 2;
     // The side slots can afford a more personal guess once a user has begun a word.
     private static final int SIDE_FREQUENCY_WEIGHT = 10;
+    private static final int WEAK_APP_SUPPORT_DISCOUNT = 2;
+    private static final int MIN_APP_CENTER_OBSERVATIONS = 3;
     private static final int LEFT = 0;
     private static final int CENTER = 1;
     private static final int RIGHT = 2;
@@ -78,6 +81,7 @@ public final class Predictor {
         return dictionary.words();
     }
 
+    /** Returns the app IDs for the retained per-app word models. */
     public synchronized List<String> learnedWords() {
         Map<String, Integer> spellings = new HashMap<>(shared.terms(""));
         for (LanguageModel app : apps.values()) {
@@ -221,15 +225,15 @@ public final class Predictor {
         List<String> context = WordText.context(previous);
         Map<String, Candidate> candidates = new HashMap<>();
         String folded = WordText.fold(prefix);
-        addScores(candidates, GENERAL, context, folded, CONTEXT_WEIGHTS, false);
-        addScores(candidates, TECHNICAL, context, folded, CONTEXT_WEIGHTS, false);
+        addScores(candidates, GENERAL, context, folded, CONTEXT_WEIGHTS, Evidence.SEED);
+        addScores(candidates, TECHNICAL, context, folded, CONTEXT_WEIGHTS, Evidence.SEED);
         NextWords next = new NextWords(markov.next(context));
         if (next.hasEvidence()) candidates.values().forEach(candidate -> candidate.score /= SEED_DISCOUNT);
         LanguageModel app = personal ? apps.get(appId) : null;
         if (personal) {
-            addScores(candidates, shared, context, folded, PERSONAL_WEIGHTS, true);
+            addScores(candidates, shared, context, folded, PERSONAL_WEIGHTS, Evidence.SHARED);
             if (app != null) {
-                addScores(candidates, app, context, folded, APP_WEIGHTS, true);
+                addScores(candidates, app, context, folded, APP_WEIGHTS, Evidence.APP);
             }
         }
         addCompletions(candidates, folded);
@@ -315,7 +319,7 @@ public final class Predictor {
         boolean verbatim = dismissed || correction.literalFirst
                 || (correction == Spelling.NONE && (exact != null || lexicon.frequency(folded) > 0));
         String center = keepOriginal ? prefix
-                : verbatim ? exactOffer(prefix, folded) : firstOffer(candidates, correction.word, prefix);
+                : verbatim ? exactOffer(prefix, folded) : firstOffer(candidates, correction.word, prefix, app);
         if (center.isEmpty()) {
             return offers;
         }
@@ -339,10 +343,10 @@ public final class Predictor {
         for (Map.Entry<String, Candidate> entry : candidates.entrySet()) {
             if (entry.getKey().equals(centreKey) || entry.getKey().equals(leftKey)) continue;
             Candidate candidate = entry.getValue();
-            if (candidate.aheadOf(best, true)) {
+            if (candidate.aheadOf(best, Candidate::sideScore)) {
                 second = best;
                 best = candidate;
-            } else if (candidate.aheadOf(second, true)) {
+            } else if (candidate.aheadOf(second, Candidate::sideScore)) {
                 second = candidate;
             }
         }
@@ -451,13 +455,15 @@ public final class Predictor {
         return best >= MIN_PHRASE_OBSERVATIONS && best * 4 >= total * 3 ? word : "";
     }
 
-    private static String firstOffer(Map<String, Candidate> candidates, String correction, String prefix) {
+    private static String firstOffer(Map<String, Candidate> candidates, String correction, String prefix,
+                                     LanguageModel app) {
         if (!correction.isEmpty()) {
             return correction;
         }
         Candidate best = null;
+        ToIntFunction<Candidate> rank = app == null ? candidate -> candidate.score : Candidate::appCenterScore;
         for (Candidate candidate : candidates.values()) {
-            if (candidate.aheadOf(best, false)) best = candidate;
+            if (candidate.aheadOf(best, rank)) best = candidate;
         }
         return best == null ? prefix : best.word;
     }
@@ -482,20 +488,28 @@ public final class Predictor {
         return candidates.computeIfAbsent(WordText.fold(spelling), ignored -> new Candidate(spelling));
     }
 
+    private enum Evidence { SEED, SHARED, APP }
+    private enum Term { WORD, OPENING, CONTINUATION }
+
     private static void addScores(Map<String, Candidate> candidates, LanguageModel model, List<String> context,
-                                  String prefix, int[] weights, boolean personal) {
+                                  String prefix, int[] weights, Evidence evidence) {
         for (int order = 0; order <= context.size(); order++) {
             int weight = weights[order];
-            if (personal && order == 0 && prefix.length() >= SPECIFIC_PREFIX_LENGTH) weight *= SPECIFIC_PREFIX_MULTIPLIER;
-            addTerms(candidates, model.terms(WordText.contextKey(context, order)), prefix, weight, personal, order > 0);
+            if (evidence != Evidence.SEED && order == 0 && prefix.length() >= SPECIFIC_PREFIX_LENGTH) {
+                weight *= SPECIFIC_PREFIX_MULTIPLIER;
+            }
+            Term kind = order > 0 ? Term.CONTINUATION : Term.WORD;
+            addTerms(candidates, model.terms(WordText.contextKey(context, order)), prefix, weight, evidence, kind);
         }
-        if (personal && context.isEmpty()) {
-            addTerms(candidates, model.terms(LanguageModel.OPENING), prefix, OPENING_WEIGHT, true, false);
+        if (evidence != Evidence.SEED && context.isEmpty()) {
+            addTerms(candidates, model.terms(LanguageModel.OPENING), prefix, OPENING_WEIGHT, evidence, Term.OPENING);
         }
     }
 
     private static void addTerms(Map<String, Candidate> candidates, Map<String, Integer> terms,
-                                 String prefix, int weight, boolean personal, boolean continuation) {
+                                 String prefix, int weight, Evidence evidence, Term kind) {
+        boolean continuation = kind == Term.CONTINUATION;
+        boolean personal = evidence != Evidence.SEED;
         for (Map.Entry<String, Integer> entry : terms.entrySet()) {
             String word = entry.getKey();
             String folded = WordText.fold(word);
@@ -505,9 +519,13 @@ public final class Predictor {
             Candidate candidate = prefix.isEmpty() || !personal
                     ? candidates.computeIfAbsent(folded, ignored -> new Candidate(word))
                     : completion(candidates, word);
-            candidate.score += termScore(entry.getValue(), weight, personal && continuation);
+            int observations = entry.getValue();
+            int score = termScore(observations, weight, personal && continuation);
+            candidate.score += score;
+            if (evidence == Evidence.SHARED && kind == Term.WORD) candidate.sharedFrequency += score;
+            if (evidence == Evidence.APP) candidate.appObservations = Math.max(candidate.appObservations, observations);
             if (personal && !continuation && !prefix.isEmpty()) {
-                candidate.sideBonus += termScore(entry.getValue(), SIDE_FREQUENCY_WEIGHT, false);
+                candidate.sideBonus += termScore(observations, SIDE_FREQUENCY_WEIGHT, false);
             }
         }
     }
@@ -612,11 +630,22 @@ public final class Predictor {
         final String word;
         int score;
         int sideBonus;
+        int sharedFrequency;
+        int appObservations;
 
-        boolean aheadOf(Candidate other, boolean side) {
+        int sideScore() {
+            return score + sideBonus;
+        }
+
+        int appCenterScore() {
+            // Familiar vocabulary can travel between apps without taking over the default guess.
+            if (appObservations >= MIN_APP_CENTER_OBSERVATIONS) return score;
+            return score - sharedFrequency / WEAK_APP_SUPPORT_DISCOUNT;
+        }
+
+        boolean aheadOf(Candidate other, ToIntFunction<Candidate> rank) {
             if (other == null) return true;
-            int difference = score - other.score;
-            if (side) difference += sideBonus - other.sideBonus;
+            int difference = rank.applyAsInt(this) - rank.applyAsInt(other);
             return difference > 0 || (difference == 0 && word.compareTo(other.word) < 0);
         }
 
